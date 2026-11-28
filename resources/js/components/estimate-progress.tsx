@@ -51,7 +51,9 @@ export function EstimateProgress({
             className={
                 isInlineBudget
                     ? 'flex w-full flex-row items-center gap-2.5'
-                    : 'w-full'
+                    : isDetail
+                      ? 'flex w-full flex-col items-stretch gap-1'
+                      : 'w-full'
             }
         >
             {isDetail ? (
