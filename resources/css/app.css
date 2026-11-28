@@ -664,6 +664,20 @@
     opacity: 1;
 }
 
+@media (width >= 768px) and (hover: hover) and (pointer: fine) {
+    .time-calendar-saved-event:not(.time-calendar-event-lifted) {
+        &:hover {
+            --time-calendar-entry-tint: 18%;
+        }
+
+        @media (prefers-reduced-motion: no-preference) {
+            .time-calendar-entry {
+                transition: background-color 180ms var(--ease-out-soft);
+            }
+        }
+    }
+}
+
 /* Let the selected card and its resize handles provide the touch highlight. */
 .time-calendar-event-touch-selected:not(:focus-visible) {
     outline-style: none;
