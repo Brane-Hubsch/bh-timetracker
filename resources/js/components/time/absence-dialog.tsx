@@ -256,10 +256,19 @@ export function AbsenceForm({
         }
     };
 
-    const days =
-        values.startsOn && values.endsOn && values.startsOn <= values.endsOn
-            ? workingDays(values.startsOn, values.endsOn, holidays)
-            : 0;
+    const hasDateRange =
+        values.startsOn && values.endsOn && values.startsOn <= values.endsOn;
+    const days = hasDateRange
+        ? workingDays(values.startsOn, values.endsOn, holidays)
+        : 0;
+    const noWorkingDaysMessage = t('The period has no working days.');
+    // The server also checks holidays outside the dates loaded by this form.
+    const serverFoundNoWorkingDays = errors.starts_on === noWorkingDaysMessage;
+    const startsOnError = serverFoundNoWorkingDays
+        ? undefined
+        : errors.starts_on;
+    const showNoWorkingDays =
+        (hasDateRange && days === 0) || serverFoundNoWorkingDays;
     const secondsPerDay = isPartial
         ? parseDuration(values.hoursPerDay, numberFormat)
         : workdaySeconds;
@@ -371,7 +380,7 @@ export function AbsenceForm({
                 >
                     <FieldPair
                         label={t('Absence period')}
-                        isInvalid={Boolean(errors.starts_on || errors.ends_on)}
+                        isInvalid={Boolean(startsOnError || errors.ends_on)}
                         firstLabel={
                             <DateScrubLabel
                                 label={t('From')}
@@ -410,9 +419,9 @@ export function AbsenceForm({
                                 label={t('From')}
                                 value={values.startsOn}
                                 onChange={changeStart}
-                                error={errors.starts_on}
+                                error={startsOnError}
                                 errorId={
-                                    errors.starts_on
+                                    startsOnError
                                         ? `${errorId}-start`
                                         : undefined
                                 }
@@ -440,12 +449,12 @@ export function AbsenceForm({
                             />
                         }
                     />
-                    {errors.starts_on && (
+                    {startsOnError && (
                         <p
                             id={`${errorId}-start`}
                             className="mt-1 text-sm text-danger"
                         >
-                            {errors.starts_on}
+                            {startsOnError}
                         </p>
                     )}
                     {errors.ends_on && (
@@ -456,6 +465,12 @@ export function AbsenceForm({
                             {errors.ends_on}
                         </p>
                     )}
+                    <p
+                        role="status"
+                        className="text-sm text-warning-soft-foreground not-empty:mt-2"
+                    >
+                        {showNoWorkingDays && noWorkingDaysMessage}
+                    </p>
                 </div>
                 {isPartial && (
                     <DurationInputField
