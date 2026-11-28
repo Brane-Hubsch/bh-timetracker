@@ -1068,6 +1068,20 @@
 
 .time-calendar-body > [role='row']:has(> .time-calendar-absence-header) {
     --fc-classic-today: transparent;
+
+    @media (width < 48rem) {
+        /* The mobile scroll area already starts below the top bar. */
+        position: sticky;
+        inset-block-start: 0;
+        z-index: 2;
+        border-block-end: 1px solid var(--separator);
+        background:
+            linear-gradient(
+                var(--time-calendar-weekend-overlay),
+                var(--time-calendar-weekend-overlay)
+            ),
+            var(--fc-classic-background);
+    }
 }
 
 .time-calendar .time-calendar-absence-header-inner {
@@ -1082,6 +1096,10 @@
     border: 0;
     border-block-start: 1px solid var(--separator);
     padding: 0;
+
+    @media (width < 48rem) {
+        display: none;
+    }
 }
 
 .time-calendar .time-calendar-absence {
@@ -1147,7 +1165,10 @@
         linear-gradient(var(--danger-soft), var(--danger-soft)), var(--surface);
 
     @media (width < 48rem) {
-        inset-block-start: calc(var(--time-calendar-holiday-space) + 0.75rem);
+        inset-block-start: calc(
+            var(--time-calendar-absence-height, 0px) +
+                var(--time-calendar-holiday-space) + 0.75rem
+        );
     }
 }
 
