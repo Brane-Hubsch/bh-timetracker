@@ -603,7 +603,11 @@
     --fc-classic-background-event-foreground-opacity: 50%;
     /* The selection mirror already paints the preview within the event gutters. */
     --fc-classic-highlight: transparent;
-    --fc-classic-today: color-mix(in oklab, var(--accent) 3%, transparent);
+    --fc-classic-today: color-mix(
+        in oklab,
+        var(--accent) var(--time-calendar-today-tint),
+        transparent
+    );
     --fc-classic-now: var(--danger);
     --fc-classic-small-dot-width: 8px;
     --fc-classic-large-dot-width: 10px;
@@ -621,9 +625,11 @@
     --fc-classic-border: var(--separator);
     --fc-classic-strong-border: var(--separator);
     --fc-classic-ring-color: var(--focus);
-    --time-calendar-weekend-tint: color-mix(
+    --time-calendar-today-tint: 3%;
+    --time-calendar-weekend-tint: 1.5%;
+    --time-calendar-weekend-overlay: color-mix(
         in oklab,
-        var(--foreground) 1.5%,
+        var(--foreground) var(--time-calendar-weekend-tint),
         transparent
     );
 }
@@ -1005,6 +1011,16 @@
             var(--surface),
             black var(--time-calendar-grid-shade)
         );
+        --time-calendar-today-background: color-mix(
+            in srgb,
+            var(--accent) var(--time-calendar-today-tint),
+            var(--time-calendar-grid-background)
+        );
+        --time-calendar-weekend-background: color-mix(
+            in srgb,
+            var(--foreground) var(--time-calendar-weekend-tint),
+            var(--time-calendar-grid-background)
+        );
 
         :where(.dark) & {
             --time-calendar-grid-shade: 25%;
@@ -1033,7 +1049,7 @@
 
 .time-calendar-weekend,
 .time-calendar-body > [role='row']:has(> .time-calendar-absence-header) {
-    background-color: var(--time-calendar-weekend-tint);
+    background-color: var(--time-calendar-weekend-overlay);
 }
 
 .time-calendar-body > [role='row']:has(> .time-calendar-absence-header) {
@@ -1194,7 +1210,7 @@
 
 /* In the day view the whole grid is "today"; the accent date in the header is enough. */
 .time-calendar[data-view='day'] {
-    --fc-classic-today: transparent;
+    --time-calendar-today-tint: 0%;
 }
 
 @media (width < 48rem) {

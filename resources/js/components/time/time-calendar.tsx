@@ -310,31 +310,38 @@ export function TimeCalendar({
         }
 
         const property = '--time-calendar-overscroll-background';
-        const stripe = (color: string, left: number, right: number) =>
-            `linear-gradient(90deg, transparent ${left}px, var(${color}) ${left}px ${right}px, transparent ${right}px)`;
         const updateBackground = () => {
             const origin = scroller.getBoundingClientRect().left;
-            const columns = dayLanes.map((lane) => {
-                const { left, right } = lane.getBoundingClientRect();
-                return { lane, left: left - origin, right: right - origin };
-            });
-            const tints: string[] = [];
-            for (const { lane, left, right } of columns) {
-                if (lane.hasAttribute('aria-current')) {
-                    tints.push(stripe('--fc-classic-today', left, right));
-                } else if (lane.classList.contains('time-calendar-weekend')) {
-                    tints.push(
-                        stripe('--time-calendar-weekend-tint', left, right),
-                    );
-                }
-            }
-            const grid = stripe(
-                '--time-calendar-grid-background',
-                Math.min(...columns.map(({ left }) => left)),
-                Math.max(...columns.map(({ right }) => right)),
-            );
+            const columns = dayLanes
+                .map((lane) => {
+                    const { left, right } = lane.getBoundingClientRect();
+                    const color = lane.hasAttribute('aria-current')
+                        ? '--time-calendar-today-background'
+                        : lane.classList.contains('time-calendar-weekend')
+                          ? '--time-calendar-weekend-background'
+                          : '--time-calendar-grid-background';
+                    return {
+                        left: left - origin,
+                        right: right - origin,
+                        color,
+                    };
+                })
+                .sort((a, b) => a.left - b.left);
+            const first = columns[0].left;
+            const last = columns[columns.length - 1].right;
+            const stops = [
+                `var(--surface) 0 ${first}px`,
+                ...columns.map(
+                    ({ left, right, color }) =>
+                        `var(${color}) ${left}px ${right}px`,
+                ),
+                `var(--surface) ${last}px 100%`,
+            ];
 
-            scroller.style.setProperty(property, [...tints, grid].join(', '));
+            scroller.style.setProperty(
+                property,
+                `linear-gradient(90deg in srgb, ${stops.join(', ')})`,
+            );
         };
 
         const resize = new ResizeObserver(updateBackground);
