@@ -278,7 +278,7 @@ export function TimeCalendar({
     onEditTimer,
     onChange,
 }: Props) {
-    const { t, locale, intlLocale } = useTranslation();
+    const { t, locale, intlLocale, numberFormat } = useTranslation();
     const expectedWeekDuration =
         expectedWeekSeconds === null
             ? null
@@ -562,7 +562,7 @@ export function TimeCalendar({
     const absenceTitle = (absence: Absence) =>
         absence.secondsPerDay === null
             ? absence.label
-            : `${absence.label} · ${formatHours(absence.secondsPerDay, intlLocale)}`;
+            : `${absence.label} · ${formatHours(absence.secondsPerDay, numberFormat)}`;
     const dayTotal = (day: string) =>
         entries
             .filter((entry) => entry.date === day)

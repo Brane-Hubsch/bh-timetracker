@@ -47,6 +47,7 @@ class HandleInertiaRequests extends Middleware
             ...parent::share($request),
             'name' => config('app.name'),
             'locale' => app()->getLocale(),
+            'numberFormat' => $user?->number_format,
             'auth' => fn () => ['user' => $user ? $this->authUser($user, $currentOrganization) : null],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
             'sidebarHiddenItems' => $user?->sidebar_hidden_items,

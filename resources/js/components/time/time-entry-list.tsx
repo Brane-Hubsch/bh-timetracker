@@ -52,7 +52,7 @@ export function TimeEntryList({
     onEditAbsence,
     onAdd,
 }: Props) {
-    const { t, intlLocale } = useTranslation();
+    const { t, intlLocale, numberFormat } = useTranslation();
     const { track, viewportProps } = useSwipeNavigation({
         followFinger: false,
         onSwipe: isMobile ? onSwipe : undefined,
@@ -237,7 +237,7 @@ export function TimeEntryList({
                                                 ? t('Full day')
                                                 : formatHours(
                                                       absence.secondsPerDay,
-                                                      intlLocale,
+                                                      numberFormat,
                                                   )}
                                         </div>
                                     </button>

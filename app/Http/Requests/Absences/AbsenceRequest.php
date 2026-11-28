@@ -7,6 +7,7 @@ use App\Enums\AbsenceType;
 use App\Models\Absence;
 use App\Models\User;
 use App\Support\DurationParser;
+use App\Support\NumberFormat;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -66,7 +67,8 @@ class AbsenceRequest extends FormRequest
             return null;
         }
 
-        $seconds = app(DurationParser::class)->parse($this->string('hours_per_day')->value());
+        $user = $this->user();
+        $seconds = app(DurationParser::class)->parse($this->string('hours_per_day')->value(), $user instanceof User ? NumberFormat::for($user) : null);
 
         return $seconds !== null && $seconds > 0 && $seconds <= 86400 ? $seconds : null;
     }

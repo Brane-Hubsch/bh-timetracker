@@ -36,8 +36,9 @@ function Stat({
  * per working day to reach 100 %.
  */
 export function EstimatePaceStats({ pace }: { pace: EstimatePace }) {
-    const { t, intlLocale } = useTranslation();
-    const hours = (seconds: number) => formatDecimalHours(seconds, intlLocale);
+    const { t, intlLocale, numberFormat } = useTranslation();
+    const hours = (seconds: number) =>
+        formatDecimalHours(seconds, numberFormat);
     const isOver = pace.remainingSeconds < 0;
     const isReached = pace.remainingSeconds <= 0;
     const hasEnded =

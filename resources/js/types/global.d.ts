@@ -26,6 +26,9 @@ declare module '@inertiajs/core' {
         sharedPageProps: {
             name: string;
             locale: string;
+            numberFormat:
+                | import('@/lib/number-format').NumberFormatPreference
+                | null;
             auth: Auth;
             sidebarOpen: boolean;
             sidebarHiddenItems: string[] | null;

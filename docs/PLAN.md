@@ -795,6 +795,17 @@ Beställt i efterhand. Utöver att fylla i tider i efterhand kan man starta och 
   - `start_timer`, `stop_timer` (kan ange projekt och sluttid) och `discard_timer` (destruktiv).
   - `get_context` visar en pågående timer och `timer_enabled`.
 
+### Talformat i profilen
+
+Under **Inställningar → Profil → Talformat** kan användaren välja decimaltecken (komma eller punkt)
+och tusentalsavgränsning (mellanslag, komma, punkt eller ingen). Standardformatet följer appens språk.
+Förhandsvisningen ändras direkt och valet börjar gälla i alla organisationer när det sparas.
+Samma tecken kan inte användas för decimaler och tusental. Återställning väljer språkets format igen.
+
+Valet gäller för antal, belopp, timmar, andelar, diagram och numerisk inmatning i webbappen.
+Varaktigheter kan fortfarande anges som t.ex. `1:30` eller `90m`. PDF använder profilens talformat,
+CSV använder decimaltecknet utan gruppering och XLSX innehåller numeriska celler.
+
 ### Tillägg efter Fas 6: inställningar för sidomenyn
 
 I **Inställningar → Sidomeny** går det att visa eller dölja Sök, de menylänkar som är tillgängliga för den aktuella organisationen och genvägen Lägg till. Reglaget Lägg till styr plusknappen i sidomenyn. Menylänkarna kan ordnas om med mus, pekskärm och tangentbord. Synlighet och ordning gäller direkt i sidomenyn på desktop och i mobilens bottennavigering och Mer-panel. Båda sparas på användarkontot, gemensamt för webbläsare, enheter och organisationer. Om kontot saknar en sparad inställning importeras den från den aktiva organisationens lokala inställningar när den först hittas. En pågående timer kan alltid öppnas och stoppas från sidomenyn.

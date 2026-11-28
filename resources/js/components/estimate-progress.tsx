@@ -1,6 +1,7 @@
 import { ProgressBar } from '@heroui/react';
 import { formatHours } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
+import { formatNumber } from '@/lib/number-format';
 
 type Props = {
     consumedSeconds: number;
@@ -16,11 +17,14 @@ export function EstimateProgress({
     estimateSeconds,
     display = 'comparison',
 }: Props) {
-    const { t, intlLocale } = useTranslation();
+    const { t, numberFormat } = useTranslation();
     const ratio = estimateSeconds > 0 ? consumedSeconds / estimateSeconds : 0;
     const color = ratio >= 1 ? 'danger' : ratio >= 0.8 ? 'warning' : 'accent';
-    const estimate = formatHours(estimateSeconds, intlLocale);
-    const percent = `${Math.round(ratio * 100)} %`;
+    const estimate = formatHours(estimateSeconds, numberFormat);
+    const percent = formatNumber(ratio, numberFormat, {
+        style: 'percent',
+        maximumFractionDigits: 1,
+    });
     const isBudget = display === 'budget';
     const isInlineBudget = display === 'inline-budget';
     const isDetail = display === 'detail';
@@ -60,7 +64,7 @@ export function EstimateProgress({
                 <div className="flex items-baseline justify-between gap-2 tabular-nums">
                     <div className="flex flex-wrap items-baseline gap-x-2">
                         <span className="text-3xl/9 font-semibold">
-                            {formatHours(consumedSeconds, intlLocale)}
+                            {formatHours(consumedSeconds, numberFormat)}
                         </span>
                         <span className="text-sm text-muted">
                             {t('of :estimate', { estimate })}
@@ -81,7 +85,7 @@ export function EstimateProgress({
                                 : t(':consumed of :estimate', {
                                       consumed: formatHours(
                                           consumedSeconds,
-                                          intlLocale,
+                                          numberFormat,
                                       ),
                                       estimate,
                                   })}
@@ -115,7 +119,7 @@ export function EstimateProgress({
                         {
                             hours: formatHours(
                                 Math.abs(difference),
-                                intlLocale,
+                                numberFormat,
                             ),
                         },
                     )}

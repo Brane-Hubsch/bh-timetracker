@@ -17,7 +17,7 @@ type Props = {
  * estimate come first.
  */
 export default function ReportsProjects({ projects }: Props) {
-    const { t, intlLocale } = useTranslation();
+    const { t, numberFormat } = useTranslation();
 
     const sorted = [...projects].sort(
         (a, b) => (b.percent ?? -1) - (a.percent ?? -1),
@@ -32,14 +32,14 @@ export default function ReportsProjects({ projects }: Props) {
                 className={`shrink-0 text-sm whitespace-nowrap tabular-nums ${seconds < 0 ? 'font-medium text-danger' : 'font-normal text-muted'}`}
             >
                 {t(seconds < 0 ? ':hours over' : ':hours left', {
-                    hours: formatDecimalHours(Math.abs(seconds), intlLocale),
+                    hours: formatDecimalHours(Math.abs(seconds), numberFormat),
                 })}
             </span>
         );
     };
     const noEstimate = (project: FollowUpProject) =>
         t(':hours reported, no estimate', {
-            hours: formatDecimalHours(project.consumedSeconds, intlLocale),
+            hours: formatDecimalHours(project.consumedSeconds, numberFormat),
         });
 
     return (

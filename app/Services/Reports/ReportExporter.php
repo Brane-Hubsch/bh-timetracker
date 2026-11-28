@@ -7,10 +7,10 @@ use App\Models\Client;
 use App\Models\Project;
 use App\Models\Tag;
 use App\Services\Images\ImageStorage;
+use App\Support\NumberFormat;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Number;
 use OpenSpout\Common\Entity\Row;
 use OpenSpout\Writer\CSV\Options as CsvOptions;
 use OpenSpout\Writer\CSV\Writer as CsvWriter;
@@ -21,8 +21,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Writes reports to CSV, XLSX or PDF. Hours are decimal numbers; amounts are in the currency's major
- * unit and only included for viewers who may see them. CSV uses semicolons and decimal commas so
- * Swedish Excel opens it directly. PDFs are rendered from Blade views (`reports/pdf`) with dompdf,
+ * unit and only included for viewers who may see them. CSV uses semicolons and the viewer’s
+ * decimal separator. PDFs are rendered from Blade views (`reports/pdf`) with dompdf,
  * in the app's typeface (Inter, bundled in resources/fonts/inter).
  */
 class ReportExporter
@@ -45,6 +45,7 @@ class ReportExporter
 
         $summary = $this->reports->summary($filters, $grouping, $subGrouping);
         $amounts = $filters->canViewAmounts();
+        $csvDecimal = $format === 'csv' ? NumberFormat::for($filters->viewer)->csvDecimalSeparator() : null;
         $subGrouping = $subGrouping === $grouping ? null : $subGrouping;
 
         $header = [$grouping->label()];
@@ -67,10 +68,10 @@ class ReportExporter
                 : [[[$group['label']], $group]];
 
             foreach ($lines as [$labels, $source]) {
-                $line = [...$labels, $this->hours($source['seconds'], $format), $this->hours($source['billableSeconds'], $format)];
+                $line = [...$labels, $this->spreadsheetNumber($source['seconds'] / 3600, $csvDecimal), $this->spreadsheetNumber($source['billableSeconds'] / 3600, $csvDecimal)];
 
                 if ($amounts) {
-                    $line[] = $this->money($source['amount'] ?? 0, $format);
+                    $line[] = $this->spreadsheetNumber(($source['amount'] ?? 0) / 100, $csvDecimal);
                 }
 
                 $rows[] = $line;
@@ -83,10 +84,10 @@ class ReportExporter
             $total[] = '';
         }
 
-        array_push($total, $this->hours($summary['totals']['seconds'], $format), $this->hours($summary['totals']['billableSeconds'], $format));
+        array_push($total, $this->spreadsheetNumber($summary['totals']['seconds'] / 3600, $csvDecimal), $this->spreadsheetNumber($summary['totals']['billableSeconds'] / 3600, $csvDecimal));
 
         if ($amounts) {
-            $total[] = $this->money($summary['totals']['amount'] ?? 0, $format);
+            $total[] = $this->spreadsheetNumber(($summary['totals']['amount'] ?? 0) / 100, $csvDecimal);
         }
 
         $rows[] = $total;
@@ -106,6 +107,7 @@ class ReportExporter
         }
 
         $amounts = $filters->canViewAmounts();
+        $csvDecimal = $format === 'csv' ? NumberFormat::for($filters->viewer)->csvDecimalSeparator() : null;
         $header = [$this->text(__('Date')), $this->text(__('Start')), $this->text(__('End')), $this->text(__('Member')), $this->text(__('Client')), $this->text(__('Project')), $this->text(__('Description')), $this->text(__('Tags')), $this->text(__('Hours')), $this->text(__('Billable'))];
 
         if ($amounts) {
@@ -116,7 +118,7 @@ class ReportExporter
             );
         }
 
-        $rows = (function () use ($filters, $sort, $direction, $format, $amounts, $header) {
+        $rows = (function () use ($filters, $sort, $direction, $csvDecimal, $amounts, $header) {
             yield $header;
 
             foreach ($this->reports->detailedForExport($filters, $sort, $direction) as $entry) {
@@ -130,12 +132,12 @@ class ReportExporter
                     $row['project']['name'],
                     $row['description'] ?? '',
                     implode(', ', $row['tags']),
-                    $this->hours($row['durationSeconds'], $format),
+                    $this->spreadsheetNumber($row['durationSeconds'] / 3600, $csvDecimal),
                     $row['isBillable'] ? $this->text(__('Yes')) : $this->text(__('No')),
                 ];
 
                 if ($amounts) {
-                    array_push($line, $this->money($row['hourlyRate'] ?? 0, $format), $this->money($row['amount'] ?? 0, $format));
+                    array_push($line, $this->spreadsheetNumber(($row['hourlyRate'] ?? 0) / 100, $csvDecimal), $this->spreadsheetNumber(($row['amount'] ?? 0) / 100, $csvDecimal));
                 }
 
                 yield $line;
@@ -195,6 +197,7 @@ class ReportExporter
     {
         $locale = app()->getLocale();
         $currency = $filters->organization->currency;
+        $numbers = NumberFormat::for($filters->viewer);
 
         return [
             'title' => $title,
@@ -211,8 +214,9 @@ class ReportExporter
                 'date' => CarbonImmutable::now($filters->timezone())->settings(['locale' => $locale])->isoFormat('D MMM YYYY HH:mm'),
                 'name' => $filters->viewer->name,
             ])),
-            'hours' => fn (int $seconds): string => Number::format($seconds / 3600, maxPrecision: 2, locale: $locale).' h',
-            'money' => fn (?int $minorUnits): string => $minorUnits === null ? '–' : (string) Number::currency($minorUnits / 100, in: $currency, locale: $locale),
+            'number' => $numbers->decimal(...),
+            'hours' => fn (int $seconds): string => $numbers->decimal($seconds / 3600).' h',
+            'money' => fn (?int $minorUnits): string => $minorUnits === null ? '–' : $numbers->money($minorUnits, $currency),
             'formatDate' => fn (string $date): string => $this->date(CarbonImmutable::parse($date)),
         ];
     }
@@ -423,24 +427,9 @@ class ReportExporter
             : new XlsxWriter;
     }
 
-    /**
-     * @param  'csv'|'xlsx'  $format
-     */
-    private function hours(int $seconds, string $format): float|string
+    private function spreadsheetNumber(float $value, ?string $csvDecimal): float|string
     {
-        $hours = round($seconds / 3600, 2);
-
-        return $format === 'csv' ? number_format($hours, 2, ',', '') : $hours;
-    }
-
-    /**
-     * @param  'csv'|'xlsx'  $format
-     */
-    private function money(int $minorUnits, string $format): float|string
-    {
-        $amount = round($minorUnits / 100, 2);
-
-        return $format === 'csv' ? number_format($amount, 2, ',', '') : $amount;
+        return $csvDecimal === null ? round($value, 2) : number_format($value, 2, $csvDecimal, '');
     }
 
     /**

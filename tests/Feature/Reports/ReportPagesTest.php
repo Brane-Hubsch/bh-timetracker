@@ -314,6 +314,23 @@ it('exports the summary as XLSX with amounts for owners', function () {
         ->and(end($rows))->toBe([__('Total'), 2.5, 2.5, 2500]);
 });
 
+it('uses the custom separators in PDF and only the decimal separator in CSV', function () {
+    $this->owner->number_format = ['decimal' => 'period', 'grouping' => 'comma'];
+    $this->owner->save();
+
+    $response = $this->actingAs($this->owner)
+        ->get(reportRoute('reports.export', ['type' => 'summary', 'format' => 'csv', 'group' => 'member', 'subgroup' => 'none']))
+        ->assertOk()
+        ->assertDownload();
+
+    $csv = file_get_contents($response->baseResponse->getFile()->getPathname());
+    $filters = new ReportFilters($this->organization, $this->owner, CarbonImmutable::parse('2026-11-01'), CarbonImmutable::parse('2026-11-30'));
+    $html = app(ReportExporter::class)->summaryDocument($filters, ReportGrouping::Member, null)->render();
+
+    expect($csv)->toContain('1.50;1.50;1500.00')
+        ->and($html)->toContain('1.5 h', '1,500.00');
+});
+
 it('exports the summary and the detailed report as PDF', function (string $type) {
     $response = $this->actingAs($this->owner)
         ->get(reportRoute('reports.export', ['type' => $type, 'format' => 'pdf']))

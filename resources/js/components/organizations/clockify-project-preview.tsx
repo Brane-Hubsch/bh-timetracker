@@ -17,7 +17,7 @@ type Props = {
  * estimate and members (billable is chosen here), and what changes on existing projects.
  */
 export function ClockifyProjectPreview({ slug, preview }: Props) {
-    const { t, tc, intlLocale } = useTranslation();
+    const { t, tc, numberFormat } = useTranslation();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [billable, setBillable] = useState<Record<string, boolean>>(() =>
         Object.fromEntries(
@@ -170,7 +170,7 @@ export function ClockifyProjectPreview({ slug, preview }: Props) {
                                                     ? t('Estimate :hours', {
                                                           hours: formatDecimalHours(
                                                               project.estimateSeconds,
-                                                              intlLocale,
+                                                              numberFormat,
                                                           ),
                                                       })
                                                     : null,

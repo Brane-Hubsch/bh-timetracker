@@ -33,7 +33,7 @@ export function MobileReportEntries({
     currency: string;
     onSort: (changes: Partial<ReportFilterValues>) => void;
 }) {
-    const { t, tc, intlLocale } = useTranslation();
+    const { t, tc, intlLocale, numberFormat } = useTranslation();
     const sortLabels: Record<SortKey, string> = {
         date: t('Date'),
         duration: t('Time'),
@@ -210,7 +210,7 @@ export function MobileReportEntries({
                                                   ? formatMoney(
                                                         row.amount,
                                                         currency,
-                                                        intlLocale,
+                                                        numberFormat,
                                                     )
                                                   : null
                                         }

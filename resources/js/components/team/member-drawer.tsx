@@ -1,9 +1,6 @@
 import {
     Button,
     Chip,
-    FieldError,
-    Label,
-    NumberField,
     Separator,
     ToggleButton,
     ToggleButtonGroup,
@@ -15,6 +12,7 @@ import { FileTrigger } from 'react-aria-components';
 import { HapticButton } from '@/components/haptic-button';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import { ACCEPTED_IMAGE_TYPES } from '@/components/form/image-upload-field';
+import { NumberInputField } from '@/components/form/number-input-field';
 import { SelectField } from '@/components/form/select-field';
 import {
     SideDrawer,
@@ -23,8 +21,9 @@ import {
     sideDrawerFormClass,
 } from '@/components/side-drawer';
 import { MemberAvatar } from '@/components/team/member-avatar';
-import { formatDecimalHours, toMinorUnits } from '@/lib/format';
+import { formatDecimalHours } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
+import { numberForSubmit, numberInputValue } from '@/lib/number-format';
 import { deactivate, reactivate } from '@/routes/organizations/members';
 import { update } from '@/routes/team';
 import {
@@ -71,7 +70,7 @@ export function MemberDrawer({
     isSelf,
     onClose,
 }: Props) {
-    const { t, intlLocale } = useTranslation();
+    const { t, numberFormat } = useTranslation();
     const [confirmDeactivate, setConfirmDeactivate] = useState(false);
     const [changingStatus, setChangingStatus] = useState(false);
     const [changingAvatar, setChangingAvatar] = useState(false);
@@ -88,9 +87,12 @@ export function MemberDrawer({
     const { schedule } = member;
     const form = useForm({
         role: member.role,
-        hourly_rate: member.hourlyRate == null ? null : member.hourlyRate / 100,
+        hourly_rate: numberInputValue(
+            member.hourlyRate == null ? null : member.hourlyRate / 100,
+            numberFormat,
+        ),
         week_starts_on: schedule.weekStartsOn,
-        workday_hours: schedule.workdayHours,
+        workday_hours: numberInputValue(schedule.workdayHours, numberFormat),
         working_days: schedule.workingDays,
     });
     const weekdays = DAYS.map(([label, short], i) => ({
@@ -177,11 +179,26 @@ export function MemberDrawer({
                         if (member.isDeactivated) return;
 
                         form.transform(
-                            ({ role, hourly_rate, ...schedule }) => ({
+                            ({
+                                role,
+                                hourly_rate,
+                                workday_hours,
+                                ...schedule
+                            }) => ({
                                 ...schedule,
+                                workday_hours: numberForSubmit(
+                                    workday_hours,
+                                    numberFormat,
+                                ),
                                 ...(canChangeRole ? { role } : {}),
                                 ...(canViewRates
-                                    ? { hourly_rate: toMinorUnits(hourly_rate) }
+                                    ? {
+                                          hourly_rate: numberForSubmit(
+                                              hourly_rate,
+                                              numberFormat,
+                                              100,
+                                          ),
+                                      }
                                     : {}),
                             }),
                         );
@@ -315,7 +332,7 @@ export function MemberDrawer({
                                                     (schedule.workdayHours ??
                                                         organization.workdayHours) *
                                                         3600,
-                                                    intlLocale,
+                                                    numberFormat,
                                                 )}
                                             </dd>
                                         </div>
@@ -379,52 +396,28 @@ export function MemberDrawer({
                                             ]}
                                             error={form.errors.week_starts_on}
                                         />
-                                        <NumberField
+                                        <NumberInputField
                                             name="workday_hours"
-                                            value={
-                                                form.data.workday_hours ?? NaN
-                                            }
-                                            onChange={(hours) =>
+                                            label={t(
+                                                'Expected hours per workday',
+                                            )}
+                                            value={form.data.workday_hours}
+                                            onChange={(value) =>
                                                 form.setData(
                                                     'workday_hours',
-                                                    Number.isFinite(hours)
-                                                        ? hours
-                                                        : null,
+                                                    value,
                                                 )
                                             }
-                                            minValue={0}
-                                            maxValue={24}
-                                            step={0.01}
-                                            formatOptions={{
-                                                maximumFractionDigits: 2,
-                                            }}
-                                            isInvalid={Boolean(
-                                                form.errors.workday_hours,
+                                            error={form.errors.workday_hours}
+                                            ref={workdayInput}
+                                            onFocus={() =>
+                                                setFocusedNumberField('workday')
+                                            }
+                                            placeholder={numberInputValue(
+                                                organization.workdayHours,
+                                                numberFormat,
                                             )}
-                                            validationBehavior="aria"
-                                        >
-                                            <Label>
-                                                {t(
-                                                    'Expected hours per workday',
-                                                )}
-                                            </Label>
-                                            <NumberField.Group>
-                                                <NumberField.Input
-                                                    ref={workdayInput}
-                                                    onFocus={() =>
-                                                        setFocusedNumberField(
-                                                            'workday',
-                                                        )
-                                                    }
-                                                    placeholder={String(
-                                                        organization.workdayHours,
-                                                    )}
-                                                />
-                                            </NumberField.Group>
-                                            <FieldError>
-                                                {form.errors.workday_hours}
-                                            </FieldError>
-                                        </NumberField>
+                                        />
                                     </div>
                                     <div className="grid gap-1">
                                         <span className="text-sm font-medium">
@@ -508,57 +501,32 @@ export function MemberDrawer({
                                             </div>
                                         )}
                                         {canViewRates && (
-                                            <NumberField
+                                            <NumberInputField
                                                 name="hourly_rate"
-                                                value={
-                                                    form.data.hourly_rate ?? NaN
-                                                }
-                                                onChange={(rate) =>
+                                                label={t(
+                                                    'Hourly rate (:currency)',
+                                                    {
+                                                        currency:
+                                                            organization.currency +
+                                                            '/h',
+                                                    },
+                                                )}
+                                                value={form.data.hourly_rate}
+                                                onChange={(value) =>
                                                     form.setData(
                                                         'hourly_rate',
-                                                        Number.isFinite(rate)
-                                                            ? rate
-                                                            : null,
+                                                        value,
                                                     )
                                                 }
-                                                minValue={0}
-                                                maxValue={1_000_000}
-                                                step={0.01}
-                                                formatOptions={{
-                                                    maximumFractionDigits: 2,
-                                                }}
-                                                isInvalid={Boolean(
-                                                    form.errors.hourly_rate,
-                                                )}
-                                                validationBehavior="aria"
-                                            >
-                                                <Label>
-                                                    {t(
-                                                        'Hourly rate (:currency)',
-                                                        {
-                                                            currency:
-                                                                organization.currency +
-                                                                '/h',
-                                                        },
-                                                    )}
-                                                </Label>
-                                                <NumberField.Group>
-                                                    <NumberField.Input
-                                                        ref={rateInput}
-                                                        onFocus={() =>
-                                                            setFocusedNumberField(
-                                                                'rate',
-                                                            )
-                                                        }
-                                                        placeholder={t(
-                                                            'Default',
-                                                        )}
-                                                    />
-                                                </NumberField.Group>
-                                                <FieldError>
-                                                    {form.errors.hourly_rate}
-                                                </FieldError>
-                                            </NumberField>
+                                                error={form.errors.hourly_rate}
+                                                ref={rateInput}
+                                                onFocus={() =>
+                                                    setFocusedNumberField(
+                                                        'rate',
+                                                    )
+                                                }
+                                                placeholder={t('Default')}
+                                            />
                                         )}
                                     </div>
                                 </section>

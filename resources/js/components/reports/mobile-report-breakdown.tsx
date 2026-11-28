@@ -1,3 +1,4 @@
+import { numberFormatter } from '@/lib/number-format';
 import { LogoImage } from '@/components/logo-image';
 import { ProjectDot } from '@/components/project-dot';
 import { MemberAvatar } from '@/components/reports/report-filter-options';
@@ -30,21 +31,22 @@ export function MobileReportBreakdown({
     subGrouping,
     currency,
 }: Props) {
-    const { t, intlLocale } = useTranslation();
+    const { t, intlLocale, numberFormat } = useTranslation();
     const logos = new Map(clients.map(({ value, logo }) => [value, logo]));
-    const hours = (seconds: number) => formatDecimalHours(seconds, intlLocale);
+    const hours = (seconds: number) =>
+        formatDecimalHours(seconds, numberFormat);
     const details = (row: ReportTotals) =>
         [
             t(':hours billable', { hours: hours(row.billableSeconds) }),
             row.amount !== null
-                ? formatMoney(row.amount, currency, intlLocale)
+                ? formatMoney(row.amount, currency, numberFormat)
                 : null,
         ]
             .filter(Boolean)
             .join(' · ');
-    const percentage = new Intl.NumberFormat(intlLocale, {
+    const percentage = numberFormatter(numberFormat, {
         style: 'percent',
-        maximumFractionDigits: 0,
+        maximumFractionDigits: 1,
     });
     const label = (group: ReportGroup, kind: ReportGroupingKey | 'none') =>
         kind === 'day' || kind === 'week' || kind === 'month'
@@ -142,7 +144,7 @@ export function MobileReportBreakdown({
                                                 />
                                             </div>
                                             <span className="w-7 shrink-0 text-right text-xs whitespace-nowrap text-muted">
-                                                {percentage.format(share)}
+                                                {percentage(share)}
                                             </span>
                                         </div>
                                     </div>

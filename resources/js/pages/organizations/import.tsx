@@ -5,7 +5,6 @@ import {
     Checkbox,
     Chip,
     Label,
-    NumberField,
     Switch,
 } from '@heroui/react';
 import { Head, Link, router, usePage } from '@inertiajs/react';
@@ -17,8 +16,14 @@ import type { SelectOption } from '@/components/form/select-field';
 import Heading from '@/components/heading';
 import { ClockifyProjectPreview } from '@/components/organizations/clockify-project-preview';
 import { useInitials } from '@/hooks/use-initials';
-import { formatDecimalHours, toMinorUnits } from '@/lib/format';
+import { formatDecimalHours } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
+import {
+    formatNumber,
+    numberForSubmit,
+    numberInputValue,
+} from '@/lib/number-format';
+import { NumberInputField } from '@/components/form/number-input-field';
 import { edit, index } from '@/routes/organizations';
 import { destroy, run, show, store } from '@/routes/organizations/import';
 import { summary as reportSummary } from '@/routes/reports';
@@ -221,7 +226,7 @@ function PreviewStep({
     memberOptions: SelectOption[];
     projectOptions: SelectOption[];
 }) {
-    const { t, tc, intlLocale } = useTranslation();
+    const { t, tc, intlLocale, numberFormat } = useTranslation();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [members, setMembers] = useState<Record<string, string>>(() =>
         Object.fromEntries(
@@ -236,8 +241,8 @@ function PreviewStep({
             preview.projects.map((project) => [project.key, project.billable]),
         ),
     );
-    // Rates the importer edited, by "project key|member id" (minor units, null = rate order).
-    const [rates, setRates] = useState<Record<string, number | null>>({});
+    // Drafts for the rates the importer edited, by "project key|member id".
+    const [rates, setRates] = useState<Record<string, string>>({});
     const [updateExisting, setUpdateExisting] = useState(false);
     const [projectForRowsWithoutProject, setProjectForRowsWithoutProject] =
         useState(
@@ -248,7 +253,8 @@ function PreviewStep({
     const noProjectChoice = (value: string) =>
         value === SKIP ? null : Number(value);
     const [isImporting, setImporting] = useState(false);
-    const hours = (seconds: number) => formatDecimalHours(seconds, intlLocale);
+    const hours = (seconds: number) =>
+        formatDecimalHours(seconds, numberFormat);
     const params = { organization: slug, import: preview.token };
     const rateUnit = `${
         new Intl.NumberFormat(intlLocale, {
@@ -264,7 +270,13 @@ function PreviewStep({
     const rateOf = (projectKey: string, rate: ImportRate) => {
         const key = rateKey(projectKey, rate.memberId);
 
-        return key in rates ? (rates[key] ?? null) : rate.rate;
+        return (
+            rates[key] ??
+            numberInputValue(
+                rate.rate === null ? null : rate.rate / 100,
+                numberFormat,
+            )
+        );
     };
     const showsRates = preview.projects.some(
         (project) => billable[project.key] && (project.rates?.length ?? 0) > 0,
@@ -287,9 +299,23 @@ function PreviewStep({
         }
     }
 
+    const ratesToImport = preview.projects
+        .filter((project) => billable[project.key])
+        .flatMap((project) =>
+            (project.rates ?? []).map((rate) => ({
+                project: project.key,
+                member: rate.memberId,
+                rate: numberForSubmit(
+                    rateOf(project.key, rate),
+                    numberFormat,
+                    100,
+                ),
+            })),
+        );
     const canRun =
-        preview.importable > 0 ||
-        (updateExisting && preview.alreadyImported > 0);
+        (preview.importable > 0 ||
+            (updateExisting && preview.alreadyImported > 0)) &&
+        ratesToImport.every(({ rate }) => typeof rate !== 'string');
 
     const memberChoices = (next: Record<string, string>) =>
         Object.entries(next).map(([email, member]) => ({ email, member }));
@@ -334,15 +360,7 @@ function PreviewStep({
                         key: project.key,
                         billable: billable[project.key] ?? true,
                     })),
-                rates: preview.projects
-                    .filter((project) => billable[project.key])
-                    .flatMap((project) =>
-                        (project.rates ?? []).map((rate) => ({
-                            project: project.key,
-                            member: rate.memberId,
-                            rate: rateOf(project.key, rate),
-                        })),
-                    ),
+                rates: ratesToImport,
                 update_existing: updateExisting,
                 project_for_rows_without_project: noProjectChoice(
                     projectForRowsWithoutProject,
@@ -707,7 +725,7 @@ function PreviewStep({
                         {preview.skippedReasons.map(({ reason, count }) => (
                             <li key={reason} className="flex gap-2">
                                 <span className="w-10 shrink-0 text-right font-medium tabular-nums">
-                                    {count}
+                                    {formatNumber(count, numberFormat)}
                                 </span>
                                 <span>{reason}</span>
                             </li>
@@ -767,7 +785,7 @@ function ImportResultSummary({
     result: ImportResult;
     slug: string;
 }) {
-    const { t, tc, intlLocale } = useTranslation();
+    const { t, tc, numberFormat } = useTranslation();
 
     return (
         <section className="grid gap-3" data-test="import-result">
@@ -785,7 +803,7 @@ function ImportResultSummary({
                                   ':count entry imported.|:count entries imported.',
                                   result.created,
                                   { count: result.created },
-                              )} (${formatDecimalHours(result.seconds, intlLocale)})`}
+                              )} (${formatDecimalHours(result.seconds, numberFormat)})`}
                     </Alert.Title>
                     <Alert.Description>
                         {result.created > 0 &&
@@ -796,8 +814,14 @@ function ImportResultSummary({
                                 { count: result.updated },
                             )} `}
                         {t(':clients new clients and :projects new projects.', {
-                            clients: result.clientsCreated,
-                            projects: result.projectsCreated,
+                            clients: formatNumber(
+                                result.clientsCreated,
+                                numberFormat,
+                            ),
+                            projects: formatNumber(
+                                result.projectsCreated,
+                                numberFormat,
+                            ),
                         })}{' '}
                         {result.from && result.to && (
                             <Link
@@ -844,13 +868,14 @@ function ImportRateRow({
     onChange,
 }: {
     rate: ImportRate;
-    value: number | null;
+    value: string;
     unit: string;
-    onChange: (value: number | null) => void;
+    onChange: (value: string) => void;
 }) {
-    const { t, tc, intlLocale } = useTranslation();
+    const { t, tc, numberFormat } = useTranslation();
     const getInitials = useInitials();
-    const isChanged = value !== null && value !== rate.defaultRate;
+    const amount = numberForSubmit(value, numberFormat, 100);
+    const isChanged = typeof amount === 'number' && amount !== rate.defaultRate;
 
     return (
         <li className="flex items-center gap-3 py-2" data-test="import-rate">
@@ -864,37 +889,21 @@ function ImportRateRow({
                     {tc(':count entry|:count entries', rate.entries, {
                         count: rate.entries,
                     })}{' '}
-                    · {formatDecimalHours(rate.seconds, intlLocale)}
+                    · {formatDecimalHours(rate.seconds, numberFormat)}
                 </p>
             </div>
             <div className="grid justify-items-end gap-1">
-                <NumberField
-                    aria-label={t('Hourly rate for :name', {
-                        name: rate.name,
-                    })}
-                    value={value === null ? Number.NaN : value / 100}
-                    onChange={(next) =>
-                        onChange(Number.isNaN(next) ? null : toMinorUnits(next))
-                    }
-                    minValue={0}
-                    formatOptions={{ maximumFractionDigits: 2 }}
+                <NumberInputField
+                    hideLabel
+                    label={t('Hourly rate for :name', { name: rate.name })}
+                    value={value}
+                    onChange={onChange}
+                    suffix={unit}
+                    placeholder="–"
                     className="w-36"
+                    inputClassName="min-w-0 text-right"
                     data-test="import-rate-input"
-                >
-                    {/* A row, so the unit sits after the number. */}
-                    <NumberField.Group className="flex items-center">
-                        <NumberField.Input
-                            placeholder="–"
-                            className="min-w-0 flex-1 text-right"
-                        />
-                        <span
-                            aria-hidden="true"
-                            className="shrink-0 pe-3 text-sm text-muted"
-                        >
-                            {unit}
-                        </span>
-                    </NumberField.Group>
-                </NumberField>
+                />
                 {isChanged && (
                     <span className="text-xs text-accent-soft-foreground">
                         {t('Saved as the rate on the project')}

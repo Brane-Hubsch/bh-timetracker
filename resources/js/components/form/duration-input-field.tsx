@@ -2,6 +2,7 @@ import { FieldError, InputGroup, Label, TextField } from '@heroui/react';
 import type { ReactNode } from 'react';
 import { useRef } from 'react';
 import { TimePicker, useTimePickerField } from '@/components/form/time-picker';
+import { useTranslation } from '@/lib/i18n';
 import { formatDuration, parseDuration } from '@/lib/time';
 
 type Props = {
@@ -38,7 +39,8 @@ export function DurationInputField({
     const input = useRef<HTMLInputElement>(null);
     const { opensFromField, startEditing, endEditingOnBlur } =
         useTimePickerField();
-    const seconds = parseDuration(value);
+    const { numberFormat } = useTranslation();
+    const seconds = parseDuration(value, numberFormat);
     const invalid = Boolean(error);
 
     return (
@@ -81,7 +83,9 @@ export function DurationInputField({
                         title={pickerTitle}
                         mode="duration"
                         value={seconds === null ? null : seconds / 60}
-                        defaultMinutes={(parseDuration(placeholder) ?? 0) / 60}
+                        defaultMinutes={
+                            (parseDuration(placeholder, numberFormat) ?? 0) / 60
+                        }
                         onChange={(minutes) =>
                             onChange(formatDuration(minutes * 60))
                         }

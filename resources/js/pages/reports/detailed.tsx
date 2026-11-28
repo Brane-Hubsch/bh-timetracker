@@ -19,6 +19,7 @@ import { ReportStats } from '@/components/reports/report-stats';
 import { useReportNavigation } from '@/hooks/use-report-navigation';
 import { formatMoney } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
+import { formatNumber } from '@/lib/number-format';
 import { reportMemberAvatars } from '@/lib/reports';
 import { formatDate, formatDuration, timeOf } from '@/lib/time';
 import type {
@@ -68,7 +69,7 @@ export default function ReportsDetailed({
     entries,
     totals,
 }: Props) {
-    const { t, intlLocale } = useTranslation();
+    const { t, intlLocale, numberFormat } = useTranslation();
     const { user } = usePage().props.auth;
     const avatars = reportMemberAvatars(options.members, user);
     const order = useColumnOrder({
@@ -132,7 +133,7 @@ export default function ReportsDetailed({
                 );
             case 'amount':
                 return entry.amount !== null && entry.amount > 0
-                    ? formatMoney(entry.amount, currency, intlLocale)
+                    ? formatMoney(entry.amount, currency, numberFormat)
                     : '–';
         }
     };
@@ -296,8 +297,11 @@ export default function ReportsDetailed({
                 >
                     <span className="text-muted">
                         {t(':first–:last of :count entries', {
-                            first: entries.from ?? 0,
-                            last: entries.to ?? 0,
+                            first: formatNumber(
+                                entries.from ?? 0,
+                                numberFormat,
+                            ),
+                            last: formatNumber(entries.to ?? 0, numberFormat),
                             count: entries.total,
                         })}
                     </span>
