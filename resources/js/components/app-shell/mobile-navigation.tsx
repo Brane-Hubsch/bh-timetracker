@@ -31,7 +31,7 @@ import { edit as editProfile } from '@/routes/profile';
 import { index as timeCalendar } from '@/routes/time';
 
 const tabClass =
-    'flex h-(--mobile-tab-height) min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px]/4 font-normal focus-visible:outline-focus';
+    'flex h-(--mobile-tab-height) min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px]/4 font-normal';
 const rowClass =
     'flex min-h-11 w-full items-center justify-start gap-3 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-default focus-visible:outline-focus';
 const iconClass = 'size-4 shrink-0 text-muted';
@@ -145,6 +145,7 @@ export function MobileBottomNav({ className }: { className?: string }) {
                                     }
                                     className={cn(
                                         tabClass,
+                                        'focus-visible:outline-focus',
                                         item.isActive
                                             ? 'text-accent'
                                             : 'text-muted',
@@ -163,7 +164,8 @@ export function MobileBottomNav({ className }: { className?: string }) {
                     ))}
                     <HapticTap<HTMLButtonElement>
                         enabled={!isMoreOpen}
-                        className="flex min-w-0 flex-1"
+                        focusOnTap={false}
+                        className="flex min-w-0 flex-1 no-highlight"
                     >
                         {(ref) => (
                             <Drawer.Trigger
@@ -171,6 +173,7 @@ export function MobileBottomNav({ className }: { className?: string }) {
                                 aria-current={isMoreActive ? 'page' : undefined}
                                 className={cn(
                                     tabClass,
+                                    'ring-0 outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-500 data-focus-visible:outline-solid dark:data-focus-visible:outline-neutral-400',
                                     isMoreActive ? 'text-accent' : 'text-muted',
                                 )}
                                 data-test="mobile-more-button"
