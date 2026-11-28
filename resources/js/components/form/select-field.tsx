@@ -4,6 +4,7 @@ import type { Key, ReactNode } from 'react';
 export type SelectOption = {
     value: string;
     label: string;
+    isDisabled?: boolean;
 };
 
 type SelectFieldProps<Option extends SelectOption> = {
@@ -79,6 +80,7 @@ export function SelectField<Option extends SelectOption>({
                         <ListBox.Item
                             key={option.value}
                             id={option.value}
+                            isDisabled={option.isDisabled}
                             textValue={option.label}
                         >
                             {renderOption ? (

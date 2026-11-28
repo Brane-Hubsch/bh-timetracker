@@ -15,7 +15,7 @@
         @foreach ($chart['ticks'] as $tick)
             @php($bottom = $tick / $chart['max'] * $height)
             <div class="gridline{{ $tick === 0 ? ' baseline' : '' }}" style="bottom: {{ $bottom }}mm; left: {{ $gutter }}mm; width: {{ $plotWidth }}mm;"></div>
-            <div class="tick" style="bottom: {{ $bottom - 1.3 }}mm; width: {{ $gutter - 2 }}mm;">{{ $tick }} h</div>
+            <div class="tick" style="bottom: {{ $bottom - 1.3 }}mm; width: {{ $gutter - 2 }}mm;">{{ $number($tick) }} h</div>
         @endforeach
         <table class="columns" style="left: {{ $gutter }}mm; width: {{ $plotWidth }}mm; height: {{ $height }}mm;">
             <tr>

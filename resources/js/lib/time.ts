@@ -1,3 +1,6 @@
+import { parseNumberInput } from '@/lib/number-format';
+import type { NumberFormat } from '@/lib/number-format';
+
 /**
  * Time helpers for time reporting. The backend sends local wall-clock strings in the user's time
  * zone ("2026-11-18T09:30"), so these helpers work on plain strings and never on the browser's
@@ -8,7 +11,10 @@
  * Parse a human duration into seconds: "1,5", "1.5", "2", "1:30", "90m", "1h30", "1 t 30 min".
  * Mirrors App\Support\DurationParser.
  */
-export function parseDuration(input: string): number | null {
+export function parseDuration(
+    input: string,
+    format?: NumberFormat,
+): number | null {
     const value = input.replace(/\s+/g, '').toLowerCase();
 
     if (value === '') {
@@ -18,11 +24,36 @@ export function parseDuration(input: string): number | null {
     let match = /^(\d+):([0-5]?\d)$/.exec(value);
 
     if (match) {
-        return Number(match[1]) * 3600 + Number(match[2]) * 60;
+        return durationSeconds(Number(match[1]), Number(match[2]));
+    }
+
+    if (format?.preference) {
+        const localized = input.trim().toLowerCase();
+        const unsigned = (number: string) =>
+            /^[+-]/.test(number) ? NaN : parseNumberInput(number, format);
+        const hours = unsigned(localized);
+
+        if (hours !== null && !Number.isNaN(hours))
+            return durationSeconds(hours, 0);
+
+        match =
+            /^([\d., \u00a0\u202f]+?)\s*(?:timmar|timme|tim|h|t)(?:\s*(\d+)\s*(?:minuter|min|m)?)?$/.exec(
+                localized,
+            );
+
+        if (match) {
+            const unitHours = unsigned(match[1]);
+            return unitHours === null
+                ? null
+                : durationSeconds(unitHours, Number(match[2] ?? 0));
+        }
+
+        match = /^(\d+)\s*(?:minuter|min|m)$/.exec(localized);
+        return match ? durationSeconds(0, Number(match[1])) : null;
     }
 
     if (/^\d+(?:[.,]\d+)?$/.test(value)) {
-        return Math.round(Number(value.replace(',', '.')) * 3600);
+        return durationSeconds(Number(value.replace(',', '.')), 0);
     }
 
     match =
@@ -34,10 +65,15 @@ export function parseDuration(input: string): number | null {
         const hours = Number((match[1] ?? '0').replace(',', '.'));
         const minutes = Number(match[2] ?? 0);
 
-        return Math.round(hours * 3600 + minutes * 60);
+        return durationSeconds(hours, minutes);
     }
 
     return null;
+}
+
+function durationSeconds(hours: number, minutes: number): number | null {
+    const seconds = Math.round(hours * 3600 + minutes * 60);
+    return Number.isSafeInteger(seconds) ? seconds : null;
 }
 
 /** "1:30" (hours:minutes). */

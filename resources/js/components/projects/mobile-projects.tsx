@@ -260,7 +260,7 @@ export function MobileProjects({
 }
 
 function ProjectListRow({ project }: { project: ProjectListItem }) {
-    const { t, intlLocale } = useTranslation();
+    const { t, numberFormat } = useTranslation();
 
     return (
         <MobileProjectRow
@@ -283,7 +283,7 @@ function ProjectListRow({ project }: { project: ProjectListItem }) {
             trailing={
                 <span className="shrink-0 whitespace-nowrap tabular-nums">
                     <span className="sr-only">{t('Reported')} </span>
-                    {formatHours(project.consumedSeconds, intlLocale)}
+                    {formatHours(project.consumedSeconds, numberFormat)}
                 </span>
             }
         />

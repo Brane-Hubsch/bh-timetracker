@@ -124,7 +124,7 @@ export default function TimeIndex({
     canCopyPreviousPeriod,
     previousPeriodEntries,
 }: Props) {
-    const { t } = useTranslation();
+    const { t, numberFormat } = useTranslation();
     const getInitials = useInitials();
     const {
         props: { auth, can, currentOrganization, timer },
@@ -621,7 +621,8 @@ export default function TimeIndex({
         hasSelectionDraft: draft?.openedFrom === 'calendar',
         onReportDay: openReport,
         onSelectDays: newAbsence,
-        onEditAbsence: (absence) => setAbsenceDraft(draftFromAbsence(absence)),
+        onEditAbsence: (absence) =>
+            setAbsenceDraft(draftFromAbsence(absence, numberFormat)),
         timer: timerHere,
         onEditTimer: () => setDraft(timerDraft(false)),
         onSelect: (start, end) =>
@@ -725,7 +726,9 @@ export default function TimeIndex({
                             }
                             onEdit={(entry) => setDraft(draftFromEntry(entry))}
                             onEditAbsence={(absence) =>
-                                setAbsenceDraft(draftFromAbsence(absence))
+                                setAbsenceDraft(
+                                    draftFromAbsence(absence, numberFormat),
+                                )
                             }
                             onAdd={(day) =>
                                 setDraft(newDraft(day, entries, member.id))

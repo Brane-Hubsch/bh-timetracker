@@ -1,3 +1,4 @@
+import { numberFormatter } from '@/lib/number-format';
 import { Button, Dropdown, Table } from '@heroui/react';
 import { usePage } from '@inertiajs/react';
 import { GripVertical } from 'lucide-react';
@@ -74,7 +75,7 @@ export function GroupTable({
     subGrouping,
     currency,
 }: Props) {
-    const { t, intlLocale } = useTranslation();
+    const { t, intlLocale, numberFormat } = useTranslation();
     const { id: userId } = usePage().props.auth.user;
     const storageKey = `timereport:report-summary-column-order:${userId}`;
     const showAmounts = totals.amount !== null;
@@ -136,9 +137,9 @@ export function GroupTable({
         );
     };
 
-    const percent = new Intl.NumberFormat(intlLocale, {
+    const percent = numberFormatter(numberFormat, {
         style: 'percent',
-        maximumFractionDigits: 0,
+        maximumFractionDigits: 1,
     });
     const share = (seconds: number) =>
         totals.seconds > 0 ? seconds / totals.seconds : 0;
@@ -167,11 +168,11 @@ export function GroupTable({
             case 'Amount':
                 return row.amount === null
                     ? ''
-                    : formatMoney(row.amount, currency, intlLocale);
+                    : formatMoney(row.amount, currency, numberFormat);
             case 'Billable':
-                return formatDecimalHours(row.billableSeconds, intlLocale);
+                return formatDecimalHours(row.billableSeconds, numberFormat);
             case 'Hours':
-                return formatDecimalHours(row.seconds, intlLocale);
+                return formatDecimalHours(row.seconds, numberFormat);
             case 'Share':
                 return '';
         }
@@ -386,7 +387,7 @@ export function GroupTable({
                                                             }}
                                                         />
                                                     </span>
-                                                    {percent.format(
+                                                    {percent(
                                                         share(line.seconds),
                                                     )}
                                                 </span>

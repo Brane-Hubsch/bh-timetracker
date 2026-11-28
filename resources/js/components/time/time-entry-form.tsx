@@ -31,6 +31,7 @@ import { TimeScrubLabel } from '@/components/time/time-scrub-label';
 import { useFormErrors } from '@/hooks/use-form-errors';
 import { useInitials } from '@/hooks/use-initials';
 import { useTranslation } from '@/lib/i18n';
+import { formatNumber } from '@/lib/number-format';
 import {
     addDays,
     formatDuration,
@@ -136,13 +137,14 @@ export function TimeEntryForm({
     onDuplicate,
     absence,
 }: Props) {
-    const { t } = useTranslation();
+    const { t, numberFormat } = useTranslation();
     const { auth, can, currentOrganization } = usePage().props;
     const timerEnabled = currentOrganization?.timerEnabled ?? false;
     // The last opened draft: kept while the dialog animates out.
     const [source, setSource] = useState(draft);
     const [values, setValues] = useState<TimeEntryDraft | null>(draft);
     const [duration, setDuration] = useState(draft ? durationOf(draft) : '');
+    const [durationEdited, setDurationEdited] = useState(false);
     const [hasTyped, setHasTyped] = useState(false);
     const { errors, setErrors, clearErrors } = useFormErrors();
     const [processing, setProcessing] = useState(false);
@@ -182,6 +184,7 @@ export function TimeEntryForm({
         setSource(draft);
         setValues(draft);
         setDuration(durationOf(draft));
+        setDurationEdited(false);
         setHasTyped(false);
         setErrors({});
         setIsMemberPickerOpen(false);
@@ -214,7 +217,7 @@ export function TimeEntryForm({
         );
 
     const changeStart = (start: string) => {
-        const seconds = parseDuration(duration);
+        const seconds = parseDuration(duration, numberFormat);
         const end =
             seconds && start
                 ? minutesToTime(timeToMinutes(start) + seconds / 60)
@@ -230,6 +233,7 @@ export function TimeEntryForm({
     };
 
     const changeEnd = (end: string) => {
+        setDurationEdited(false);
         if (end !== current?.end) {
             clearErrors('end', 'duration', 'ended_at');
         }
@@ -247,7 +251,9 @@ export function TimeEntryForm({
         }
         setHasTyped(true);
         setDuration(value);
-        const seconds = parseDuration(value);
+        setDurationEdited(true);
+        if (!value.trim()) set({ end: '' });
+        const seconds = parseDuration(value, numberFormat);
 
         if (seconds && current?.start) {
             set({
@@ -273,7 +279,10 @@ export function TimeEntryForm({
         changeEnd(offsetTime(current?.end ?? '', current?.start ?? '', offset));
     };
 
-    const durationForDrag = Math.min(86400, parseDuration(duration) ?? 0);
+    const durationForDrag = Math.min(
+        86400,
+        parseDuration(duration, numberFormat) ?? 0,
+    );
     const adjustDuration = (offset: number) => {
         if (offset === 0) {
             restoreEndAndDuration();
@@ -310,6 +319,25 @@ export function TimeEntryForm({
         onSuccess: () => onClose(),
     };
 
+    const exampleHours = formatNumber(1.5, numberFormat);
+    const validateDuration = () => {
+        if (!durationEdited || !duration.trim()) return true;
+
+        const seconds = parseDuration(duration, numberFormat);
+        if (seconds !== null && seconds > 0 && seconds <= 86400) return true;
+
+        setErrors({
+            ...errors,
+            duration:
+                seconds !== null && seconds > 86400
+                    ? t('A time entry can be at most 24 hours.')
+                    : t('Enter a duration such as :hours, 1:30 or 90m.', {
+                          hours: exampleHours,
+                      }),
+        });
+        return false;
+    };
+
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
 
@@ -322,6 +350,8 @@ export function TimeEntryForm({
 
             return;
         }
+
+        if (!validateDuration()) return;
 
         const data = {
             user_id: current.userId,
@@ -349,7 +379,7 @@ export function TimeEntryForm({
                     onCreate?.(
                         current.end
                             ? secondsBetween(current.start, current.end)
-                            : (parseDuration(duration) ?? 0),
+                            : (parseDuration(duration, numberFormat) ?? 0),
                     );
                     requestOptions.onSuccess();
                 },
@@ -387,7 +417,7 @@ export function TimeEntryForm({
         );
 
     const stopTimerFromForm = () => {
-        if (!current) {
+        if (!current || !validateDuration()) {
             return;
         }
 
@@ -1009,7 +1039,8 @@ export function TimeEntryForm({
                                 ) : (
                                     <p className="text-xs text-muted">
                                         {t(
-                                            'Enter an end time or a duration such as 1,5, 1:30 or 90m.',
+                                            'Enter an end time or a duration such as :hours, 1:30 or 90m.',
+                                            { hours: exampleHours },
                                         )}{' '}
                                         {t(
                                             'Drag the field label sideways to adjust in 15-minute steps.',

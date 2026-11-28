@@ -277,7 +277,7 @@ function ProjectRow({
     canViewRates,
     columns,
 }: ProjectRowProps) {
-    const { t, intlLocale } = useTranslation();
+    const { t, numberFormat } = useTranslation();
     const cells = {
         Client: (
             <div className="hidden min-w-0 items-center gap-2 text-sm xl:flex">
@@ -321,7 +321,7 @@ function ProjectRow({
                 data-test="project-rate"
             >
                 {project.hourlyRate !== null
-                    ? `${formatMoney(project.hourlyRate, currency, intlLocale)}/h`
+                    ? `${formatMoney(project.hourlyRate, currency, numberFormat)}/h`
                     : project.isBillable
                       ? t('Default')
                       : '–'}
@@ -365,7 +365,7 @@ function ProjectRow({
                     {t('Reported')}
                 </span>
                 <span className="tabular-nums xl:text-sm xl:font-medium">
-                    {formatHours(project.consumedSeconds, intlLocale)}
+                    {formatHours(project.consumedSeconds, numberFormat)}
                 </span>
             </div>
         ),

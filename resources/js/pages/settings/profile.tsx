@@ -6,6 +6,7 @@ import DeleteUser from '@/components/delete-user';
 import { ImageUploadField } from '@/components/form/image-upload-field';
 import { TextInputField } from '@/components/form/text-input-field';
 import Heading from '@/components/heading';
+import { NumberFormatSettings } from '@/components/settings/number-format-settings';
 import { useTranslation } from '@/lib/i18n';
 import { edit } from '@/routes/profile';
 import {
@@ -137,6 +138,7 @@ export default function Profile({
                 </Form>
             </section>
 
+            <NumberFormatSettings />
             <DeleteUser />
         </>
     );

@@ -1,10 +1,11 @@
-import { Avatar, Button, Chip, Label, NumberField } from '@heroui/react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Avatar, Button, Chip } from '@heroui/react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
 import { Archive, ArchiveRestore, ChevronRight, Pencil, X } from 'lucide-react';
 import { useState } from 'react';
 import { MobileDetailHeader } from '@/components/app-shell/mobile-detail-header';
 import { LogoImage } from '@/components/logo-image';
 import type { SelectOption } from '@/components/form/select-field';
+import { NumberInputField } from '@/components/form/number-input-field';
 import { SelectField } from '@/components/form/select-field';
 import Heading from '@/components/heading';
 import { EstimateProgress } from '@/components/estimate-progress';
@@ -16,13 +17,9 @@ import { DetailBillingStats } from '@/components/reports/detail-billing-stats';
 import { useInitials } from '@/hooks/use-initials';
 import { useIsDesktop } from '@/hooks/use-media-query';
 import { TimelineChart } from '@/components/reports/timeline-chart';
-import {
-    formatDecimalHours,
-    formatHours,
-    formatMoney,
-    toMinorUnits,
-} from '@/lib/format';
+import { formatDecimalHours, formatHours, formatMoney } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
+import { numberForSubmit } from '@/lib/number-format';
 import { cn } from '@/lib/utils';
 import { show as showClient } from '@/routes/clients';
 import { archive, index, restore } from '@/routes/projects';
@@ -104,11 +101,12 @@ export default function ProjectShow({
     breakdown,
     projectForm,
 }: Props) {
-    const { t, intlLocale } = useTranslation();
+    const { t, numberFormat } = useTranslation();
+    const { errors } = usePage().props;
     const isDesktop = useIsDesktop();
     const getInitials = useInitials();
     const [newMemberId, setNewMemberId] = useState('');
-    const [newMemberRate, setNewMemberRate] = useState(Number.NaN);
+    const [newMemberRate, setNewMemberRate] = useState('');
     const [isEditOpen, setEditOpen] = useState(false);
     const edit = () => setEditOpen(true);
     const toggleArchived = () =>
@@ -126,20 +124,20 @@ export default function ProjectShow({
     const money = (minor: number | null) =>
         minor === null
             ? t('Default')
-            : `${formatMoney(minor, currency, intlLocale)}/h`;
+            : `${formatMoney(minor, currency, numberFormat)}/h`;
 
     const addMember = () => {
         router.visit(assignMember({ project: project.slug }), {
             data: {
                 user_id: Number(newMemberId),
-                hourly_rate: Number.isNaN(newMemberRate)
-                    ? null
-                    : toMinorUnits(newMemberRate),
+                hourly_rate: can.viewRates
+                    ? numberForSubmit(newMemberRate, numberFormat, 100)
+                    : null,
             },
             preserveScroll: true,
             onSuccess: () => {
                 setNewMemberId('');
-                setNewMemberRate(Number.NaN);
+                setNewMemberRate('');
             },
         });
     };
@@ -194,7 +192,7 @@ export default function ProjectShow({
                 <Detail label={t('Estimate')} desktopOnly>
                     {project.estimateSeconds === null
                         ? '–'
-                        : formatHours(project.estimateSeconds, intlLocale)}
+                        : formatHours(project.estimateSeconds, numberFormat)}
                 </Detail>
                 <Detail label={t('Visibility')} mobileRow>
                     {project.isPrivate ? t('Private') : t('Public')}
@@ -246,13 +244,13 @@ export default function ProjectShow({
                             {member.label}
                         </span>
                         <span className="flex shrink-0 items-baseline gap-3 tabular-nums">
-                            {formatDecimalHours(member.seconds, intlLocale)}
+                            {formatDecimalHours(member.seconds, numberFormat)}
                             {member.amount !== null && (
                                 <span className="text-muted max-md:text-xs">
                                     {formatMoney(
                                         member.amount,
                                         currency,
-                                        intlLocale,
+                                        numberFormat,
                                     )}
                                 </span>
                             )}
@@ -386,7 +384,7 @@ export default function ProjectShow({
                         </>
                     ) : (
                         <p className="text-2xl font-semibold tabular-nums max-md:text-3xl/9">
-                            {formatHours(project.consumedSeconds, intlLocale)}
+                            {formatHours(project.consumedSeconds, numberFormat)}
                         </p>
                     )}
                     {breakdown &&
@@ -396,7 +394,7 @@ export default function ProjectShow({
                                     <Detail label={t('Billable hours')}>
                                         {formatDecimalHours(
                                             breakdown.totals.billableSeconds,
-                                            intlLocale,
+                                            numberFormat,
                                         )}
                                     </Detail>
                                     {breakdown.totals.amount !== null && (
@@ -404,7 +402,7 @@ export default function ProjectShow({
                                             {formatMoney(
                                                 breakdown.totals.amount,
                                                 currency,
-                                                intlLocale,
+                                                numberFormat,
                                             )}
                                         </Detail>
                                     )}
@@ -562,22 +560,16 @@ export default function ProjectShow({
                                 data-test="assign-member-select"
                             />
                             {can.viewRates && (
-                                <NumberField
+                                <NumberInputField
+                                    name="hourly_rate"
+                                    label={t('Hourly rate')}
                                     value={newMemberRate}
                                     onChange={setNewMemberRate}
-                                    minValue={0}
-                                    formatOptions={{ maximumFractionDigits: 2 }}
+                                    placeholder={t('Default')}
+                                    error={errors.hourly_rate}
                                     className="w-full sm:w-40"
-                                >
-                                    <Label>
-                                        {t('Project rate')} ({currency}/h)
-                                    </Label>
-                                    <NumberField.Group>
-                                        <NumberField.Input
-                                            placeholder={t('Default')}
-                                        />
-                                    </NumberField.Group>
-                                </NumberField>
+                                    data-test="assign-member-rate"
+                                />
                             )}
                             <Button
                                 variant="secondary"

@@ -8,6 +8,7 @@ use App\Models\Tag;
 use App\Models\User;
 use App\Support\DurationParser;
 use App\Support\LocalTimes;
+use App\Support\NumberFormat;
 use Closure;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -49,10 +50,12 @@ class TimeEntryRequest extends FormRequest
                     return;
                 }
 
-                $seconds = app(DurationParser::class)->parse($this->string('duration')->value());
+                $seconds = $this->durationInSeconds();
 
                 if ($seconds === null || $seconds <= 0) {
-                    $validator->errors()->add('duration', __('Enter a duration such as 1,5, 1:30 or 90m.'));
+                    $user = $this->user();
+                    $hours = $user instanceof User ? NumberFormat::for($user)->decimal(1.5) : '1,5';
+                    $validator->errors()->add('duration', __('Enter a duration such as :hours, 1:30 or 90m.', ['hours' => $hours]));
                 }
             },
         ];
@@ -66,7 +69,7 @@ class TimeEntryRequest extends FormRequest
             $this->string('date')->value(),
             $this->string('start')->value(),
             $this->filled('end') ? $this->string('end')->value() : null,
-            app(DurationParser::class)->parse($this->string('duration')->value()),
+            $this->filled('end') ? null : $this->durationInSeconds(),
             $timezone,
         );
 
@@ -81,6 +84,13 @@ class TimeEntryRequest extends FormRequest
             // The form always sends the full list; a request without it leaves the tags alone.
             tags: $this->has('tags') ? $this->tagNames() : null,
         );
+    }
+
+    private function durationInSeconds(): ?int
+    {
+        $user = $this->user();
+
+        return app(DurationParser::class)->parse($this->string('duration')->value(), $user instanceof User ? NumberFormat::for($user) : null);
     }
 
     /**

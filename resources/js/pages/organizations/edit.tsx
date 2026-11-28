@@ -8,7 +8,6 @@ import {
     Input,
     Label,
     ListBox,
-    NumberField,
     Separator,
     Switch,
     buttonVariants,
@@ -19,6 +18,7 @@ import { useId, useMemo, useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import DeleteOrganizationModal from '@/components/delete-organization-modal';
 import { ImageUploadField } from '@/components/form/image-upload-field';
+import { NumberInputField } from '@/components/form/number-input-field';
 import { SelectField } from '@/components/form/select-field';
 import { TextInputField } from '@/components/form/text-input-field';
 import Heading from '@/components/heading';
@@ -31,6 +31,7 @@ import { useInitials } from '@/hooks/use-initials';
 import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import { useOverlayData } from '@/hooks/use-overlay-data';
 import { useTranslation } from '@/lib/i18n';
+import { numberForSubmit, numberInputValue } from '@/lib/number-format';
 import type { AccentName } from '@/lib/theme';
 import { index, update } from '@/routes/organizations';
 import { create as createImport } from '@/routes/organizations/import';
@@ -76,7 +77,7 @@ export default function OrganizationEdit({
     holidays,
     holidayYears,
 }: Props) {
-    const { t } = useTranslation();
+    const { t, numberFormat } = useTranslation();
     const getInitials = useInitials();
     const [isInviteOpen, setInviteOpen] = useState(false);
     const [timerEnabled, setTimerEnabled] = useState(organization.timerEnabled);
@@ -146,14 +147,15 @@ export default function OrganizationEdit({
                         transform={(data) => ({
                             ...data,
                             // Entered in major units (kronor), stored in minor units (öre).
-                            default_hourly_rate:
-                                data.default_hourly_rate === '' ||
-                                data.default_hourly_rate === undefined
-                                    ? null
-                                    : Math.round(
-                                          Number(data.default_hourly_rate) *
-                                              100,
-                                      ),
+                            default_hourly_rate: numberForSubmit(
+                                String(data.default_hourly_rate ?? ''),
+                                numberFormat,
+                                100,
+                            ),
+                            workday_hours: numberForSubmit(
+                                String(data.workday_hours ?? ''),
+                                numberFormat,
+                            ),
                         })}
                         className="grid gap-4"
                     >
@@ -178,72 +180,32 @@ export default function OrganizationEdit({
                                         }))}
                                         error={errors.currency}
                                     />
-                                    <NumberField
+                                    <NumberInputField
                                         name="default_hourly_rate"
-                                        defaultValue={
+                                        label={`${t('Default hourly rate')} (${organization.currency}/h)`}
+                                        defaultValue={numberInputValue(
                                             organization.defaultHourlyRate ===
-                                            null
-                                                ? undefined
+                                                null
+                                                ? null
                                                 : organization.defaultHourlyRate /
-                                                  100
-                                        }
-                                        minValue={0}
-                                        formatOptions={{
-                                            maximumFractionDigits: 2,
-                                        }}
-                                        isInvalid={Boolean(
-                                            errors.default_hourly_rate,
+                                                      100,
+                                            numberFormat,
                                         )}
-                                        validationBehavior="aria"
-                                        className="w-full"
-                                    >
-                                        <Label>
-                                            {t('Default hourly rate')} (
-                                            {organization.currency}/h)
-                                        </Label>
-                                        <NumberField.Group>
-                                            <NumberField.Input />
-                                        </NumberField.Group>
-                                        {errors.default_hourly_rate && (
-                                            <p className="text-sm text-danger">
-                                                {errors.default_hourly_rate}
-                                            </p>
-                                        )}
-                                    </NumberField>
-                                    <NumberField
+                                        error={errors.default_hourly_rate}
+                                    />
+                                    <NumberInputField
                                         name="workday_hours"
-                                        defaultValue={organization.workdayHours}
-                                        minValue={1}
-                                        maxValue={24}
-                                        step={0.5}
-                                        formatOptions={{
-                                            maximumFractionDigits: 2,
-                                        }}
-                                        isInvalid={Boolean(
-                                            errors.workday_hours,
+                                        label={t('Workday length (hours)')}
+                                        defaultValue={numberInputValue(
+                                            organization.workdayHours,
+                                            numberFormat,
                                         )}
-                                        validationBehavior="aria"
-                                        className="w-full"
+                                        error={errors.workday_hours}
+                                        description={t(
+                                            'A full day of absence counts as this many hours.',
+                                        )}
                                         data-test="organization-workday-hours"
-                                    >
-                                        <Label>
-                                            {t('Workday length (hours)')}
-                                        </Label>
-                                        <NumberField.Group>
-                                            <NumberField.Input />
-                                        </NumberField.Group>
-                                        {errors.workday_hours ? (
-                                            <p className="text-sm text-danger">
-                                                {errors.workday_hours}
-                                            </p>
-                                        ) : (
-                                            <Description>
-                                                {t(
-                                                    'A full day of absence counts as this many hours.',
-                                                )}
-                                            </Description>
-                                        )}
-                                    </NumberField>
+                                    />
                                     <SelectField
                                         name="week_starts_on"
                                         label={t('Week starts on')}

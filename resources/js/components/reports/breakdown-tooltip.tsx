@@ -25,7 +25,7 @@ export function BreakdownTooltip({
     width?: number;
     triggerRef?: RefObject<Element | null>;
 }) {
-    const { intlLocale } = useTranslation();
+    const { numberFormat } = useTranslation();
 
     return (
         <Tooltip.Content
@@ -72,7 +72,7 @@ export function BreakdownTooltip({
                                 )}
                             </div>
                             <span className="whitespace-nowrap text-muted tabular-nums">
-                                {formatDecimalHours(seconds, intlLocale)}
+                                {formatDecimalHours(seconds, numberFormat)}
                             </span>
                         </li>
                     ))}

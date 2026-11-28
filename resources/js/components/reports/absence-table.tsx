@@ -21,7 +21,7 @@ type Props = {
  * Only types someone was absent for get a column.
  */
 export function AbsenceTable({ absence, avatars }: Props) {
-    const { t, intlLocale } = useTranslation();
+    const { t, numberFormat } = useTranslation();
     const { id: userId } = usePage().props.auth.user;
     const labels = new Map(
         absence.types.map((type) => [type.value, type.label]),
@@ -34,7 +34,7 @@ export function AbsenceTable({ absence, avatars }: Props) {
     });
     const days = (seconds: number | undefined) =>
         seconds
-            ? formatDays(seconds / absence.workdaySeconds, intlLocale)
+            ? formatDays(seconds / absence.workdaySeconds, numberFormat)
             : '–';
 
     return (

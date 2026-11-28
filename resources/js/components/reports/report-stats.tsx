@@ -1,3 +1,4 @@
+import { numberFormatter } from '@/lib/number-format';
 import { formatDecimalHours, formatMoney } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import type { ReportTotals } from '@/types';
@@ -20,17 +21,17 @@ type Tile = {
  * a line of context (non-billable time, billable share, average rate).
  */
 export function ReportStats({ totals, currency }: Props) {
-    const { t, intlLocale } = useTranslation();
-    const percent = new Intl.NumberFormat(intlLocale, {
+    const { t, numberFormat } = useTranslation();
+    const percent = numberFormatter(numberFormat, {
         style: 'percent',
-        maximumFractionDigits: 0,
+        maximumFractionDigits: 1,
     });
     const nonBillableSeconds = totals.seconds - totals.billableSeconds;
 
     const averageHours = totals.reportedDays
-        ? new Intl.NumberFormat(intlLocale, {
+        ? numberFormatter(numberFormat, {
               maximumFractionDigits: 1,
-          }).format(totals.seconds / 3600 / totals.reportedDays)
+          })(totals.seconds / 3600 / totals.reportedDays)
         : null;
     const rate =
         totals.amount !== null && totals.billableSeconds > 0
@@ -39,7 +40,7 @@ export function ReportStats({ totals, currency }: Props) {
                       totals.amount / (totals.billableSeconds / 3600) / 100,
                   ) * 100,
                   currency,
-                  intlLocale,
+                  numberFormat,
               )
             : null;
 
@@ -49,13 +50,13 @@ export function ReportStats({ totals, currency }: Props) {
             mobileHint: averageHours
                 ? t('Average :hours h/day', { hours: averageHours })
                 : null,
-            value: formatDecimalHours(totals.seconds, intlLocale),
+            value: formatDecimalHours(totals.seconds, numberFormat),
             hint:
                 nonBillableSeconds > 0
                     ? t(':hours non-billable', {
                           hours: formatDecimalHours(
                               nonBillableSeconds,
-                              intlLocale,
+                              numberFormat,
                           ),
                       })
                     : null,
@@ -63,11 +64,11 @@ export function ReportStats({ totals, currency }: Props) {
         {
             label: t('Billable hours'),
             mobileLabel: t('Billable'),
-            value: formatDecimalHours(totals.billableSeconds, intlLocale),
+            value: formatDecimalHours(totals.billableSeconds, numberFormat),
             hint:
                 totals.seconds > 0
                     ? t(':percent of the hours', {
-                          percent: percent.format(
+                          percent: percent(
                               totals.billableSeconds / totals.seconds,
                           ),
                       })
@@ -77,7 +78,7 @@ export function ReportStats({ totals, currency }: Props) {
             ? [
                   {
                       label: t('Amount'),
-                      value: formatMoney(totals.amount, currency, intlLocale),
+                      value: formatMoney(totals.amount, currency, numberFormat),
                       hint: rate
                           ? t(':rate per billable hour on average', { rate })
                           : null,

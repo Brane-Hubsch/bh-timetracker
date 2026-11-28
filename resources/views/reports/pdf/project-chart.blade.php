@@ -10,7 +10,7 @@
                 <td class="hbar-track">
                     <div class="hbar" style="width: {{ max(0.5, $project['ratio'] * 100) }}%; background: {{ $project['color'] }};"></div>
                 </td>
-                <td class="hbar-value">{{ $hours($project['seconds']) }} <span class="muted">{{ $project['percent'] }} %</span></td>
+                <td class="hbar-value">{{ $hours($project['seconds']) }} <span class="muted">{{ $number($project['percent']) }} %</span></td>
             </tr>
         @endforeach
     </table>

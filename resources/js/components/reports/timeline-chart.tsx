@@ -8,6 +8,7 @@ import { useIsDesktop } from '@/hooks/use-media-query';
 import { useSwipeNavigation } from '@/hooks/use-swipe-navigation';
 import { formatDecimalHours } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
+import { formatNumber } from '@/lib/number-format';
 import { formatBucket, isWholeMonths } from '@/lib/reports';
 import { formatDate, isoWeek } from '@/lib/time';
 import { cn } from '@/lib/utils';
@@ -308,7 +309,7 @@ export function TimelineChart({
     report,
     compactMobile,
 }: Props) {
-    const { t, intlLocale } = useTranslation();
+    const { t, intlLocale, numberFormat } = useTranslation();
     const isDesktop = useIsDesktop();
     const mobile = Boolean(report) && !isDesktop;
     const compact = Boolean(compactMobile) && !isDesktop;
@@ -396,7 +397,8 @@ export function TimelineChart({
             : formatBucket(bucket.key, unit, intlLocale, (week) =>
                   t('Week :number', { number: week }),
               );
-    const hours = (seconds: number) => formatDecimalHours(seconds, intlLocale);
+    const hours = (seconds: number) =>
+        formatDecimalHours(seconds, numberFormat);
     const describe = (bucket: TimelineBucket) =>
         `${period(bucket)}: ${hours(bucket.seconds)}`;
 
@@ -555,7 +557,7 @@ export function TimelineChart({
                                         compact && 'sr-only',
                                     )}
                                 >
-                                    {hours} h
+                                    {formatNumber(hours, numberFormat)} h
                                 </span>
                             </div>
                         ))}

@@ -62,7 +62,7 @@ export default function TeamIndex({
     roles,
     filters,
 }: Props) {
-    const { t, tc, intlLocale } = useTranslation();
+    const { t, tc, numberFormat } = useTranslation();
     const { auth } = usePage().props;
     const isDesktop = useIsDesktop();
     const [isInviteOpen, setInviteOpen] = useState(false);
@@ -243,7 +243,7 @@ export default function TeamIndex({
                                                   amount: formatMoney(
                                                       member.hourlyRate,
                                                       organization.currency,
-                                                      intlLocale,
+                                                      numberFormat,
                                                   ),
                                               })}
                                     </span>

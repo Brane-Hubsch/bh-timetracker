@@ -61,7 +61,7 @@ export default function ClientShow({
     currency,
     projectForm,
 }: Props) {
-    const { t, intlLocale } = useTranslation();
+    const { t, numberFormat } = useTranslation();
     const isDesktop = useIsDesktop();
     const [isEditOpen, setEditOpen] = useState(false);
     const [isProjectOpen, setProjectOpen] = useState(false);
@@ -217,7 +217,7 @@ export default function ClientShow({
                             <p className="text-3xl/9 font-semibold tabular-nums">
                                 {formatDecimalHours(
                                     report.totals.seconds,
-                                    intlLocale,
+                                    numberFormat,
                                 )}
                             </p>
                             <DetailBillingStats
@@ -249,14 +249,14 @@ export default function ClientShow({
                                         <span className="flex shrink-0 flex-wrap justify-end gap-x-3 tabular-nums">
                                             {formatDecimalHours(
                                                 project.seconds,
-                                                intlLocale,
+                                                numberFormat,
                                             )}
                                             {project.amount !== null && (
                                                 <span className="text-xs text-muted md:text-sm">
                                                     {formatMoney(
                                                         project.amount,
                                                         currency,
-                                                        intlLocale,
+                                                        numberFormat,
                                                     )}
                                                 </span>
                                             )}

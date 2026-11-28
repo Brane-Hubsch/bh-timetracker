@@ -1,16 +1,9 @@
-import {
-    Description,
-    FieldError,
-    Label,
-    NumberField,
-    Switch,
-    TextField,
-    TextArea,
-} from '@heroui/react';
+import { Description, Label, Switch, TextField, TextArea } from '@heroui/react';
 import { useForm } from '@inertiajs/react';
 import { useEffect, useId } from 'react';
 import { HapticButton } from '@/components/haptic-button';
 import { DatePickerField } from '@/components/form/date-picker-field';
+import { NumberInputField } from '@/components/form/number-input-field';
 import { SelectField } from '@/components/form/select-field';
 import { TextInputField } from '@/components/form/text-input-field';
 import { ProjectColorPicker } from '@/components/projects/project-color-picker';
@@ -22,9 +15,10 @@ import {
     sideDrawerFormClass,
 } from '@/components/side-drawer';
 import { useIsDesktop } from '@/hooks/use-media-query';
-import { toMinorUnits } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
+import { numberForSubmit, numberInputValue } from '@/lib/number-format';
 import { store, update } from '@/routes/projects';
+import type { NumberFormat } from '@/lib/number-format';
 import type { ProjectFormOptions, ProjectFormValues } from '@/types';
 
 type Props = {
@@ -48,6 +42,7 @@ function initialValues(
     project: ProjectFormValues | null,
     defaultClientId: number | null,
     colors: string[],
+    numberFormat: NumberFormat,
 ) {
     return {
         name: project?.name ?? '',
@@ -55,15 +50,16 @@ function initialValues(
         code: project?.code ?? '',
         color: project?.color ?? colors[0],
         is_billable: project?.isBillable ?? true,
-        hourly_rate:
-            project?.hourlyRate === null || project?.hourlyRate === undefined
-                ? ''
-                : String(project.hourlyRate / 100),
-        estimate_hours:
-            project?.estimateSeconds === null ||
-            project?.estimateSeconds === undefined
-                ? ''
-                : String(project.estimateSeconds / 3600),
+        hourly_rate: numberInputValue(
+            project?.hourlyRate == null ? null : project.hourlyRate / 100,
+            numberFormat,
+        ),
+        estimate_hours: numberInputValue(
+            project?.estimateSeconds == null
+                ? null
+                : project.estimateSeconds / 3600,
+            numberFormat,
+        ),
         visibility: project?.visibility ?? 'public',
         starts_on: project?.startsOn ?? '',
         ends_on: project?.endsOn ?? '',
@@ -82,15 +78,19 @@ export function ProjectFormDrawer({
     isOpen,
     onOpenChange,
 }: Props) {
-    const { t } = useTranslation();
+    const { t, numberFormat } = useTranslation();
     const isDesktop = useIsDesktop();
-    const form = useForm(initialValues(project, defaultClientId, colors));
+    const form = useForm(
+        initialValues(project, defaultClientId, colors, numberFormat),
+    );
     const visibilityLabel = t('Visibility');
     const visibilityDescriptionId = useId();
 
     useEffect(() => {
         if (isOpen) {
-            form.setData(initialValues(project, defaultClientId, colors));
+            form.setData(
+                initialValues(project, defaultClientId, colors, numberFormat),
+            );
             form.clearErrors();
         }
         // Start from the current values each time the drawer opens.
@@ -104,9 +104,8 @@ export function ProjectFormDrawer({
             client_id:
                 data.client_id === NO_CLIENT ? null : Number(data.client_id),
             // Entered in major units (kronor), stored in minor units (öre).
-            hourly_rate: toMinorUnits(data.hourly_rate),
-            estimate_hours:
-                data.estimate_hours === '' ? null : data.estimate_hours,
+            hourly_rate: numberForSubmit(data.hourly_rate, numberFormat, 100),
+            estimate_hours: numberForSubmit(data.estimate_hours, numberFormat),
         }));
 
         if (project) {
@@ -200,64 +199,30 @@ export function ProjectFormDrawer({
                             </Switch.Content>
                         </Switch>
 
-                        <NumberField
-                            value={
-                                form.data.hourly_rate === ''
-                                    ? Number.NaN
-                                    : Number(form.data.hourly_rate)
-                            }
+                        <NumberInputField
+                            name="hourly_rate"
+                            label={`${t('Hourly rate')} (${currency}/h)`}
+                            value={form.data.hourly_rate}
                             onChange={(value) =>
-                                form.setData(
-                                    'hourly_rate',
-                                    Number.isNaN(value) ? '' : String(value),
-                                )
+                                form.setData('hourly_rate', value)
                             }
-                            minValue={0}
-                            formatOptions={{ maximumFractionDigits: 2 }}
-                            isInvalid={Boolean(form.errors.hourly_rate)}
-                            className="w-full"
-                        >
-                            <Label>
-                                {t('Hourly rate')} ({currency}/h)
-                            </Label>
-                            <NumberField.Group>
-                                <NumberField.Input />
-                            </NumberField.Group>
-                            <Description>
-                                {t(
-                                    'Leave empty to use the member or organization rate.',
-                                )}
-                            </Description>
-                            <FieldError>{form.errors.hourly_rate}</FieldError>
-                        </NumberField>
+                            error={form.errors.hourly_rate}
+                            description={t(
+                                'Leave empty to use the member or organization rate.',
+                            )}
+                        />
                     </div>
 
                     <div className="border-t border-separator pt-6">
-                        <NumberField
-                            value={
-                                form.data.estimate_hours === ''
-                                    ? Number.NaN
-                                    : Number(form.data.estimate_hours)
-                            }
+                        <NumberInputField
+                            name="estimate_hours"
+                            label={t('Estimate (hours)')}
+                            value={form.data.estimate_hours}
                             onChange={(value) =>
-                                form.setData(
-                                    'estimate_hours',
-                                    Number.isNaN(value) ? '' : String(value),
-                                )
+                                form.setData('estimate_hours', value)
                             }
-                            minValue={0}
-                            formatOptions={{ maximumFractionDigits: 2 }}
-                            isInvalid={Boolean(form.errors.estimate_hours)}
-                            className="w-full"
-                        >
-                            <Label>{t('Estimate (hours)')}</Label>
-                            <NumberField.Group>
-                                <NumberField.Input />
-                            </NumberField.Group>
-                            <FieldError>
-                                {form.errors.estimate_hours}
-                            </FieldError>
-                        </NumberField>
+                            error={form.errors.estimate_hours}
+                        />
                     </div>
 
                     <div className="grid gap-4 border-t border-separator pt-6">

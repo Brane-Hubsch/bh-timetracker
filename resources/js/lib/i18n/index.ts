@@ -1,5 +1,7 @@
 import { usePage } from '@inertiajs/react';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
+import { formatNumber } from '@/lib/number-format';
+import type { NumberFormat } from '@/lib/number-format';
 
 /**
  * Translations live in Laravel's lang/{locale}.json files, shared by PHP (`__()`) and React (`t()`).
@@ -80,19 +82,38 @@ export function translateChoice(
 }
 
 export function useTranslation() {
-    const locale = usePage().props.locale ?? defaultLocale;
+    const { locale: pageLocale, numberFormat: preference } = usePage().props;
+    const locale = pageLocale ?? defaultLocale;
+    const numberFormat = useMemo<NumberFormat>(
+        () => ({ locale: intlLocale(locale), preference: preference ?? null }),
+        [locale, preference],
+    );
 
     const t = useCallback(
         (key: string, replacements?: Replacements) =>
-            translate(locale, key, replacements),
-        [locale],
+            translate(locale, key, formatCount(numberFormat, replacements)),
+        [locale, numberFormat],
     );
 
     const tc = useCallback(
         (key: string, count: number, replacements?: Replacements) =>
-            translateChoice(locale, key, count, replacements),
-        [locale],
+            translateChoice(
+                locale,
+                key,
+                count,
+                formatCount(numberFormat, { count, ...replacements }),
+            ),
+        [locale, numberFormat],
     );
 
-    return { t, tc, locale, intlLocale: intlLocale(locale) };
+    return { t, tc, locale, intlLocale: numberFormat.locale, numberFormat };
+}
+
+function formatCount(
+    format: NumberFormat,
+    replacements?: Replacements,
+): Replacements | undefined {
+    return typeof replacements?.count === 'number'
+        ? { ...replacements, count: formatNumber(replacements.count, format) }
+        : replacements;
 }

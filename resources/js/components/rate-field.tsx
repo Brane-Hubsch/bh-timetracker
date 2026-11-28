@@ -1,7 +1,6 @@
-import { NumberField } from '@heroui/react';
-import { useState } from 'react';
-import { toMinorUnits } from '@/lib/format';
+import { NumberInputField } from '@/components/form/number-input-field';
 import { useTranslation } from '@/lib/i18n';
+import { numberForSubmit, numberInputValue } from '@/lib/number-format';
 
 type Props = {
     /** Current rate in minor units (öre), null = default. */
@@ -21,28 +20,29 @@ export function RateField({
     className,
     'aria-label': ariaLabel,
 }: Props) {
-    const { t } = useTranslation();
-    const [value, setValue] = useState(rate === null ? Number.NaN : rate / 100);
+    const { t, numberFormat } = useTranslation();
 
     return (
-        <NumberField
-            aria-label={ariaLabel}
-            value={value}
-            onChange={setValue}
-            onBlur={() => {
-                const next = Number.isNaN(value) ? null : toMinorUnits(value);
+        <NumberInputField
+            hideLabel
+            label={ariaLabel}
+            defaultValue={numberInputValue(
+                rate === null ? null : rate / 100,
+                numberFormat,
+            )}
+            onBlur={(event) => {
+                const next = numberForSubmit(
+                    event.currentTarget.value,
+                    numberFormat,
+                    100,
+                );
 
-                if (next !== rate) {
+                if (typeof next !== 'string' && next !== rate) {
                     onSave(next);
                 }
             }}
-            minValue={0}
-            formatOptions={{ maximumFractionDigits: 2 }}
+            placeholder={t('Default')}
             className={className ?? 'w-32'}
-        >
-            <NumberField.Group>
-                <NumberField.Input placeholder={t('Default')} />
-            </NumberField.Group>
-        </NumberField>
+        />
     );
 }

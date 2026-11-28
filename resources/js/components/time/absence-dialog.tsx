@@ -20,6 +20,8 @@ import { useFormErrors } from '@/hooks/use-form-errors';
 import { useOverlayData } from '@/hooks/use-overlay-data';
 import { formatHours } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
+import { numberInputValue } from '@/lib/number-format';
+import type { NumberFormat } from '@/lib/number-format';
 import { formatDuration, parseDuration, workingDays } from '@/lib/time';
 import { destroy, store, update } from '@/routes/absences';
 import type {
@@ -49,11 +51,14 @@ export type AbsenceOptions = Pick<
     'absenceTypes' | 'recentAbsenceTypes' | 'holidays' | 'workdaySeconds'
 >;
 
-function formatHoursPerDay(seconds: number): string {
+function formatHoursPerDay(
+    seconds: number,
+    numberFormat: NumberFormat,
+): string {
     // Keep the stored value when decimal input or an import has sub-minute precision.
     return seconds % 60 === 0
         ? formatDuration(seconds)
-        : (seconds / 3600).toFixed(6).replace('.', ',');
+        : numberInputValue(seconds / 3600, numberFormat);
 }
 
 function offsetDate(value: string, fallback: string, offset: number): string {
@@ -88,7 +93,10 @@ function DateScrubLabel({
     );
 }
 
-export function draftFromAbsence(absence: Absence): AbsenceDraft {
+export function draftFromAbsence(
+    absence: Absence,
+    numberFormat: NumberFormat,
+): AbsenceDraft {
     return {
         id: absence.id,
         userId: absence.userId,
@@ -98,7 +106,7 @@ export function draftFromAbsence(absence: Absence): AbsenceDraft {
         hoursPerDay:
             absence.secondsPerDay === null
                 ? ''
-                : formatHoursPerDay(absence.secondsPerDay),
+                : formatHoursPerDay(absence.secondsPerDay, numberFormat),
         note: absence.note ?? '',
     };
 }
@@ -195,7 +203,7 @@ export function AbsenceForm({
     userId?: number;
     onTimePickerOpenChange?: (open: boolean) => void;
 }) {
-    const { t, tc, intlLocale } = useTranslation();
+    const { t, tc, numberFormat } = useTranslation();
     const errorId = useId();
     const [values, setValues] = useState(draft);
     const [isPartial, setPartial] = useState(draft.hoursPerDay !== '');
@@ -253,7 +261,7 @@ export function AbsenceForm({
             ? workingDays(values.startsOn, values.endsOn, holidays)
             : 0;
     const secondsPerDay = isPartial
-        ? parseDuration(values.hoursPerDay)
+        ? parseDuration(values.hoursPerDay, numberFormat)
         : workdaySeconds;
     const adjustHours = (offset: number) => {
         const seconds = (secondsPerDay ?? 0) + offset * 60;
@@ -265,6 +273,7 @@ export function AbsenceForm({
                           MAX_MINUTES_PER_DAY * 60,
                           Math.max(Math.min(secondsPerDay || 60, 60), seconds),
                       ),
+                      numberFormat,
                   ),
         );
     };
@@ -516,7 +525,7 @@ export function AbsenceForm({
                     count: days,
                 })}
                 {secondsPerDay
-                    ? ` · ${formatHours(days * secondsPerDay, intlLocale)}`
+                    ? ` · ${formatHours(days * secondsPerDay, numberFormat)}`
                     : ''}{' '}
                 {t('(weekends and holidays don’t count)')}
             </p>

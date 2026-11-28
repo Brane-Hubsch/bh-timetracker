@@ -44,7 +44,7 @@ export function MemberProjectTable({
     currency,
 }: Props) {
     const { auth } = usePage().props;
-    const { t, intlLocale } = useTranslation();
+    const { t, numberFormat } = useTranslation();
     const order = useColumnOrder({
         storageKey: `timereport:report-member-project-column-order:${auth.user.id}`,
         defaultOrder: defaultColumnOrder,
@@ -64,7 +64,8 @@ export function MemberProjectTable({
         (largest, member) => Math.max(largest, member.seconds),
         1,
     );
-    const hours = (seconds: number) => formatDecimalHours(seconds, intlLocale);
+    const hours = (seconds: number) =>
+        formatDecimalHours(seconds, numberFormat);
 
     function metricValue(
         column: Exclude<MemberProjectColumn, 'Project breakdown'>,
@@ -76,7 +77,7 @@ export function MemberProjectTable({
             case 'Amount':
                 return member.amount === null
                     ? ''
-                    : formatMoney(member.amount, currency, intlLocale);
+                    : formatMoney(member.amount, currency, numberFormat);
             case 'Total':
                 return hours(member.seconds);
         }
@@ -367,7 +368,7 @@ function ProjectHours({
     id: string;
     projects: ReportGroup[];
 }) {
-    const { intlLocale } = useTranslation();
+    const { numberFormat } = useTranslation();
 
     return (
         <div className="@container">
@@ -382,7 +383,7 @@ function ProjectHours({
                             {project.label}
                         </span>
                         <span className="shrink-0 text-muted tabular-nums">
-                            {formatDecimalHours(project.seconds, intlLocale)}
+                            {formatDecimalHours(project.seconds, numberFormat)}
                         </span>
                     </li>
                 ))}

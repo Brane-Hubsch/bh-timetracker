@@ -9,14 +9,14 @@ export function DetailBillingStats({
     totals: Pick<ReportTotals, 'billableSeconds' | 'amount'>;
     currency: string;
 }) {
-    const { t, intlLocale } = useTranslation();
+    const { t, numberFormat } = useTranslation();
 
     return (
         <dl className="grid grid-cols-2 gap-3">
             <div className="min-w-0">
                 <dt className="text-xs/5 text-muted">{t('Billable hours')}</dt>
                 <dd className="text-base/6 font-semibold break-words tabular-nums">
-                    {formatDecimalHours(totals.billableSeconds, intlLocale)}
+                    {formatDecimalHours(totals.billableSeconds, numberFormat)}
                 </dd>
             </div>
             {totals.amount !== null && (
@@ -25,7 +25,7 @@ export function DetailBillingStats({
                         {t('Billable amount')}
                     </dt>
                     <dd className="text-base/6 font-semibold break-words tabular-nums">
-                        {formatMoney(totals.amount, currency, intlLocale)}
+                        {formatMoney(totals.amount, currency, numberFormat)}
                     </dd>
                 </div>
             )}

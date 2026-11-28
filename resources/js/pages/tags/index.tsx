@@ -75,7 +75,7 @@ const keyboardFooterClass = 'in-data-keyboard-open:pb-2';
  * an existing name merges the two) and delete. Members create tags while reporting time.
  */
 export default function TagsIndex({ tags }: Props) {
-    const { t, tc, intlLocale } = useTranslation();
+    const { t, tc, intlLocale, numberFormat } = useTranslation();
     const isDesktop = useIsDesktop();
     const { auth } = usePage().props;
     const order = useColumnOrder({
@@ -122,7 +122,7 @@ export default function TagsIndex({ tags }: Props) {
             case 'Entries':
                 return tag.entryCount;
             case 'Reported':
-                return formatHours(tag.reportedSeconds, intlLocale);
+                return formatHours(tag.reportedSeconds, numberFormat);
             case 'Last used':
                 return tag.lastUsedOn ? formatLastUsed(tag.lastUsedOn) : '–';
         }
@@ -236,7 +236,7 @@ export default function TagsIndex({ tags }: Props) {
                                                 tag.entryCount > 0 &&
                                                     formatHours(
                                                         tag.reportedSeconds,
-                                                        intlLocale,
+                                                        numberFormat,
                                                     ),
                                                 tag.lastUsedOn &&
                                                     formatLastUsed(

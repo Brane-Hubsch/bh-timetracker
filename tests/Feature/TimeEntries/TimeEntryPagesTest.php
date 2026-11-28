@@ -351,6 +351,22 @@ it('accepts a duration instead of an end time', function (string $duration, int 
     ['90m', 5400],
 ]);
 
+it('validates decimal durations using the signed-in user’s number format', function () {
+    $this->member->number_format = ['decimal' => 'period', 'grouping' => 'comma'];
+    $this->member->save();
+
+    $this->actingAs($this->member)
+        ->post(timeRoute('time.store'), timePayload(['end' => null, 'duration' => '1,5']))
+        ->assertSessionHasErrors('duration');
+
+    expect(TimeEntry::count())->toBe(0);
+
+    $this->post(timeRoute('time.store'), timePayload(['end' => null, 'duration' => '1.5']))
+        ->assertSessionHasNoErrors();
+
+    expect(TimeEntry::sole()->duration_seconds)->toBe(5400);
+});
+
 it('treats an end before the start as the next day', function () {
     $this->actingAs($this->member)
         ->post(timeRoute('time.store'), timePayload(['start' => '22:00', 'end' => '01:00']))

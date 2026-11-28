@@ -158,7 +158,7 @@ export function MobileReportFilters({
     seconds,
     apply,
 }: Props) {
-    const { t, tc, intlLocale } = useTranslation();
+    const { t, tc, numberFormat } = useTranslation();
     const [open, setOpen] = useState(false);
     const [selection, setSelection] = useState<ReportSelection | null>(null);
     const selections = useReportFilterOptions(options);
@@ -365,7 +365,7 @@ export function MobileReportFilters({
                                 {t('Show :hours', {
                                     hours: formatDecimalHours(
                                         seconds,
-                                        intlLocale,
+                                        numberFormat,
                                     ),
                                 })}
                             </Button>

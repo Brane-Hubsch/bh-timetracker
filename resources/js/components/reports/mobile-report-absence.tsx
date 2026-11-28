@@ -10,9 +10,9 @@ export function MobileReportAbsence({
     absence: ReportAbsence;
     avatars: ReadonlyMap<string, string | null>;
 }) {
-    const { t, intlLocale } = useTranslation();
+    const { t, numberFormat } = useTranslation();
     const days = (seconds: number) =>
-        formatDays(seconds / absence.workdaySeconds, intlLocale);
+        formatDays(seconds / absence.workdaySeconds, numberFormat);
 
     return (
         <section className="pt-6 md:hidden">
