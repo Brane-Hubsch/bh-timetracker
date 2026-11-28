@@ -88,6 +88,20 @@ void createInertiaApp({
         color: '#7c3aed',
         delay: 200,
     },
+    defaults: {
+        // Apply the desktop transition to full page visits. Filters, pagination and writes update directly.
+        visitOptions: (_href, options) => ({
+            viewTransition:
+                (options.method ?? 'get') === 'get' &&
+                !options.preserveState &&
+                !options.async &&
+                (options.only ?? []).length === 0 &&
+                (options.except ?? []).length === 0 &&
+                window.matchMedia(
+                    '(width >= 48rem) and (prefers-reduced-motion: no-preference)',
+                ).matches,
+        }),
+    },
 });
 
 // This will set light / dark mode on load...
