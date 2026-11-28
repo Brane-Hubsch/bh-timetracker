@@ -129,41 +129,46 @@ export function MobileBottomNav({ className }: { className?: string }) {
                 className,
             )}
         >
-            {tabs.map((item) => (
-                <HapticTap<HTMLAnchorElement>
-                    key={item.title}
-                    enabled={!item.isActive}
-                    focusOnTap={false}
-                    className="flex min-w-0 flex-1"
-                >
-                    {(ref) => (
-                        <Link
-                            ref={ref}
-                            href={item.href}
-                            onClick={isInDrawer ? closeMore : undefined}
-                            aria-current={item.isActive ? 'page' : undefined}
-                            className={cn(
-                                tabClass,
-                                'focus-visible:outline-focus',
-                                item.isActive ? 'text-accent' : 'text-muted',
-                            )}
-                        >
-                            <item.icon
-                                aria-hidden="true"
-                                className="size-[22px]"
-                            />
-                            <span className="max-w-full truncate">
-                                {t(item.title)}
-                            </span>
-                        </Link>
-                    )}
-                </HapticTap>
-            ))}
+            {tabs.map((item) => {
+                const isSelected = !isInDrawer && item.isActive;
+
+                return (
+                    <HapticTap<HTMLAnchorElement>
+                        key={item.title}
+                        enabled={!item.isActive}
+                        focusOnTap={false}
+                        className="flex min-w-0 flex-1"
+                    >
+                        {(ref) => (
+                            <Link
+                                ref={ref}
+                                href={item.href}
+                                onClick={isInDrawer ? closeMore : undefined}
+                                aria-current={isSelected ? 'page' : undefined}
+                                className={cn(
+                                    tabClass,
+                                    'focus-visible:outline-focus',
+                                    isSelected ? 'text-accent' : 'text-muted',
+                                )}
+                            >
+                                <item.icon
+                                    aria-hidden="true"
+                                    className="size-[22px]"
+                                />
+                                <span className="max-w-full truncate">
+                                    {t(item.title)}
+                                </span>
+                            </Link>
+                        )}
+                    </HapticTap>
+                );
+            })}
             {isInDrawer ? (
                 <div className="flex min-w-0 flex-1">
                     <button
                         type="button"
                         aria-label={t('Close More menu')}
+                        aria-current="true"
                         className={cn(
                             tabClass,
                             'text-accent outline-none no-highlight focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-500 focus-visible:outline-solid dark:focus-visible:outline-neutral-400',
