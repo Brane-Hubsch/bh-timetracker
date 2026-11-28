@@ -1396,6 +1396,35 @@
     }
 }
 
+@media (width < 48rem) {
+    .drawer__backdrop.mobile-more-backdrop {
+        height: calc(100dvh - var(--mobile-tab-bar-height));
+    }
+
+    .drawer__content.mobile-more-content {
+        flex-direction: column;
+        height: 100dvh;
+        animation: none;
+    }
+
+    .mobile-more-panel {
+        display: flex;
+        flex: 1;
+        align-items: flex-end;
+        width: 100%;
+        min-height: 0;
+        overflow: clip;
+
+        > .drawer__dialog {
+            max-height: min(90svh, calc(100% - 1rem));
+
+            @starting-style {
+                translate: 0 100%;
+            }
+        }
+    }
+}
+
 @layer components {
     .toast {
         @apply rounded-xl;
