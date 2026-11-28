@@ -202,7 +202,7 @@ export default function ClientShow({
                                     )
                                 }
                                 className="max-md:max-w-[55%] md:w-44"
-                                triggerClassName="max-md:min-h-9 max-md:rounded-full max-md:border max-md:border-border max-md:bg-surface max-md:px-4 max-md:py-1.5 max-md:shadow-none"
+                                triggerClassName="max-md:min-h-9 max-md:rounded-full max-md:border max-md:border-border max-md:bg-surface max-md:py-1.5 max-md:pr-8 max-md:pl-4 max-md:shadow-none"
                             />
                         }
                     />
