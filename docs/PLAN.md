@@ -191,7 +191,7 @@ Se avsnitt 6.
 
 ### 4.9 Mobil och desktop
 
-- Responsiv layout: sidomeny på desktop. Mobilens bottennavigering visar de fyra första synliga menylänkarna i kontots ordning, följda av Mer. Övriga länkar, sök, profil och organisationsbyte finns i Mer-panelen.
+- Responsiv layout: sidomeny på desktop. Mobilens bottennavigering visar de fyra första synliga menylänkarna i kontots ordning, följda av Mer. Övriga länkar, sök, profil och organisationsbyte finns i Mer-panelen. Panelen öppnas som ett kort direkt ovanför bottennavigeringen och tonar ned sidan bakom sig. Mer-ikonen byts till ett kryss som stänger panelen. De andra flikarna går att välja medan panelen är öppen.
 - Bottennavigeringen har 16 px luft på sidorna och minst 20 px under flikarna, med safe area inräknad. Bottenark har samma nederkant och knapparna i footern ligger 24 px från skärmens sidor.
 - Stor "+"-knapp för ny post på mobil. Rapportdialogen fyller skärmen med rubriken och stängkrysset högst upp och Avbryt och Spara längst ned. Datum ligger på en egen rad, följt av Start, Slut och Tid på samma rad. När tangentbordet visas minskar avståndet under knapparna. Kalenderns bakgrund i mörkt läge fortsätter bakom innehållet vid överskrollning.
 - Aktiva Spara- och Avbryt-knappar i överlägg ger samma lätta haptiska återkoppling vid tryck på mobil som Spara i tidrapporteringen.
