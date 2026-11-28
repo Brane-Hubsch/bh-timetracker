@@ -1811,6 +1811,34 @@
     overflow: clip;
 }
 
+@media (width >= 48rem) and (prefers-reduced-motion: no-preference) {
+    .app-page-scroll {
+        view-transition-name: page;
+    }
+
+    .settings-navigation {
+        view-transition-name: settings-navigation;
+    }
+
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+        animation-duration: 160ms;
+    }
+
+    ::view-transition-group(page) {
+        animation-duration: 240ms;
+        animation-timing-function: var(--ease-out-soft);
+    }
+
+    ::view-transition-old(page) {
+        animation: 90ms ease-in both fade-out;
+    }
+
+    ::view-transition-new(page) {
+        animation: 220ms var(--ease-out-soft) 90ms both enter;
+    }
+}
+
 @media (width < 48rem) {
     /* Keep vertical rubber-banding inside the content region on mobile. */
     :root:has(:is(.mobile-tab-bar, .mobile-detail-header)) {
@@ -1843,7 +1871,10 @@
 @media (prefers-reduced-motion: reduce) {
     *,
     *::before,
-    *::after {
+    *::after,
+    ::view-transition-group(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
         animation-duration: 1ms !important;
         animation-delay: 0ms !important;
         transition-duration: 1ms !important;
