@@ -300,6 +300,93 @@ export function TimeCalendar({
     >([]);
     const [weekNumberHeader, setWeekNumberHeader] =
         useState<HTMLElement | null>(null);
+
+    useLayoutEffect(() => {
+        const scroller = dayLanes[0]?.closest<HTMLElement>(
+            '.time-calendar-body > *',
+        );
+        if (isMobile || !scroller) {
+            return;
+        }
+
+        const property = '--time-calendar-overscroll-background';
+        const axisDivider = scroller.querySelector(
+            '.time-calendar-axis-divider',
+        );
+        const dividerColor = '--fc-classic-border';
+        const stripe = (color: string, left: number, right: number) =>
+            `var(${color}) ${left}px ${right}px`;
+        const updateBackground = () => {
+            const scale = window.devicePixelRatio;
+            // Match the snapping of the painted borders on fractional column widths.
+            const snap = (x: number) => Math.round(x * scale) / scale;
+            const origin = snap(scroller.getBoundingClientRect().left);
+            const columns = dayLanes.map((lane) => {
+                const bounds = lane.getBoundingClientRect();
+                const borders = getComputedStyle(lane);
+                const left = snap(bounds.left) - origin;
+                const right = snap(bounds.right) - origin;
+                const innerLeft =
+                    left + Number.parseFloat(borders.borderLeftWidth);
+                const innerRight =
+                    right - Number.parseFloat(borders.borderRightWidth);
+                const color = lane.hasAttribute('aria-current')
+                    ? '--time-calendar-today-background'
+                    : lane.classList.contains('time-calendar-weekend')
+                      ? '--time-calendar-weekend-background'
+                      : '--time-calendar-grid-background';
+
+                const stops = [];
+                if (innerLeft > left) {
+                    stops.push(stripe(dividerColor, left, innerLeft));
+                }
+                stops.push(stripe(color, innerLeft, innerRight));
+                if (innerRight < right) {
+                    stops.push(stripe(dividerColor, innerRight, right));
+                }
+
+                return { left, right, stops };
+            });
+            if (axisDivider) {
+                const bounds = axisDivider.getBoundingClientRect();
+                const left = snap(bounds.left) - origin;
+                const right = snap(bounds.right) - origin;
+                columns.push({
+                    left,
+                    right,
+                    stops: [stripe(dividerColor, left, right)],
+                });
+            }
+
+            columns.sort((a, b) => a.left - b.left);
+            const stops = [
+                stripe('--surface', 0, columns[0].left),
+                ...columns.flatMap((column) => column.stops),
+                `var(--surface) ${columns[columns.length - 1].right}px 100%`,
+            ];
+
+            scroller.style.setProperty(
+                property,
+                `linear-gradient(90deg in srgb, ${stops.join(', ')})`,
+            );
+        };
+
+        const resize = new ResizeObserver(updateBackground);
+        const dates = new MutationObserver(updateBackground);
+        resize.observe(scroller);
+        for (const lane of dayLanes) {
+            resize.observe(lane);
+            dates.observe(lane, { attributeFilter: ['aria-current'] });
+        }
+        updateBackground();
+
+        return () => {
+            resize.disconnect();
+            dates.disconnect();
+            scroller.style.removeProperty(property);
+        };
+    }, [dayLanes, isMobile]);
+
     const isSwiping = () =>
         Boolean(containerRef.current?.closest('[data-swiping]'));
     const setEditing = (editing: boolean) =>
@@ -736,6 +823,7 @@ export function TimeCalendar({
                         : 'time-calendar-event-lane')
                 }
                 slotHeaderClass="time-calendar-slot-label"
+                slotHeaderDividerClass="time-calendar-axis-divider"
                 slotHeaderInnerClass={({ isFirst }) =>
                     cn(
                         'time-calendar-slot-label-text',
