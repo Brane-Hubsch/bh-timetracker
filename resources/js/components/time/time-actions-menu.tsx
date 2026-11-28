@@ -96,6 +96,7 @@ export function CalendarDayActions({
     onReport,
 }: Pick<TimeActionHandlers, 'onReport'> & { dateLabel: string }) {
     const { t } = useTranslation();
+    const actions = timeActions({ onReport }).reverse();
 
     return (
         <div
@@ -103,7 +104,7 @@ export function CalendarDayActions({
             aria-label={dateLabel}
             className="time-calendar-day-actions"
         >
-            {timeActions({ onReport }).map(({ id, label, Icon, run }) => (
+            {actions.map(({ id, label, Icon, run }) => (
                 <Tooltip key={id} delay={350} closeDelay={0}>
                     <Button
                         isIconOnly
