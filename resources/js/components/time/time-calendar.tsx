@@ -300,6 +300,33 @@ export function TimeCalendar({
     >([]);
     const [weekNumberHeader, setWeekNumberHeader] =
         useState<HTMLElement | null>(null);
+    const [absenceHeader, setAbsenceHeader] = useState<HTMLElement | null>(
+        null,
+    );
+
+    useLayoutEffect(() => {
+        const calendar = containerRef.current;
+        const row = absenceHeader?.parentElement;
+
+        if (!isMobile || holidays.length === 0 || !calendar || !row) {
+            return;
+        }
+
+        const property = '--time-calendar-absence-height';
+        const measure = () =>
+            calendar.style.setProperty(
+                property,
+                `${row.getBoundingClientRect().height}px`,
+            );
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(row, { box: 'border-box' });
+
+        return () => {
+            observer.disconnect();
+            calendar.style.removeProperty(property);
+        };
+    }, [absenceHeader, containerRef, holidays.length, isMobile]);
 
     useLayoutEffect(() => {
         const scroller = dayLanes[0]?.closest<HTMLElement>(
@@ -619,6 +646,12 @@ export function TimeCalendar({
                 borderless
                 allDaySlot={showAbsenceRow}
                 allDayHeaderClass="time-calendar-absence-header items-center justify-center"
+                allDayHeaderDidMount={({ el }) => setAbsenceHeader(el)}
+                allDayHeaderWillUnmount={({ el }) =>
+                    setAbsenceHeader((header) =>
+                        header === el ? null : header,
+                    )
+                }
                 allDayHeaderInnerClass="time-calendar-absence-header-inner"
                 dayCellTopClass="time-calendar-absence-top"
                 dayCellBottomClass="time-calendar-absence-bottom"

@@ -315,9 +315,13 @@ export default function TimeIndex({
                 }
 
                 const { top, height } = anchor.getBoundingClientRect();
+                const absenceHeight =
+                    grid
+                        .querySelector('.time-calendar-absence-header')
+                        ?.parentElement?.getBoundingClientRect().height ?? 0;
                 const offset = showsToday
-                    ? (scrollRegion.clientHeight - height) / 2
-                    : 12;
+                    ? (scrollRegion.clientHeight + absenceHeight - height) / 2
+                    : 12 + absenceHeight;
                 scrollRegion.scrollTop =
                     top - scrollRegion.getBoundingClientRect().top - offset;
             }
