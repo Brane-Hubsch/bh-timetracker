@@ -1,7 +1,10 @@
-import faceUrl from '@/assets/install-icon-face.svg';
+import faceSvg from '@/assets/install-icon-face.svg?raw';
 import handUrl from '@/assets/install-icon-hand.svg';
 
 const ICON_SIZE = 32;
+const IDLE_COLOR = '#7C3AED';
+const TIMER_REST_COLOR = '#A91D32';
+const TIMER_PEAK_COLOR = '#DC3946';
 const SAVE_FRAME_COUNT = 10;
 // Chromium coalesces tab UI updates over 200 ms. Hold each angle long enough to be painted.
 const SAVE_FRAME_INTERVAL_MS = 240;
@@ -17,6 +20,12 @@ async function loadImage(url: string) {
     return image;
 }
 
+function loadFace(color: string) {
+    const svg = faceSvg.replace(`fill="${IDLE_COLOR}"`, `fill="${color}"`);
+
+    return loadImage(`data:image/svg+xml,${encodeURIComponent(svg)}`);
+}
+
 async function loadFrameRenderer() {
     const canvas = document.createElement('canvas');
     canvas.width = canvas.height = ICON_SIZE;
@@ -26,24 +35,53 @@ async function loadFrameRenderer() {
         return null;
     }
 
-    const [face, hand] = await Promise.all([
-        loadImage(faceUrl),
+    const [idleFace, timerFace, peakFace, hand] = await Promise.all([
+        loadFace(IDLE_COLOR),
+        loadFace(TIMER_REST_COLOR),
+        loadFace(TIMER_PEAK_COLOR),
         loadImage(handUrl),
     ]);
-    const frames = new Map<number, string>();
+    const saveFrames = new Map<number, string>();
+    const timerFrames = new Map<number, string>();
+    const pulseEffect = new KeyframeEffect(null, [], {
+        duration: 1,
+        easing: 'ease-in-out',
+        fill: 'both',
+    });
+    const pulse = new Animation(pulseEffect);
     // The pivot is the bottom of the T's stem in the 72 px artwork.
     const pivotX = ICON_SIZE / 2;
     const pivotY = (41.625 / 72) * ICON_SIZE;
 
-    return (turn: number) => {
-        const cached = frames.get(turn);
+    return (frame: number, timerRunning: boolean) => {
+        const frames = timerRunning ? timerFrames : saveFrames;
+        const cached = frames.get(frame);
 
         if (cached) {
             return cached;
         }
 
+        const turn =
+            frame / (timerRunning ? TIMER_FRAME_COUNT : SAVE_FRAME_COUNT);
         context.clearRect(0, 0, ICON_SIZE, ICON_SIZE);
-        context.drawImage(face, 0, 0, ICON_SIZE, ICON_SIZE);
+        context.drawImage(
+            timerRunning ? timerFace : idleFace,
+            0,
+            0,
+            ICON_SIZE,
+            ICON_SIZE,
+        );
+
+        if (timerRunning && frame !== 0) {
+            pulse.currentTime = 1 - Math.abs(2 * turn - 1);
+            context.save();
+            // Preserve the alpha of the antialiased corners while blending the two faces.
+            context.globalCompositeOperation = 'source-atop';
+            context.globalAlpha = pulseEffect.getComputedTiming().progress ?? 0;
+            context.drawImage(peakFace, 0, 0, ICON_SIZE, ICON_SIZE);
+            context.restore();
+        }
+
         context.save();
         context.translate(pivotX, pivotY);
         context.rotate(turn * Math.PI * 2);
@@ -51,7 +89,7 @@ async function loadFrameRenderer() {
         context.restore();
 
         const url = canvas.toDataURL();
-        frames.set(turn, url);
+        frames.set(frame, url);
 
         return url;
     };
@@ -70,8 +108,8 @@ export function createFaviconAnimation() {
     let pendingSaves = 0;
     let timeout: number | undefined;
 
-    const shouldAnimate = () =>
-        !motion.matches && (timerRunning || pendingSaves > 0);
+    const shouldShow = () =>
+        timerRunning || (!motion.matches && pendingSaves > 0);
 
     function stop() {
         window.clearTimeout(timeout);
@@ -84,7 +122,7 @@ export function createFaviconAnimation() {
     }
 
     async function start() {
-        if (timeout !== undefined || !shouldAnimate()) {
+        if (animatedIcon.isConnected || !shouldShow()) {
             return;
         }
 
@@ -92,7 +130,7 @@ export function createFaviconAnimation() {
             () => null,
         ));
 
-        if (!render || timeout !== undefined || !shouldAnimate()) {
+        if (!render || animatedIcon.isConnected || !shouldShow()) {
             return;
         }
 
@@ -111,16 +149,20 @@ export function createFaviconAnimation() {
                 saveFrame = 0;
             }
 
-            const frameCount = timerRunning
-                ? TIMER_FRAME_COUNT
-                : SAVE_FRAME_COUNT;
-            const frame = timerRunning
-                ? Math.round(
-                      ((performance.now() - startedAt) / TIMER_REVOLUTION_MS) *
-                          frameCount,
-                  ) % frameCount
-                : saveFrame++;
-            const url = render(frame / frameCount);
+            let frame = 0;
+
+            if (!timerRunning) {
+                frame = saveFrame++;
+            } else if (!motion.matches) {
+                frame =
+                    Math.round(
+                        ((performance.now() - startedAt) /
+                            TIMER_REVOLUTION_MS) *
+                            TIMER_FRAME_COUNT,
+                    ) % TIMER_FRAME_COUNT;
+            }
+
+            const url = render(frame, timerRunning);
 
             if (animatedIcon.href !== url) {
                 animatedIcon.href = url;
@@ -132,10 +174,14 @@ export function createFaviconAnimation() {
                 staticIcons.forEach((icon) => icon.remove());
             }
 
-            timeout = window.setTimeout(
-                update,
-                timerRunning ? TIMER_FRAME_INTERVAL_MS : SAVE_FRAME_INTERVAL_MS,
-            );
+            if (!motion.matches) {
+                timeout = window.setTimeout(
+                    update,
+                    timerRunning
+                        ? TIMER_FRAME_INTERVAL_MS
+                        : SAVE_FRAME_INTERVAL_MS,
+                );
+            }
         };
 
         update();
