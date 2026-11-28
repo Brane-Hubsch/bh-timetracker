@@ -621,6 +621,11 @@
     --fc-classic-border: var(--separator);
     --fc-classic-strong-border: var(--separator);
     --fc-classic-ring-color: var(--focus);
+    --time-calendar-weekend-tint: color-mix(
+        in oklab,
+        var(--foreground) 1.5%,
+        transparent
+    );
 }
 
 @media (width < 768px) {
@@ -993,10 +998,9 @@
 }
 
 @media (width >= 48rem) {
-    .time-calendar .time-calendar-slot {
+    .time-calendar {
         --time-calendar-grid-shade: 2%;
-
-        background-color: color-mix(
+        --time-calendar-grid-background: color-mix(
             in srgb,
             var(--surface),
             black var(--time-calendar-grid-shade)
@@ -1005,6 +1009,15 @@
         :where(.dark) & {
             --time-calendar-grid-shade: 25%;
         }
+    }
+
+    /* The background stays in place while the lanes and time labels rubber-band. */
+    .time-calendar-body > :has(.time-calendar-day) {
+        background-image: var(--time-calendar-overscroll-background);
+    }
+
+    .time-calendar .time-calendar-slot {
+        background-color: var(--time-calendar-grid-background);
     }
 }
 
@@ -1020,7 +1033,7 @@
 
 .time-calendar-weekend,
 .time-calendar-body > [role='row']:has(> .time-calendar-absence-header) {
-    background-color: color-mix(in oklab, var(--foreground) 1.5%, transparent);
+    background-color: var(--time-calendar-weekend-tint);
 }
 
 .time-calendar-body > [role='row']:has(> .time-calendar-absence-header) {
@@ -1082,6 +1095,12 @@
     .time-calendar-body
     :has(> [role='row'] .time-calendar-day) {
     margin-block-start: var(--time-calendar-holiday-space);
+
+    @media (width >= 48rem) {
+        /* Keep the holiday band on the scrolling canvas, above the fixed backdrop. */
+        box-shadow: 0 calc(-1 * var(--time-calendar-holiday-space))
+            var(--surface);
+    }
 }
 
 .time-calendar-slot-midnight {

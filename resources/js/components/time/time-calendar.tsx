@@ -300,6 +300,59 @@ export function TimeCalendar({
     >([]);
     const [weekNumberHeader, setWeekNumberHeader] =
         useState<HTMLElement | null>(null);
+
+    useLayoutEffect(() => {
+        const scroller = dayLanes[0]?.closest<HTMLElement>(
+            '.time-calendar-body > *',
+        );
+        if (isMobile || !scroller) {
+            return;
+        }
+
+        const property = '--time-calendar-overscroll-background';
+        const stripe = (color: string, left: number, right: number) =>
+            `linear-gradient(90deg, transparent ${left}px, var(${color}) ${left}px ${right}px, transparent ${right}px)`;
+        const updateBackground = () => {
+            const origin = scroller.getBoundingClientRect().left;
+            const columns = dayLanes.map((lane) => {
+                const { left, right } = lane.getBoundingClientRect();
+                return { lane, left: left - origin, right: right - origin };
+            });
+            const tints: string[] = [];
+            for (const { lane, left, right } of columns) {
+                if (lane.hasAttribute('aria-current')) {
+                    tints.push(stripe('--fc-classic-today', left, right));
+                } else if (lane.classList.contains('time-calendar-weekend')) {
+                    tints.push(
+                        stripe('--time-calendar-weekend-tint', left, right),
+                    );
+                }
+            }
+            const grid = stripe(
+                '--time-calendar-grid-background',
+                Math.min(...columns.map(({ left }) => left)),
+                Math.max(...columns.map(({ right }) => right)),
+            );
+
+            scroller.style.setProperty(property, [...tints, grid].join(', '));
+        };
+
+        const resize = new ResizeObserver(updateBackground);
+        const dates = new MutationObserver(updateBackground);
+        resize.observe(scroller);
+        for (const lane of dayLanes) {
+            resize.observe(lane);
+            dates.observe(lane, { attributeFilter: ['aria-current'] });
+        }
+        updateBackground();
+
+        return () => {
+            resize.disconnect();
+            dates.disconnect();
+            scroller.style.removeProperty(property);
+        };
+    }, [dayLanes, isMobile]);
+
     const isSwiping = () =>
         Boolean(containerRef.current?.closest('[data-swiping]'));
     const setEditing = (editing: boolean) =>
