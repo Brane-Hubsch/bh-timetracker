@@ -8,9 +8,9 @@ import {
     Plus,
     Search,
     User,
+    X,
 } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { BottomSheetBackdrop } from '@/components/bottom-sheet-backdrop';
 import { useCommandPalette } from '@/components/command-palette';
 import CreateOrganizationModal from '@/components/create-organization-modal';
 import { HapticTap } from '@/components/haptic-tap';
@@ -31,7 +31,7 @@ import { edit as editProfile } from '@/routes/profile';
 import { index as timeCalendar } from '@/routes/time';
 
 const tabClass =
-    'flex h-(--mobile-tab-height) min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px]/4 font-normal focus-visible:outline-focus';
+    'flex h-(--mobile-tab-height) min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-0.5 text-[11px]/4 font-normal';
 const rowClass =
     'flex min-h-11 w-full items-center justify-start gap-3 rounded-lg px-3 text-sm font-medium text-foreground transition-colors hover:bg-default focus-visible:outline-focus';
 const iconClass = 'size-4 shrink-0 text-muted';
@@ -119,193 +119,220 @@ export function MobileBottomNav({ className }: { className?: string }) {
         remaining.some(({ isActive }) => isActive);
     const closeMore = () => setMoreOpen(false);
 
+    const renderTabBar = (isInDrawer: boolean) => (
+        <nav
+            aria-label={t('Main')}
+            inert={isInDrawer && !isMoreOpen}
+            className={cn(
+                'mobile-tab-bar relative z-30 flex w-full shrink-0 border-t border-separator bg-surface px-4 pb-(--mobile-tab-bar-inset) shadow-[0_-2px_8px_#0000000a]',
+                isInDrawer && 'pointer-events-auto',
+                className,
+            )}
+        >
+            {tabs.map((item) => (
+                <HapticTap<HTMLAnchorElement>
+                    key={item.title}
+                    enabled={!item.isActive}
+                    focusOnTap={false}
+                    className="flex min-w-0 flex-1"
+                >
+                    {(ref) => (
+                        <Link
+                            ref={ref}
+                            href={item.href}
+                            onClick={isInDrawer ? closeMore : undefined}
+                            aria-current={item.isActive ? 'page' : undefined}
+                            className={cn(
+                                tabClass,
+                                'focus-visible:outline-focus',
+                                item.isActive ? 'text-accent' : 'text-muted',
+                            )}
+                        >
+                            <item.icon
+                                aria-hidden="true"
+                                className="size-[22px]"
+                            />
+                            <span className="max-w-full truncate">
+                                {t(item.title)}
+                            </span>
+                        </Link>
+                    )}
+                </HapticTap>
+            ))}
+            {isInDrawer ? (
+                <div className="flex min-w-0 flex-1">
+                    <button
+                        type="button"
+                        aria-label={t('Close More menu')}
+                        className={cn(
+                            tabClass,
+                            'text-accent outline-none no-highlight focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-neutral-500 focus-visible:outline-solid dark:focus-visible:outline-neutral-400',
+                        )}
+                        data-test="mobile-more-close"
+                        onClick={closeMore}
+                    >
+                        <X aria-hidden="true" className="size-[22px]" />
+                        {t('More')}
+                    </button>
+                </div>
+            ) : (
+                <HapticTap<HTMLButtonElement>
+                    enabled={!isMoreOpen}
+                    focusOnTap={false}
+                    className="flex min-w-0 flex-1 no-highlight"
+                >
+                    {(ref) => (
+                        <Drawer.Trigger
+                            ref={ref}
+                            aria-current={isMoreActive ? 'page' : undefined}
+                            className={cn(
+                                tabClass,
+                                'ring-0 outline-none data-focus-visible:outline-2 data-focus-visible:-outline-offset-2 data-focus-visible:outline-neutral-500 data-focus-visible:outline-solid dark:data-focus-visible:outline-neutral-400',
+                                isMoreActive ? 'text-accent' : 'text-muted',
+                            )}
+                            data-test="mobile-more-button"
+                        >
+                            <Menu aria-hidden="true" className="size-[22px]" />
+                            {t('More')}
+                        </Drawer.Trigger>
+                    )}
+                </HapticTap>
+            )}
+        </nav>
+    );
+
     return (
         <>
-            <Drawer isOpen={isMoreOpen} onOpenChange={setMoreOpen}>
-                <nav
-                    aria-label={t('Main')}
-                    className={cn(
-                        'mobile-tab-bar relative z-30 flex shrink-0 border-t border-separator bg-surface px-4 pb-(--mobile-tab-bar-inset) shadow-[0_-2px_8px_#0000000a]',
-                        className,
-                    )}
-                >
-                    {tabs.map((item) => (
-                        <HapticTap<HTMLAnchorElement>
-                            key={item.title}
-                            enabled={!item.isActive}
-                            focusOnTap={false}
-                            className="flex min-w-0 flex-1"
-                        >
-                            {(ref) => (
-                                <Link
-                                    ref={ref}
-                                    href={item.href}
-                                    aria-current={
-                                        item.isActive ? 'page' : undefined
-                                    }
-                                    className={cn(
-                                        tabClass,
-                                        item.isActive
-                                            ? 'text-accent'
-                                            : 'text-muted',
-                                    )}
-                                >
-                                    <item.icon
-                                        aria-hidden="true"
-                                        className="size-[22px]"
-                                    />
-                                    <span className="max-w-full truncate">
-                                        {t(item.title)}
-                                    </span>
-                                </Link>
-                            )}
-                        </HapticTap>
-                    ))}
-                    <HapticTap<HTMLButtonElement>
-                        enabled={!isMoreOpen}
-                        className="flex min-w-0 flex-1"
-                    >
-                        {(ref) => (
-                            <Drawer.Trigger
-                                ref={ref}
-                                aria-current={isMoreActive ? 'page' : undefined}
-                                className={cn(
-                                    tabClass,
-                                    isMoreActive ? 'text-accent' : 'text-muted',
-                                )}
-                                data-test="mobile-more-button"
-                            >
-                                <Menu
-                                    aria-hidden="true"
-                                    className="size-[22px]"
-                                />
-                                {t('More')}
-                            </Drawer.Trigger>
-                        )}
-                    </HapticTap>
-                </nav>
+            <Drawer isOpen={isMobile && isMoreOpen} onOpenChange={setMoreOpen}>
+                {renderTabBar(false)}
 
-                <BottomSheetBackdrop>
+                <Drawer.Backdrop className="mobile-more-backdrop md:hidden">
                     <Drawer.Content
                         placement="bottom"
-                        className="[--sheet-height-limit:90svh]"
+                        className="mobile-more-content"
                     >
-                        <Drawer.Dialog
-                            aria-label={t('More')}
-                            className={drawerClass}
-                        >
-                            <Drawer.Handle className="pt-2 pb-0" />
-                            <Drawer.Body className={drawerBodyClass}>
-                                <div className="mb-2 flex items-center justify-between gap-3">
-                                    <Link
-                                        href={editProfile()}
-                                        aria-label={t('Profile settings')}
-                                        onClick={closeMore}
-                                        className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg text-foreground focus-visible:outline-focus"
-                                    >
-                                        <UserAvatar
-                                            user={user}
-                                            className="size-10 shrink-0 [--avatar-radius:9999px]"
-                                        />
-                                        <span className="min-w-0">
-                                            <span className="block truncate text-sm font-medium">
-                                                {user.name}
-                                            </span>
-                                            <span className="block truncate text-xs text-muted">
-                                                {user.email}
-                                            </span>
-                                        </span>
-                                    </Link>
-                                    <MobileOrganizationSwitcher
-                                        onDismiss={closeMore}
-                                        onCreate={() => setCreateOpen(true)}
-                                    />
-                                </div>
-
-                                {isVisible('Search') && (
-                                    <button
-                                        type="button"
-                                        className="mt-1 mb-3 flex min-h-11 items-center gap-2 rounded-lg bg-background px-3 text-sm text-muted shadow-[inset_0_1px_3px_#0000000d] focus-visible:outline-focus"
-                                        onClick={() => {
-                                            closeMore();
-                                            openSearch();
-                                        }}
-                                        data-test="mobile-more-search"
-                                    >
-                                        <Search
-                                            aria-hidden="true"
-                                            className={iconClass}
-                                        />
-                                        {t('Search…')}
-                                    </button>
-                                )}
-                                {remaining.map((item) => (
-                                    <Link
-                                        key={item.title}
-                                        href={item.href}
-                                        onClick={closeMore}
-                                        aria-current={
-                                            item.isActive ? 'page' : undefined
-                                        }
-                                        className={cn(
-                                            rowClass,
-                                            item.isActive && 'bg-default',
-                                        )}
-                                    >
-                                        <item.icon
-                                            aria-hidden="true"
-                                            className={iconClass}
-                                        />
-                                        {t(item.title)}
-                                    </Link>
-                                ))}
-                                {remaining.length > 0 && (
-                                    <Separator className="my-2" />
-                                )}
-                                <Link
-                                    href={editProfile()}
-                                    className={rowClass}
-                                    onClick={closeMore}
-                                >
-                                    <User
-                                        aria-hidden="true"
-                                        className={iconClass}
-                                    />
-                                    {t('Profile settings')}
-                                </Link>
-                                {can?.canUpdateOrganization &&
-                                    organizationSettings && (
+                        <div className="mobile-more-panel">
+                            <Drawer.Dialog
+                                aria-label={t('More')}
+                                className={cn(drawerClass, 'pb-0')}
+                            >
+                                <Drawer.Handle className="pt-2 pb-0" />
+                                <Drawer.Body className="m-0! flex flex-col px-4 pt-2 pb-2">
+                                    <div className="mb-2 flex items-center justify-between gap-3">
                                         <Link
-                                            href={organizationSettings}
-                                            className={rowClass}
+                                            href={editProfile()}
+                                            aria-label={t('Profile settings')}
                                             onClick={closeMore}
+                                            className="flex min-h-11 min-w-0 items-center gap-3 rounded-lg text-foreground focus-visible:outline-focus"
                                         >
-                                            <Building2
+                                            <UserAvatar
+                                                user={user}
+                                                className="size-10 shrink-0 [--avatar-radius:9999px]"
+                                            />
+                                            <span className="min-w-0">
+                                                <span className="block truncate text-sm font-medium">
+                                                    {user.name}
+                                                </span>
+                                                <span className="block truncate text-xs text-muted">
+                                                    {user.email}
+                                                </span>
+                                            </span>
+                                        </Link>
+                                        <MobileOrganizationSwitcher
+                                            onDismiss={closeMore}
+                                            onCreate={() => setCreateOpen(true)}
+                                        />
+                                    </div>
+
+                                    {isVisible('Search') && (
+                                        <button
+                                            type="button"
+                                            className="mt-1 mb-3 flex min-h-11 items-center gap-2 rounded-lg bg-background px-3 text-sm text-muted shadow-[inset_0_1px_3px_#0000000d] focus-visible:outline-focus"
+                                            onClick={() => {
+                                                closeMore();
+                                                openSearch();
+                                            }}
+                                            data-test="mobile-more-search"
+                                        >
+                                            <Search
                                                 aria-hidden="true"
                                                 className={iconClass}
                                             />
-                                            {t('Organization settings')}
-                                        </Link>
+                                            {t('Search…')}
+                                        </button>
                                     )}
-                                <Separator className="my-2" />
-                                <Button
-                                    variant="ghost"
-                                    className={rowClass}
-                                    onPress={() => {
-                                        closeMore();
-                                        logoutAndFlush();
-                                    }}
-                                >
-                                    <LogOut
-                                        aria-hidden="true"
-                                        className={iconClass}
-                                    />
-                                    {t('Log out')}
-                                </Button>
-                            </Drawer.Body>
-                        </Drawer.Dialog>
+                                    {remaining.map((item) => (
+                                        <Link
+                                            key={item.title}
+                                            href={item.href}
+                                            onClick={closeMore}
+                                            aria-current={
+                                                item.isActive
+                                                    ? 'page'
+                                                    : undefined
+                                            }
+                                            className={cn(
+                                                rowClass,
+                                                item.isActive && 'bg-default',
+                                            )}
+                                        >
+                                            <item.icon
+                                                aria-hidden="true"
+                                                className={iconClass}
+                                            />
+                                            {t(item.title)}
+                                        </Link>
+                                    ))}
+                                    {remaining.length > 0 && (
+                                        <Separator className="my-2" />
+                                    )}
+                                    <Link
+                                        href={editProfile()}
+                                        className={rowClass}
+                                        onClick={closeMore}
+                                    >
+                                        <User
+                                            aria-hidden="true"
+                                            className={iconClass}
+                                        />
+                                        {t('Profile settings')}
+                                    </Link>
+                                    {can?.canUpdateOrganization &&
+                                        organizationSettings && (
+                                            <Link
+                                                href={organizationSettings}
+                                                className={rowClass}
+                                                onClick={closeMore}
+                                            >
+                                                <Building2
+                                                    aria-hidden="true"
+                                                    className={iconClass}
+                                                />
+                                                {t('Organization settings')}
+                                            </Link>
+                                        )}
+                                    <Separator className="my-2" />
+                                    <Button
+                                        variant="ghost"
+                                        className={rowClass}
+                                        onPress={() => {
+                                            closeMore();
+                                            logoutAndFlush();
+                                        }}
+                                    >
+                                        <LogOut
+                                            aria-hidden="true"
+                                            className={iconClass}
+                                        />
+                                        {t('Log out')}
+                                    </Button>
+                                </Drawer.Body>
+                            </Drawer.Dialog>
+                        </div>
+                        {/* The visible tabs belong to the modal's focus scope. */}
+                        {renderTabBar(true)}
                     </Drawer.Content>
-                </BottomSheetBackdrop>
+                </Drawer.Backdrop>
             </Drawer>
             <CreateOrganizationModal
                 isOpen={isCreateOpen}
