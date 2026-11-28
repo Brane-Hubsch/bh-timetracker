@@ -1384,6 +1384,7 @@
         --mobile-tab-bar-height: calc(
             1px + var(--mobile-tab-height) + var(--mobile-tab-bar-inset)
         );
+        --mobile-bottom-chrome-height: var(--mobile-tab-bar-height);
         --mobile-page-header-height: calc(3.5rem + env(safe-area-inset-top));
         --mobile-page-header-top-padding: 0.3125rem;
         --mobile-page-header-visible-height: 0px;
@@ -1510,8 +1511,13 @@
         @apply pointer-events-auto opacity-100;
     }
 
-    :root:has(.mobile-tab-bar) .toast-region--bottom-end {
-        bottom: calc(var(--mobile-tab-bar-height) + 1rem);
+    :root:has(.mobile-detail-header) {
+        --mobile-bottom-chrome-height: var(--mobile-bottom-inset);
+    }
+
+    :root:has(:is(.mobile-tab-bar, .mobile-detail-header))
+        .toast-region--bottom-end {
+        bottom: calc(var(--mobile-bottom-chrome-height) + 1rem);
 
         /* Keep the snackbar above the tab bar throughout its slide. */
         & .toast:is([data-entering='true'], [data-exiting='true']) {
@@ -1524,8 +1530,8 @@
     }
 
     /* Safari uses the page background to extend the surface into its system bars. */
-    :root:has(.mobile-tab-bar),
-    :root:has(.mobile-tab-bar) body {
+    :root:has(:is(.mobile-tab-bar, .mobile-detail-header)),
+    :root:has(:is(.mobile-tab-bar, .mobile-detail-header)) body {
         background-color: var(--surface);
     }
 
@@ -1546,7 +1552,9 @@
         }
     }
 
-    :root:has(.mobile-tab-bar):not(:has(.drawer__dialog--fullscreen)):has(
+    :root:has(:is(.mobile-tab-bar, .mobile-detail-header)):not(
+            :has(.drawer__dialog--fullscreen)
+        ):has(
             :is(
                 .drawer__backdrop,
                 .modal__backdrop,
@@ -1805,7 +1813,7 @@
 
 @media (width < 48rem) {
     /* Keep vertical rubber-banding inside the content region on mobile. */
-    :root:has(.mobile-tab-bar) {
+    :root:has(:is(.mobile-tab-bar, .mobile-detail-header)) {
         overscroll-behavior-y: none;
     }
 
@@ -1818,7 +1826,7 @@
         box-shadow: none;
     }
 
-    :root:has(.mobile-tab-bar) #nprogress .bar {
+    :root:has(:is(.mobile-tab-bar, .mobile-detail-header)) #nprogress .bar {
         top: var(--mobile-page-header-visible-height);
         overflow: clip;
         /* Inertia sets an inline transition for all properties. Only animate progress. */

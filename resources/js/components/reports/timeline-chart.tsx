@@ -19,6 +19,7 @@ type Props = {
     title?: string;
     projects?: TimelineProject[];
     headerAction?: ReactNode;
+    compactMobile?: boolean;
     report?: {
         weekStartsOn: number;
         onSwipe?: (direction: -1 | 1, onFinish: () => void) => void;
@@ -305,10 +306,12 @@ export function TimelineChart({
     projects,
     headerAction,
     report,
+    compactMobile,
 }: Props) {
     const { t, intlLocale } = useTranslation();
     const isDesktop = useIsDesktop();
     const mobile = Boolean(report) && !isDesktop;
+    const compact = Boolean(compactMobile) && !isDesktop;
     const timelineColumns = mobile ? mobileTimelineColumns : 'flex gap-0.5';
     const axisRef = useRef<HTMLDivElement>(null);
     const [axisWidth, setAxisWidth] = useState(0);
@@ -322,11 +325,12 @@ export function TimelineChart({
         activeProjectBar?.unit === unit ? activeProjectBar : null;
     const selected = buckets.find((bucket) => bucket.key === selectedKey);
     const activeKey = projects ? projectBar?.key : selected?.key;
-    const chartTitle = title ?? t(TIMELINE_TITLES[unit]);
+    const chartTitle =
+        (compact ? undefined : title) ?? t(TIMELINE_TITLES[unit]);
     const barMaxWidth = projects
         ? 'max-w-[clamp(--spacing(6),75%,--spacing(24))]'
         : 'max-w-6';
-    const plotHeight = projects ? '23.625rem' : '14.4rem';
+    const plotHeight = compact ? '5rem' : projects ? '23.625rem' : '14.4rem';
     const { adjacent, track, viewportProps } = useSwipeNavigation({
         onSwipe: mobile ? report?.onSwipe : undefined,
         onSwipeIntent: (direction) => {
@@ -437,6 +441,8 @@ export function TimelineChart({
                 report &&
                     'max-md:gap-2 max-md:rounded-none max-md:bg-transparent max-md:p-0 max-md:pb-3 max-md:shadow-none',
                 report && (headerAction ? 'max-md:pt-3' : 'max-md:pt-6'),
+                compact &&
+                    'gap-2 rounded-none bg-transparent pt-4 pb-5 shadow-none',
             )}
             data-test="timeline-chart"
         >
@@ -447,6 +453,7 @@ export function TimelineChart({
                         ? 'min-h-11 gap-2 md:min-h-10'
                         : 'flex-wrap gap-x-4 gap-y-1',
                     report && (headerAction ? 'max-md:px-4' : 'sr-only'),
+                    compact && 'flex-col items-start',
                 )}
             >
                 <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
@@ -454,11 +461,12 @@ export function TimelineChart({
                         className={cn(
                             'text-sm font-semibold',
                             report && 'max-md:text-[15px]/5',
+                            compact && 'text-base/6',
                         )}
                     >
                         {chartTitle}
                     </h2>
-                    {!projects && hasBillable && hasNonBillable && (
+                    {!compact && !projects && hasBillable && hasNonBillable && (
                         <ul
                             className="flex items-center gap-3 text-xs text-muted"
                             data-test="timeline-legend"
@@ -477,12 +485,19 @@ export function TimelineChart({
                 {headerAction}
                 {!projects && (
                     <p
-                        className="min-h-5 text-sm text-muted tabular-nums"
+                        className={cn(
+                            'min-h-5 text-sm text-muted tabular-nums',
+                            compact && 'text-xs/5',
+                        )}
                         aria-live="polite"
                     >
                         {selected
                             ? describe(selected)
-                            : t('Select a bar for details.')}
+                            : t(
+                                  compact
+                                      ? 'Last 12 weeks'
+                                      : 'Select a bar for details.',
+                              )}
                         {selected &&
                             ` · ${t(':hours billable', { hours: hours(selected.billableSeconds) })}`}
                     </p>
@@ -512,6 +527,7 @@ export function TimelineChart({
                     className={cn(
                         'relative isolate pl-10',
                         report && 'max-md:pl-[34px]',
+                        compact && 'pl-0',
                     )}
                     style={
                         {
@@ -527,6 +543,7 @@ export function TimelineChart({
                                 className={cn(
                                     'absolute right-0 left-10 after:absolute after:inset-x-0 after:top-0 after:h-px after:bg-separator',
                                     report && 'max-md:left-[34px]',
+                                    compact && 'left-0',
                                 )}
                                 style={{ bottom: `${(hours / max) * 100}%` }}
                             >
@@ -535,6 +552,7 @@ export function TimelineChart({
                                         'absolute -top-2 -left-10 w-9 text-right text-xs whitespace-nowrap text-muted tabular-nums',
                                         report &&
                                             'max-md:-left-[26px] max-md:text-left max-md:text-[11px]',
+                                        compact && 'sr-only',
                                     )}
                                 >
                                     {hours} h
@@ -556,6 +574,7 @@ export function TimelineChart({
                             className={cn(
                                 'relative grid gap-3',
                                 report && 'max-md:pr-1.5',
+                                compact && 'gap-1.5',
                             )}
                         >
                             <div
@@ -638,24 +657,38 @@ export function TimelineChart({
                                                         )
                                                     }
                                                 >
-                                                    <span
-                                                        className={`${barClassName} flex-col justify-end gap-0.5`}
-                                                        style={barStyle}
-                                                    >
-                                                        {bucket.seconds >
-                                                            bucket.billableSeconds && (
-                                                            <span className="min-h-px flex-1 rounded-t-[4px] bg-accent/35" />
-                                                        )}
-                                                        {bucket.billableSeconds >
-                                                            0 && (
-                                                            <span
-                                                                className="min-h-px bg-accent first:rounded-t-[4px]"
-                                                                style={{
-                                                                    height: `${(bucket.billableSeconds / bucket.seconds) * 100}%`,
-                                                                }}
-                                                            />
-                                                        )}
-                                                    </span>
+                                                    {compact ? (
+                                                        <span
+                                                            aria-hidden="true"
+                                                            className={cn(
+                                                                'w-[68%] rounded-t-sm bg-accent/75',
+                                                                (activeKey ??
+                                                                    lastDay) ===
+                                                                    bucket.key &&
+                                                                    'bg-accent',
+                                                            )}
+                                                            style={barStyle}
+                                                        />
+                                                    ) : (
+                                                        <span
+                                                            className={`${barClassName} flex-col justify-end gap-0.5`}
+                                                            style={barStyle}
+                                                        >
+                                                            {bucket.seconds >
+                                                                bucket.billableSeconds && (
+                                                                <span className="min-h-px flex-1 rounded-t-[4px] bg-accent/35" />
+                                                            )}
+                                                            {bucket.billableSeconds >
+                                                                0 && (
+                                                                <span
+                                                                    className="min-h-px bg-accent first:rounded-t-[4px]"
+                                                                    style={{
+                                                                        height: `${(bucket.billableSeconds / bucket.seconds) * 100}%`,
+                                                                    }}
+                                                                />
+                                                            )}
+                                                        </span>
+                                                    )}
                                                 </button>
                                             )}
                                         </div>
@@ -679,17 +712,24 @@ export function TimelineChart({
                                                   : 'text-muted',
                                         )}
                                     >
-                                        {mobile
-                                            ? mobileTick(
-                                                  bucket,
-                                                  index,
-                                                  unit,
-                                                  labelEvery,
-                                              )
-                                            : showDayNumbers ||
-                                                index % labelEvery === 0
-                                              ? tick(bucket)
-                                              : ''}
+                                        {compact
+                                            ? index % 4 === 0 ||
+                                              index === buckets.length - 1
+                                                ? t('W. :number', {
+                                                      number: tick(bucket),
+                                                  })
+                                                : ''
+                                            : mobile
+                                              ? mobileTick(
+                                                    bucket,
+                                                    index,
+                                                    unit,
+                                                    labelEvery,
+                                                )
+                                              : showDayNumbers ||
+                                                  index % labelEvery === 0
+                                                ? tick(bucket)
+                                                : ''}
                                     </span>
                                 ))}
                             </div>

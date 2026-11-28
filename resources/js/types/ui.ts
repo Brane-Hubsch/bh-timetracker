@@ -9,6 +9,7 @@ export type AppLayoutProps = {
     breadcrumbs?: BreadcrumbItem[];
     width?: ContentWidth;
     compact?: boolean;
+    hideMobileNavigation?: boolean;
 };
 
 export type AppVariant = 'header' | 'sidebar';
