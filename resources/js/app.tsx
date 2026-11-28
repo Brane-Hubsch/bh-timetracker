@@ -2,6 +2,7 @@ import { createInertiaApp, router } from '@inertiajs/react';
 import { AppProviders } from '@/components/providers/app-providers';
 import { initializeTheme } from '@/hooks/use-appearance';
 import { createFaviconAnimation } from '@/lib/favicon-animation';
+import { detailBackHistoryKey } from '@/lib/detail-navigation';
 import {
     applyThemePreferences,
     DEFAULT_THEME_PREFERENCES,
@@ -23,10 +24,19 @@ router.on('success', ({ detail: { page } }) => {
     applyThemePreferences(page.props.theme ?? DEFAULT_THEME_PREFERENCES);
     favicon.setTimerRunning(Boolean(page.props.timer));
 });
-router.on('navigate', ({ detail: { page } }) => {
+router.on('navigate', ({ detail: { page, type } }) => {
     applyThemePreferences(page.props.theme ?? DEFAULT_THEME_PREFERENCES);
     favicon.setTimerRunning(Boolean(page.props.timer));
     const slug = page.props.currentOrganization?.slug;
+    if (
+        type === 'visit' &&
+        slug &&
+        slug === currentOrganizationSlug &&
+        (page.component === 'projects/show' ||
+            page.component === 'clients/show')
+    ) {
+        router.remember(true, detailBackHistoryKey);
+    }
     if (slug !== currentOrganizationSlug) {
         router.flushAll();
     }

@@ -1,7 +1,8 @@
 import { Avatar, Button, Chip, Label, NumberField } from '@heroui/react';
 import { Head, Link, router } from '@inertiajs/react';
-import { Archive, ArchiveRestore, Pencil, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ChevronRight, Pencil, X } from 'lucide-react';
 import { useState } from 'react';
+import { MobileDetailHeader } from '@/components/app-shell/mobile-detail-header';
 import { LogoImage } from '@/components/logo-image';
 import type { SelectOption } from '@/components/form/select-field';
 import { SelectField } from '@/components/form/select-field';
@@ -11,7 +12,9 @@ import { EstimatePaceStats } from '@/components/projects/estimate-pace';
 import { ProjectDot } from '@/components/project-dot';
 import { ProjectFormDrawer } from '@/components/projects/project-form-drawer';
 import { RateField } from '@/components/rate-field';
+import { DetailBillingStats } from '@/components/reports/detail-billing-stats';
 import { useInitials } from '@/hooks/use-initials';
+import { useIsDesktop } from '@/hooks/use-media-query';
 import { TimelineChart } from '@/components/reports/timeline-chart';
 import {
     formatDecimalHours,
@@ -20,6 +23,7 @@ import {
     toMinorUnits,
 } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
+import { cn } from '@/lib/utils';
 import { show as showClient } from '@/routes/clients';
 import { archive, index, restore } from '@/routes/projects';
 import { summary as reportSummary } from '@/routes/reports';
@@ -58,14 +62,34 @@ type Props = {
 function Detail({
     label,
     children,
+    mobileRow,
+    desktopOnly,
 }: {
     label: string;
     children: React.ReactNode;
+    mobileRow?: boolean;
+    desktopOnly?: boolean;
 }) {
     return (
-        <div className="grid gap-1">
-            <dt className="text-xs text-muted">{label}</dt>
-            <dd className="text-sm font-medium">{children}</dd>
+        <div
+            className={cn(
+                'grid gap-1',
+                mobileRow &&
+                    'max-md:flex max-md:min-h-10 max-md:items-center max-md:justify-between max-md:gap-3 max-md:py-2',
+                desktopOnly && 'hidden md:grid',
+            )}
+        >
+            <dt
+                className={cn(
+                    'text-xs text-muted',
+                    mobileRow && 'max-md:text-sm',
+                )}
+            >
+                {label}
+            </dt>
+            <dd className="text-sm font-medium max-md:text-right">
+                {children}
+            </dd>
         </div>
     );
 }
@@ -81,10 +105,23 @@ export default function ProjectShow({
     projectForm,
 }: Props) {
     const { t, intlLocale } = useTranslation();
+    const isDesktop = useIsDesktop();
     const getInitials = useInitials();
     const [newMemberId, setNewMemberId] = useState('');
     const [newMemberRate, setNewMemberRate] = useState(Number.NaN);
     const [isEditOpen, setEditOpen] = useState(false);
+    const edit = () => setEditOpen(true);
+    const toggleArchived = () =>
+        router.visit(
+            project.isArchived
+                ? restore({ project: project.slug })
+                : archive({ project: project.slug }),
+            { preserveScroll: true },
+        );
+
+    const client = project.client;
+    const clientLink =
+        client && can.manage ? showClient({ client: client.slug }) : null;
 
     const money = (minor: number | null) =>
         minor === null
@@ -117,12 +154,158 @@ export default function ProjectShow({
         );
     };
 
+    const facts = (
+        <section className="max-md:border-b max-md:border-separator max-md:px-4 max-md:pt-4 max-md:pb-1">
+            <h2 className="text-base/6 font-semibold md:hidden">
+                {t('Project details')}
+            </h2>
+            <dl className="grid max-md:divide-y max-md:divide-separator md:grid-cols-3 md:gap-4 md:rounded-2xl md:bg-surface md:p-6 md:shadow-surface">
+                <Detail label={t('Client')} desktopOnly>
+                    {client ? (
+                        <span className="flex min-w-0 items-center gap-2">
+                            <LogoImage
+                                src={client.logo}
+                                name={client.name}
+                                size={24}
+                            />
+                            {clientLink ? (
+                                <Link
+                                    href={clientLink}
+                                    className="truncate text-accent"
+                                >
+                                    {client.name}
+                                </Link>
+                            ) : (
+                                <span className="truncate">{client.name}</span>
+                            )}
+                        </span>
+                    ) : (
+                        t('No client')
+                    )}
+                </Detail>
+                <Detail label={t('Billable')} mobileRow>
+                    {project.isBillable ? t('Yes') : t('No')}
+                </Detail>
+                {can.viewRates && (
+                    <Detail label={t('Hourly rate')} mobileRow>
+                        {money(project.hourlyRate)}
+                    </Detail>
+                )}
+                <Detail label={t('Estimate')} desktopOnly>
+                    {project.estimateSeconds === null
+                        ? '–'
+                        : formatHours(project.estimateSeconds, intlLocale)}
+                </Detail>
+                <Detail label={t('Visibility')} mobileRow>
+                    {project.isPrivate ? t('Private') : t('Public')}
+                </Detail>
+                {(project.startsOn || project.endsOn) && (
+                    <Detail label={t('Period')} mobileRow>
+                        {[project.startsOn, project.endsOn]
+                            .map((d) => d ?? '…')
+                            .join(' – ')}
+                    </Detail>
+                )}
+            </dl>
+        </section>
+    );
+
+    const notes = project.notes && (
+        <section
+            className="grid gap-2 max-md:border-b max-md:border-separator max-md:p-4 md:rounded-2xl md:bg-surface md:p-6 md:shadow-surface"
+            data-test="project-notes"
+        >
+            <h2 className="text-sm font-medium max-md:text-base max-md:font-semibold">
+                {t('Notes')}
+            </h2>
+            <p className="text-sm break-words whitespace-pre-line">
+                {project.notes}
+            </p>
+        </section>
+    );
+
+    const memberTime = breakdown && breakdown.members.length > 0 && (
+        <section className="grid max-md:border-y max-md:border-separator max-md:p-4 md:gap-2">
+            {isDesktop ? (
+                <h3 className="text-xs text-muted">{t('Time per member')}</h3>
+            ) : (
+                <h2 className="text-base/6 font-semibold">
+                    {t('Time per member')}
+                </h2>
+            )}
+            <ul
+                className="divide-y divide-separator text-sm"
+                data-test="project-member-time"
+            >
+                {breakdown.members.map((member) => (
+                    <li
+                        key={member.key}
+                        className="flex min-h-10 items-center justify-between gap-3 py-2"
+                    >
+                        <span className="min-w-0 break-words">
+                            {member.label}
+                        </span>
+                        <span className="flex shrink-0 items-baseline gap-3 tabular-nums">
+                            {formatDecimalHours(member.seconds, intlLocale)}
+                            {member.amount !== null && (
+                                <span className="text-muted max-md:text-xs">
+                                    {formatMoney(
+                                        member.amount,
+                                        currency,
+                                        intlLocale,
+                                    )}
+                                </span>
+                            )}
+                        </span>
+                    </li>
+                ))}
+            </ul>
+        </section>
+    );
+
+    const clientRow = client ? (
+        <>
+            <LogoImage src={client.logo} name={client.name} size={36} />
+            <div className="min-w-0 flex-1">
+                <p className="text-xs/5 text-muted">{t('Client')}</p>
+                <p className="truncate text-sm/6 font-medium">{client.name}</p>
+            </div>
+        </>
+    ) : (
+        <div>
+            <p className="text-xs/5 text-muted">{t('Client')}</p>
+            <p className="text-sm/6 font-medium">{t('No client')}</p>
+        </div>
+    );
+    const clientRowClass =
+        'flex min-h-16 items-center gap-3 border-b border-separator px-4 py-2 md:hidden';
+
     return (
         <>
             <Head title={project.name} />
 
-            <div className="grid gap-8">
+            <MobileDetailHeader
+                title={project.name}
+                subtitle={[t('Project'), project.code]
+                    .filter(Boolean)
+                    .join(' · ')}
+                fallback={index.url()}
+                isArchived={project.isArchived}
+                actions={
+                    can.manage
+                        ? {
+                              edit,
+                              toggleArchived,
+                              editTestId: 'edit-project-button',
+                              archiveTestId: 'archive-project-button',
+                          }
+                        : undefined
+                }
+            />
+
+            <div className="grid md:gap-8">
                 <Heading
+                    className="hidden md:flex"
                     title={
                         <span className="flex items-center gap-2">
                             <ProjectDot color={project.color} />
@@ -140,7 +323,7 @@ export default function ProjectShow({
                             <div className="flex gap-2">
                                 <Button
                                     variant="secondary"
-                                    onPress={() => setEditOpen(true)}
+                                    onPress={edit}
                                     data-test="edit-project-button"
                                 >
                                     <Pencil className="size-4" />
@@ -148,18 +331,7 @@ export default function ProjectShow({
                                 </Button>
                                 <Button
                                     variant="tertiary"
-                                    onPress={() =>
-                                        router.visit(
-                                            project.isArchived
-                                                ? restore({
-                                                      project: project.slug,
-                                                  })
-                                                : archive({
-                                                      project: project.slug,
-                                                  }),
-                                            { preserveScroll: true },
-                                        )
-                                    }
+                                    onPress={toggleArchived}
                                     data-test="archive-project-button"
                                 >
                                     {project.isArchived ? (
@@ -176,73 +348,29 @@ export default function ProjectShow({
                     }
                 />
 
-                <dl className="grid grid-cols-2 gap-4 rounded-2xl bg-surface p-4 shadow-surface sm:grid-cols-3 sm:p-6">
-                    <Detail label={t('Client')}>
-                        {project.client ? (
-                            <span className="flex min-w-0 items-center gap-2">
-                                <LogoImage
-                                    src={project.client.logo}
-                                    name={project.client.name}
-                                    size={24}
-                                />
-                                {can.manage ? (
-                                    <Link
-                                        href={showClient({
-                                            client: project.client.slug,
-                                        })}
-                                        className="truncate text-accent"
-                                    >
-                                        {project.client.name}
-                                    </Link>
-                                ) : (
-                                    <span className="truncate">
-                                        {project.client.name}
-                                    </span>
-                                )}
-                            </span>
-                        ) : (
-                            t('No client')
+                {clientLink ? (
+                    <Link
+                        href={clientLink}
+                        className={cn(
+                            clientRowClass,
+                            'hover:bg-surface-secondary',
                         )}
-                    </Detail>
-                    <Detail label={t('Billable')}>
-                        {project.isBillable ? t('Yes') : t('No')}
-                    </Detail>
-                    {can.viewRates && (
-                        <Detail label={t('Hourly rate')}>
-                            {money(project.hourlyRate)}
-                        </Detail>
-                    )}
-                    <Detail label={t('Estimate')}>
-                        {project.estimateSeconds === null
-                            ? '–'
-                            : formatHours(project.estimateSeconds, intlLocale)}
-                    </Detail>
-                    <Detail label={t('Visibility')}>
-                        {project.isPrivate ? t('Private') : t('Public')}
-                    </Detail>
-                    {(project.startsOn || project.endsOn) && (
-                        <Detail label={t('Period')}>
-                            {[project.startsOn, project.endsOn]
-                                .map((d) => d ?? '…')
-                                .join(' – ')}
-                        </Detail>
-                    )}
-                </dl>
-
-                {project.notes && (
-                    <section
-                        className="grid gap-2 rounded-2xl bg-surface p-4 shadow-surface sm:p-6"
-                        data-test="project-notes"
                     >
-                        <h2 className="text-sm font-medium">{t('Notes')}</h2>
-                        <p className="text-sm break-words whitespace-pre-line">
-                            {project.notes}
-                        </p>
-                    </section>
+                        {clientRow}
+                        <ChevronRight
+                            aria-hidden="true"
+                            className="size-4 shrink-0"
+                        />
+                    </Link>
+                ) : (
+                    <div className={clientRowClass}>{clientRow}</div>
                 )}
 
-                <section className="grid gap-3 rounded-2xl bg-surface p-4 shadow-surface sm:p-6">
-                    <h2 className="text-sm font-medium">
+                {isDesktop && facts}
+                {isDesktop && notes}
+
+                <section className="grid gap-3 max-md:gap-2 max-md:border-b max-md:border-separator max-md:px-4 max-md:pt-4 max-md:pb-1 md:rounded-2xl md:bg-surface md:p-6 md:shadow-surface">
+                    <h2 className="text-sm font-medium max-md:text-base/6 max-md:font-semibold">
                         {t('Reported time')}
                     </h2>
                     {project.estimateSeconds !== null ? (
@@ -250,73 +378,46 @@ export default function ProjectShow({
                             <EstimateProgress
                                 consumedSeconds={project.consumedSeconds}
                                 estimateSeconds={project.estimateSeconds}
+                                display={isDesktop ? 'comparison' : 'detail'}
                             />
-                            {estimatePace && (
+                            {isDesktop && estimatePace && (
                                 <EstimatePaceStats pace={estimatePace} />
                             )}
                         </>
                     ) : (
-                        <p className="text-2xl font-semibold tabular-nums">
+                        <p className="text-2xl font-semibold tabular-nums max-md:text-3xl/9">
                             {formatHours(project.consumedSeconds, intlLocale)}
                         </p>
                     )}
-                    {breakdown && (
-                        <>
-                            <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
-                                <Detail label={t('Billable hours')}>
-                                    {formatDecimalHours(
-                                        breakdown.totals.billableSeconds,
-                                        intlLocale,
-                                    )}
-                                </Detail>
-                                {breakdown.totals.amount !== null && (
-                                    <Detail label={t('Billable amount')}>
-                                        {formatMoney(
-                                            breakdown.totals.amount,
-                                            currency,
+                    {breakdown &&
+                        (isDesktop ? (
+                            <>
+                                <dl className="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3">
+                                    <Detail label={t('Billable hours')}>
+                                        {formatDecimalHours(
+                                            breakdown.totals.billableSeconds,
                                             intlLocale,
                                         )}
                                     </Detail>
-                                )}
-                            </dl>
+                                    {breakdown.totals.amount !== null && (
+                                        <Detail label={t('Billable amount')}>
+                                            {formatMoney(
+                                                breakdown.totals.amount,
+                                                currency,
+                                                intlLocale,
+                                            )}
+                                        </Detail>
+                                    )}
+                                </dl>
 
-                            {breakdown.members.length > 0 && (
-                                <div className="grid gap-2">
-                                    <h3 className="text-xs text-muted">
-                                        {t('Time per member')}
-                                    </h3>
-                                    <ul
-                                        className="divide-y divide-separator text-sm"
-                                        data-test="project-member-time"
-                                    >
-                                        {breakdown.members.map((member) => (
-                                            <li
-                                                key={member.key}
-                                                className="flex items-center justify-between gap-3 py-2"
-                                            >
-                                                <span>{member.label}</span>
-                                                <span className="tabular-nums">
-                                                    {formatDecimalHours(
-                                                        member.seconds,
-                                                        intlLocale,
-                                                    )}
-                                                    {member.amount !== null && (
-                                                        <span className="ml-3 text-muted">
-                                                            {formatMoney(
-                                                                member.amount,
-                                                                currency,
-                                                                intlLocale,
-                                                            )}
-                                                        </span>
-                                                    )}
-                                                </span>
-                                            </li>
-                                        ))}
-                                    </ul>
-                                </div>
-                            )}
-                        </>
-                    )}
+                                {memberTime}
+                            </>
+                        ) : (
+                            <DetailBillingStats
+                                totals={breakdown.totals}
+                                currency={currency}
+                            />
+                        ))}
 
                     <Link
                         href={reportSummary(undefined, {
@@ -327,21 +428,32 @@ export default function ProjectShow({
                                 subgroup: 'week',
                             },
                         })}
-                        className="text-sm text-accent"
+                        className="text-sm text-accent max-md:mt-2 max-md:flex max-md:min-h-9 max-md:items-center"
                     >
                         {t('Open in reports')}
                     </Link>
                 </section>
+
+                {!isDesktop && facts}
 
                 {breakdown && (
                     <TimelineChart
                         unit="week"
                         buckets={breakdown.weeks}
                         title={t('Hours per week (last 12 weeks)')}
+                        compactMobile
                     />
                 )}
 
-                <section className="grid gap-4">
+                {!isDesktop && memberTime}
+                {!isDesktop && estimatePace && (
+                    <div className="border-b border-separator p-4">
+                        <EstimatePaceStats pace={estimatePace} />
+                    </div>
+                )}
+                {!isDesktop && notes}
+
+                <section className="grid gap-4 max-md:p-4">
                     <Heading
                         variant="small"
                         title={t('Project members')}
@@ -356,11 +468,11 @@ export default function ProjectShow({
                         }
                     />
 
-                    <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface">
+                    <ul className="divide-y divide-separator md:rounded-2xl md:bg-surface md:shadow-surface">
                         {members.map((member) => (
                             <li
                                 key={member.id}
-                                className="flex flex-wrap items-center justify-between gap-3 p-4"
+                                className="flex flex-wrap items-center justify-between gap-3 max-md:py-3 md:p-4"
                                 data-test="project-member-row"
                             >
                                 <div className="flex min-w-0 items-center gap-3">
@@ -507,6 +619,7 @@ export default function ProjectShow({
 
 // A function, so the link gets the page's organization (a static object is built before it is known).
 ProjectShow.layout = (props: { currentOrganization: { slug: string } }) => ({
+    hideMobileNavigation: true,
     breadcrumbs: [
         { title: 'Projects', href: index(props.currentOrganization.slug) },
         { title: 'Project', href: '#' },

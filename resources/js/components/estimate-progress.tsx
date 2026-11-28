@@ -5,7 +5,7 @@ import { useTranslation } from '@/lib/i18n';
 type Props = {
     consumedSeconds: number;
     estimateSeconds: number;
-    display?: 'comparison' | 'budget' | 'inline-budget';
+    display?: 'comparison' | 'budget' | 'inline-budget' | 'detail';
 };
 
 /**
@@ -23,6 +23,7 @@ export function EstimateProgress({
     const percent = `${Math.round(ratio * 100)} %`;
     const isBudget = display === 'budget';
     const isInlineBudget = display === 'inline-budget';
+    const isDetail = display === 'detail';
     const inlineLabel = t(':consumed of :estimate', {
         consumed: percent,
         estimate,
@@ -33,6 +34,7 @@ export function EstimateProgress({
             : ratio >= 0.8
               ? 'font-medium text-warning'
               : 'text-muted';
+    const difference = estimateSeconds - consumedSeconds;
 
     return (
         <ProgressBar
@@ -49,32 +51,50 @@ export function EstimateProgress({
             className={
                 isInlineBudget
                     ? 'flex w-full flex-row items-center gap-2.5'
-                    : 'w-full'
+                    : isDetail
+                      ? 'flex w-full flex-col items-stretch gap-1'
+                      : 'w-full'
             }
         >
-            {!isInlineBudget && (
-                <div
-                    className={`flex justify-between text-xs ${isBudget ? 'gap-1 tabular-nums' : ''}`}
-                >
-                    <span>
-                        {isBudget
-                            ? estimate
-                            : t(':consumed of :estimate', {
-                                  consumed: formatHours(
-                                      consumedSeconds,
-                                      intlLocale,
-                                  ),
-                                  estimate,
-                              })}
+            {isDetail ? (
+                <div className="flex items-baseline justify-between gap-2 tabular-nums">
+                    <div className="flex flex-wrap items-baseline gap-x-2">
+                        <span className="text-3xl/9 font-semibold">
+                            {formatHours(consumedSeconds, intlLocale)}
+                        </span>
+                        <span className="text-sm text-muted">
+                            {t('of :estimate', { estimate })}
+                        </span>
+                    </div>
+                    <span className={`shrink-0 text-sm ${labelColor}`}>
+                        {percent}
                     </span>
-                    <span className={labelColor}>{percent}</span>
                 </div>
+            ) : (
+                !isInlineBudget && (
+                    <div
+                        className={`flex justify-between text-xs ${isBudget ? 'gap-1 tabular-nums' : ''}`}
+                    >
+                        <span>
+                            {isBudget
+                                ? estimate
+                                : t(':consumed of :estimate', {
+                                      consumed: formatHours(
+                                          consumedSeconds,
+                                          intlLocale,
+                                      ),
+                                      estimate,
+                                  })}
+                        </span>
+                        <span className={labelColor}>{percent}</span>
+                    </div>
+                )
             )}
             <ProgressBar.Track
                 className={
                     isInlineBudget
                         ? 'h-1 min-w-0 flex-1'
-                        : isBudget
+                        : isBudget || isDetail
                           ? 'h-1.5'
                           : undefined
                 }
@@ -84,6 +104,21 @@ export function EstimateProgress({
             {isInlineBudget && (
                 <span className={`shrink-0 text-xs tabular-nums ${labelColor}`}>
                     {inlineLabel}
+                </span>
+            )}
+            {isDetail && (
+                <span className="text-xs text-muted">
+                    {t(
+                        difference < 0
+                            ? ':hours over the estimate'
+                            : ':hours left in the estimate',
+                        {
+                            hours: formatHours(
+                                Math.abs(difference),
+                                intlLocale,
+                            ),
+                        },
+                    )}
                 </span>
             )}
         </ProgressBar>
