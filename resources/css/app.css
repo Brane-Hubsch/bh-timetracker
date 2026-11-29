@@ -880,7 +880,7 @@
     }
 }
 
-.time-calendar-entry {
+.time-calendar-entry:not(.time-calendar-selection-expanded) {
     container: time-calendar-entry / size;
 }
 
