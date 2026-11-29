@@ -1473,9 +1473,15 @@
     }
 
     .drawer__content.mobile-more-content {
+        --drawer-exit-ease: cubic-bezier(1, 0, 0.68, 0.28);
+
         flex-direction: column;
         height: 100dvh;
-        animation: none;
+
+        /* The dialog slides inside its clipped panel while the tab bar stays in place. */
+        &:is([data-entering='true'], [data-exiting='true']) {
+            animation: none;
+        }
     }
 
     .mobile-more-panel {
