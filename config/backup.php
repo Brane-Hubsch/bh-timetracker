@@ -22,6 +22,9 @@ use Spatie\DbDumper\Compressors\GzipCompressor;
 
 $name = env('BACKUP_NAME', 'bh-timetracker');
 $disk = env('BACKUP_DISK', 'backups');
+$notificationEmail = trim((string) env('BACKUP_NOTIFICATION_EMAIL', ''));
+$senderEmail = trim((string) env('MAIL_FROM_ADDRESS', ''));
+$alertChannels = $notificationEmail !== '' && $senderEmail !== '' ? ['mail'] : [];
 
 /*
  * Backups are optional. BACKUP_ENABLED=true/false decides; when it is not set (or empty, as compose.yaml
@@ -119,13 +122,13 @@ return [
     ],
 
     /*
-     * Mail only when something is wrong; successful runs are logged.
+     * Failures go by mail only when the installation configures both addresses.
      */
     'notifications' => [
         'notifications' => [
-            BackupHasFailedNotification::class => ['mail'],
-            UnhealthyBackupWasFoundNotification::class => ['mail'],
-            CleanupHasFailedNotification::class => ['mail'],
+            BackupHasFailedNotification::class => $alertChannels,
+            UnhealthyBackupWasFoundNotification::class => $alertChannels,
+            CleanupHasFailedNotification::class => $alertChannels,
             BackupWasSuccessfulNotification::class => [],
             HealthyBackupWasFoundNotification::class => [],
             CleanupWasSuccessfulNotification::class => [],
@@ -134,14 +137,13 @@ return [
         'notifiable' => Notifiable::class,
 
         /*
-         * The package validates these addresses whenever the app boots, so an empty or missing value
-         * must fall back to a valid address instead of breaking every artisan command.
+         * Spatie accepts an empty recipient list and an unset (empty string) sender.
          */
         'mail' => [
-            'to' => env('BACKUP_NOTIFICATION_EMAIL') ?: (env('MAIL_FROM_ADDRESS') ?: 'hello@example.com'),
+            'to' => $notificationEmail !== '' ? $notificationEmail : [],
 
             'from' => [
-                'address' => env('MAIL_FROM_ADDRESS') ?: 'hello@example.com',
+                'address' => $senderEmail,
                 'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'BH Timetracker')),
             ],
         ],

@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Spatie\Backup\Config\Config;
+use Spatie\Backup\Events\BackupHasFailed;
 
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\travelTo;
@@ -61,6 +62,7 @@ it('writes the uploaded images to an encrypted archive on the backups disk', fun
 it('tries a failed backup again after five minutes and then mails', function () {
     Notification::fake();
     Sleep::fake();
+    configureBackupEmail();
     configureBackups(['backup.backup.destination.disks' => ['missing']]);
 
     artisan('backup:run', ['--only-files' => true]);
@@ -72,6 +74,7 @@ it('tries a failed backup again after five minutes and then mails', function () 
 it('mails when the newest backup is much smaller than the one before it', function (int $newestBytes, bool $isUnhealthy) {
     Storage::fake('backups');
     Notification::fake();
+    configureBackupEmail();
     travelTo('2026-11-19 07:00:00');
     Storage::disk('backups')->put('bh-timetracker/2026-11-18-01-30-00.zip', str_repeat('x', 1000));
     Storage::disk('backups')->put('bh-timetracker/2026-11-19-01-30-00.zip', str_repeat('x', $newestBytes));
@@ -97,10 +100,12 @@ it('mails when the newest backup is much smaller than the one before it', functi
 function backupConfigWith(array $variables): array
 {
     $original = array_map(fn (string $name) => $_SERVER[$name] ?? null, array_keys($variables));
+    $originalProcess = array_map(fn (string $name) => getenv($name), array_keys($variables));
 
     try {
         foreach ($variables as $name => $value) {
             unset($_SERVER[$name], $_ENV[$name]);
+            putenv($value === null ? $name : "$name=$value");
 
             if ($value !== null) {
                 $_SERVER[$name] = $_ENV[$name] = $value;
@@ -111,6 +116,7 @@ function backupConfigWith(array $variables): array
     } finally {
         foreach (array_keys($variables) as $index => $name) {
             unset($_SERVER[$name], $_ENV[$name]);
+            putenv($originalProcess[$index] === false ? $name : "$name={$originalProcess[$index]}");
 
             if ($original[$index] !== null) {
                 $_SERVER[$name] = $_ENV[$name] = $original[$index];
@@ -122,7 +128,38 @@ function backupConfigWith(array $variables): array
 it('boots when the notification addresses are empty', function () {
     $config = Config::fromArray(backupConfigWith(['BACKUP_NOTIFICATION_EMAIL' => '', 'MAIL_FROM_ADDRESS' => '']));
 
-    expect($config->notifications->mail->to)->toBe('hello@example.com');
+    expect($config->notifications->mail->to)->toBe([])
+        ->and($config->notifications->mail->from->address)->toBe('');
+});
+
+function configureBackupEmail(?string $recipient = 'ops@example.com', ?string $sender = 'backup@example.com'): void
+{
+    $config = backupConfigWith(['BACKUP_NOTIFICATION_EMAIL' => $recipient, 'MAIL_FROM_ADDRESS' => $sender]);
+
+    configureBackups(['backup.notifications' => $config['notifications']]);
+}
+
+it('keeps backup email alerts off when a deployment has not configured both addresses', function (?string $recipient, ?string $sender) {
+    Notification::fake();
+    configureBackupEmail($recipient, $sender);
+
+    event(new BackupHasFailed(new RuntimeException('Backup failed.')));
+
+    Notification::assertNothingSent();
+})->with([
+    'missing recipient' => [null, 'backup@example.com'],
+    'blank recipient' => ['  ', 'backup@example.com'],
+    'missing sender' => ['ops@example.com', null],
+]);
+
+it('uses this deployment’s explicit backup recipient and sender', function () {
+    configureBackupEmail('operator@example.com', 'backup@example.com');
+
+    $config = app(Config::class)->notifications;
+
+    expect($config->mail->to)->toBe('operator@example.com')
+        ->and($config->mail->from->address)->toBe('backup@example.com')
+        ->and($config->notifications[BackupHasFailedNotification::class])->toBe(['mail']);
 });
 
 it('enables backups when a bucket is configured unless BACKUP_ENABLED says otherwise', function (?string $enabled, ?string $bucket, bool $expected) {
