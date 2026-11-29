@@ -726,7 +726,7 @@ Beställt i efterhand. Backup till en S3-kompatibel bucket, i första hand Cloud
   - Egen privat bucket och egna nycklar (`BACKUP_AWS_*`), skilda från bilderna.
   - API-token begränsad till bucketen.
   - Rekommenderat: en låsregel (R2 bucket lock / S3 Object Lock) så att en kapad server inte kan radera backuperna.
-- **Larm:** e-post till `BACKUP_NOTIFICATION_EMAIL` när en backup eller gallring misslyckas, och när morgonkontrollen hittar att senaste backupen saknas, är äldre än ett dygn, är under hälften så stor som den förra (`App\Support\Backups\NewestBackupIsNotMuchSmaller`) eller att backuperna tar mer än 5 GB. Ett misslyckat försök görs om efter 5 minuter. Lyckade körningar loggas men mejlas inte. Mejlen är på engelska (paketets texter).
+- **Larm:** backupfel, gallringsfel och underkända hälsokontroller loggas. För e-postlarm behöver installationen ange en egen mottagare i `BACKUP_NOTIFICATION_EMAIL` och konfigurera utgående mejl. Kontrollen larmar när senaste backupen saknas, är äldre än ett dygn, är under hälften så stor som den förra (`App\Support\Backups\NewestBackupIsNotMuchSmaller`) eller när backuperna tar mer än 5 GB. Ett misslyckat försök görs om efter 5 minuter. Lyckade körningar loggas. Driftlarmen mejlas på engelska.
 - **Valfritt (tillägg 2026-11-24, beslutat av beställaren):** backuperna körs bara när `backup.enabled` är sant. `BACKUP_ENABLED=true/false` avgör; utan värde (eller tomt, som `compose.yaml` skickar det) är de på när `BACKUP_AWS_BUCKET` är satt. Andra installationer kan alltså köra utan bucket utan att få felmejl varje natt. `php artisan backup:run` för hand fungerar oavsett.
 - **Återställning:** beskriven i `docs/self-hosting.md`. Provas mot en tom databas en gång per kvartal.
 
@@ -759,7 +759,7 @@ Beslutat av beställaren: produktion körs med Docker och Docker Compose, med [s
   - backup med `pg_dump` i schemaläggaren
   - omstart med kvarvarande data
   - återställning enligt README
-- **Rättat:** paketet för backup validerade larmadresserna vid uppstart, så tomma `BACKUP_NOTIFICATION_EMAIL`/`MAIL_FROM_ADDRESS` stoppade alla artisan-kommandon. Nu används en giltig reservadress.
+- **Rättat:** tomma `BACKUP_NOTIFICATION_EMAIL` och `MAIL_FROM_ADDRESS` tillåts vid uppstart. Mejllarmen aktiveras när båda adresserna har konfigurerats.
 
 ### Tillägg efter Fas 6: takt mot estimatet på projektsidan (2026-11-23)
 

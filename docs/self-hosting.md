@@ -61,14 +61,15 @@ Required (the deploy stops with a message if one is empty):
 | `APP_KEY`           | Encryption key for sessions and encrypted data. Generate it once with `echo "base64:$(openssl rand -base64 32)"` and **never change it**, or existing sessions and encrypted data stop working. |
 | `APP_URL`           | The public HTTPS address, e.g. `https://tid.example.com`. Used in emailed links and in the OAuth metadata for AI assistants, so it must be exactly the address people use.                      |
 | `DB_PASSWORD`       | A long random string, e.g. from `openssl rand -hex 32`. Also used to create the database on the first start.                                                                                    |
-| `MAIL_FROM_ADDRESS` | The sender address for email, e.g. `tid@example.com`.                                                                                                                                           |
+| `MAIL_FROM_ADDRESS` | The sender address verified by your mail provider.                                                                                                                                               |
 
 Also needed for a working installation:
 
 | Variables                                                              | Purpose                                                                                                                            |
 | ---------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
 | `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`             | Your SMTP account. Keep `MAIL_MAILER=smtp`.                                                                                        |
-| `BACKUP_AWS_*`, `BACKUP_ARCHIVE_PASSWORD`, `BACKUP_NOTIFICATION_EMAIL` | Nightly backups (optional, recommended), see [Backups](#backups).                                                                  |
+| `BACKUP_AWS_*`, `BACKUP_ARCHIVE_PASSWORD`                              | Nightly backups (optional, recommended), see [Backups](#backups).                                                                  |
+| `BACKUP_NOTIFICATION_EMAIL`                                          | Optional recipient for backup alerts. Set it to an inbox you monitor.                                                             |
 | `APP_NAME`                                                             | The name shown in the app, page titles, and on the home screen (default "TimeTracker"). The running application reads this value. |
 
 Optional:
@@ -208,8 +209,9 @@ Every night at 02:30 (Swedish time) the scheduler dumps the database, zips it wi
 into an AES-256 encrypted archive and uploads it to the backup bucket. Old archives are removed at
 03:15: every backup is kept for a week, then one a day for a month, one a week for two months and one
 a month for a year. At 08:00 the scheduler checks that the newest backup is less than a day old and
-not much smaller than the previous one. Failures and suspicious backups are emailed to
-`BACKUP_NOTIFICATION_EMAIL`. Settings: [`config/backup.php`](../config/backup.php).
+not much smaller than the previous one. Failures and suspicious backups appear in the scheduler logs.
+To receive alerts by email, set `BACKUP_NOTIFICATION_EMAIL` to your own inbox and configure outgoing
+email for this installation. Keep the values in your deployment environment. See the [backup configuration](../config/backup.php).
 
 Backups are optional. They run when `BACKUP_AWS_BUCKET` is set and are off otherwise, so an
 installation without a bucket gets no failure emails. To pause them while a bucket is configured, set
@@ -226,7 +228,7 @@ your data: back them up some other way, e.g. with snapshots of the server.
       `BACKUP_AWS_ENDPOINT=https://<account id>.r2.cloudflarestorage.com`.
     - Amazon S3: the bucket's region, e.g. `eu-north-1`, and no endpoint.
     - Plus `BACKUP_AWS_ACCESS_KEY_ID`, `BACKUP_AWS_SECRET_ACCESS_KEY`, `BACKUP_AWS_BUCKET`,
-      `BACKUP_ARCHIVE_PASSWORD` (a long random string) and `BACKUP_NOTIFICATION_EMAIL`.
+      `BACKUP_ARCHIVE_PASSWORD` (a long random string). Set `BACKUP_NOTIFICATION_EMAIL` if you want email alerts.
 3. Redeploy, then run a backup by hand and check that it shows up in the bucket:
 
     ```bash

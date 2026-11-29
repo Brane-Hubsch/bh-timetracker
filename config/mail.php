@@ -1,5 +1,8 @@
 <?php
 
+$mailer = env('MAIL_MAILER', 'log');
+$senderAddress = trim((string) env('MAIL_FROM_ADDRESS', ''));
+
 return [
 
     /*
@@ -14,7 +17,7 @@ return [
     |
     */
 
-    'default' => env('MAIL_MAILER', 'log'),
+    'default' => $mailer,
 
     /*
     |--------------------------------------------------------------------------
@@ -111,7 +114,10 @@ return [
     */
 
     'from' => [
-        'address' => env('MAIL_FROM_ADDRESS', 'hello@example.com'),
+        'address' => $senderAddress !== '' ? $senderAddress : match ($mailer) {
+            'array', 'log' => 'no-reply@example.invalid',
+            default => null,
+        },
         'name' => env('MAIL_FROM_NAME', env('APP_NAME', 'Laravel')),
     ],
 

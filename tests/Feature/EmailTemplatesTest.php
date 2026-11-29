@@ -3,6 +3,9 @@
 use App\Actions\Organizations\CreateOrganizationInvitation;
 use App\Enums\OrganizationRole;
 use App\Models\User;
+use App\Notifications\Backups\BackupHasFailedNotification;
+use App\Notifications\Backups\CleanupHasFailedNotification;
+use App\Notifications\Backups\UnhealthyBackupWasFoundNotification;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Transport\ArrayTransport;
 use Illuminate\Support\Facades\Exceptions;
@@ -19,6 +22,9 @@ beforeEach(function () {
         'mail.from.name' => 'TimeReport',
         'backup.notifications.mail.to' => 'ops@example.com',
         'backup.notifications.mail.from.address' => 'backup@example.com',
+        'backup.notifications.notifications.'.BackupHasFailedNotification::class => ['mail'],
+        'backup.notifications.notifications.'.CleanupHasFailedNotification::class => ['mail'],
+        'backup.notifications.notifications.'.UnhealthyBackupWasFoundNotification::class => ['mail'],
     ]);
 
     app()->setLocale('sv');
