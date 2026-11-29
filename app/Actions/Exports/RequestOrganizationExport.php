@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\OrganizationExport;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class RequestOrganizationExport
 {
@@ -30,7 +31,18 @@ class RequestOrganizationExport
                     'expires_at' => now()->addHours(24),
                 ]);
 
-                GenerateOrganizationExport::dispatch($export->id)->afterCommit();
+                DB::afterCommit(function () use ($organization, $export) {
+                    try {
+                        GenerateOrganizationExport::dispatch($export->id);
+                    } catch (Throwable $exception) {
+                        OrganizationExport::forOrganization($organization)
+                            ->whereKey($export->id)
+                            ->where('status', OrganizationExportStatus::Pending)
+                            ->update(['status' => OrganizationExportStatus::Failed]);
+
+                        report($exception);
+                    }
+                });
             }
         }, attempts: 3);
     }

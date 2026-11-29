@@ -16,6 +16,7 @@ use App\Models\Tag;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Services\Exports\OrganizationArchive;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia as Assert;
@@ -189,4 +190,20 @@ it('fails a queued export when the requester has lost the owner role', function 
 
     expect($export->refresh()->status)->toBe(OrganizationExportStatus::Failed);
     Storage::disk('local')->assertMissing($export->archivePath());
+});
+
+it('lets the owner retry when the export cannot be sent to the queue', function () {
+    Exceptions::fake();
+    Queue::shouldReceive('connection')->once()->andThrow(new RuntimeException('Queue unavailable'));
+
+    $owner = User::factory()->create();
+    $organization = $owner->ownedOrganizations()->firstOrFail();
+    $url = route('organizations.export.show', $organization);
+
+    $this->actingAs($owner)->withSession(['auth.password_confirmed_at' => now()->unix()])
+        ->post($url)->assertRedirect($url);
+    $this->get($url)->assertInertia(fn (Assert $page) => $page
+        ->where('_inertiaui_modal.props.exportRequest.status', 'failed'));
+
+    Exceptions::assertReported(RuntimeException::class);
 });

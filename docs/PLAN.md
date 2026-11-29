@@ -631,7 +631,6 @@ Beställt i efterhand (import från Clockify stod under "Senare"). Ägare och ad
   - `OrganizationImportController`.
   - `OrganizationPolicy::import`.
 
-
 ### Organisationsdata för arkivering och systembyte (2026-11-29)
 
 Under **Organisationsinställningar → Export** kan en ägare beställa en ZIP för hela organisationens

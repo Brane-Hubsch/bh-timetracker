@@ -21,7 +21,7 @@ export default function OrganizationExport({
     exportRequest,
     exportError,
 }: Props) {
-    const { t, locale } = useTranslation();
+    const { t, intlLocale } = useTranslation();
     const { start, stop } = usePoll(
         3000,
         { only: ['_inertiaui_modal'] },
@@ -38,7 +38,7 @@ export default function OrganizationExport({
     }, [pending, start, stop]);
 
     const expiresAt = ready
-        ? new Intl.DateTimeFormat(locale, {
+        ? new Intl.DateTimeFormat(intlLocale, {
               dateStyle: 'medium',
               timeStyle: 'short',
           }).format(new Date(exportRequest.expiresAt))
@@ -63,8 +63,14 @@ export default function OrganizationExport({
                     </Card.Description>
                 </Card.Header>
 
-                <Card.Content className="grid gap-4">
-                    <div aria-live="polite" aria-atomic="true">
+                <Card.Content>
+                    <div
+                        aria-live="polite"
+                        aria-atomic="true"
+                        className={
+                            ready || failed || exportError ? 'mb-4' : undefined
+                        }
+                    >
                         {pending && (
                             <div className="flex items-start gap-3">
                                 <Spinner
