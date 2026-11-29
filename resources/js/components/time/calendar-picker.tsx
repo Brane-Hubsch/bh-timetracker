@@ -396,7 +396,7 @@ export function CalendarPicker({
         ? formatDate(date, intlLocale, compactFormat)
         : formatDateRange(weekStart, end, intlLocale, compactFormat);
     const label = t(isList ? 'Choose a week' : 'Choose a date or week');
-    const hideRangeOnMobile = !isList && selectedPreset !== undefined;
+    const hideRangeOnMobile = selectedPreset !== undefined;
     const wideMobileSpacing = isDay || hideRangeOnMobile;
 
     return (
