@@ -605,7 +605,7 @@ Beställt i efterhand (import från Clockify stod under "Senare"). Ägare och ad
 1. **Ladda upp** CSV-filen (högst 5 MB och 20 000 rader). Filen sparas i cachen i två timmar och kan bara läsas av den som laddade upp den, i samma organisation.
 2. **Förhandsvisning:** inget sparas förrän man importerar.
    - **Personer:** matchas mot aktiva medlemmar på e-post. Övriga kopplas till en vald medlem eller hoppas över. Konton skapas inte, de kommer från inbjudningar.
-   - **Inbjudna** (tillägg 2026-11-23): personer med en giltig inbjudan går att välja, som "e-post (inbjuden)", och matchas på den inbjudna adressen. Vid importen läggs de till som medlemmar med inbjudans roll (`AddInvitedMember`): kontot skapas med namnet från filen, om det inte redan finns, så att tiden kan läggas på dem direkt. Inbjudan förblir öppen. Personen loggar in via den som vanligt, och när den accepteras ligger medlemskapet kvar. E-postadressen verifieras vid första inloggningen. Inbjudna med rollen medlem får bara tid på publika projekt, eftersom de inte är tilldelade några privata. I förhandsvisningen används ett negativt id som ställföreträdare (`ClockifyImportPlan::invitationMemberId()`), och inget sparas förrän importen körs.
+   - **Inbjudna** (tillägg 2026-11-23): personer med en giltig inbjudan går att välja, som "e-post (inbjuden)", och matchas på den inbjudna adressen. Vid importen läggs de till som medlemmar med inbjudans roll (`AddInvitedMember`): kontot skapas med namnet från filen, om det inte redan finns, så att tiden kan läggas på dem direkt. Inbjudan förblir öppen. Personen loggar in via den som vanligt, och när den accepteras ligger medlemskapet kvar. E-postadressen verifieras vid första inloggningen. Inbjudna med rollen medlem får bara tid på publika projekt, eftersom de inte är tilldelade några privata. I förhandsvisningen används ett negativt id som ställföreträdare (`TimeEntryImportPlan::invitationMemberId()`), och inget sparas förrän importen körs.
    - **Kunder och projekt:** matchas på namn utan hänsyn till versaler. Saknade skapas, nya projekt som publika. Debiterbart väljs per nytt projekt; befintliga behåller sin inställning.
    - **Timpris** (tillägg 2026-11-20): under varje debiterbart projekt listas personerna med tid där, med timmar och ett prisfält. Fältet är förifyllt med det pris prisordningen ger: personens pris i projektet, projektets pris, personens pris i organisationen och sist organisationens standardpris. För nya projekt används personens pris i organisationen eller standardpriset. Olika personer kan ha olika pris i samma projekt. Ett ändrat pris sparas som personens pris i projektet (`AssignProjectMember`), så att tid som rapporteras senare får samma pris. Tomt fält följer prisordningen. Icke-debiterbara projekt har inga prisfält. Priserna visas och tas emot bara för den som får se priser (`viewRates`).
    - **Poster längre än 24 h** (tillägg 2026-11-23), t.ex. en hel veckas tid inlagd som en post, delas vid midnatt i importörens tidszon upp i en post per dag, med Clockifys start- och sluttid. 32 h från 22 juni 08:30 till 23 juni 16:30 blir 15,5 h och 16,5 h. Totalen behålls och ingen del blir längre än 24 h, inte heller dagen då vintertiden börjar. Förhandsvisningen visar hur många rader som delas upp. Poster under 24 h som går över midnatt delas inte.
@@ -626,10 +626,51 @@ Beställt i efterhand (import från Clockify stod under "Senare"). Ägare och ad
 - **Taggar och debiterbart:** Clockify-taggar blir taggar. Har exporten en Billable-kolumn används den per post.
 - **Kod:**
   - `App\Services\Imports\ClockifyCsv` (läser filen).
-  - `ClockifyImportPlan` (förhandsvisning och beslut).
-  - `App\Actions\Imports\ImportClockifyEntries`.
+  - `TimeEntryImportPlan` (förhandsvisning och beslut).
+  - `App\Actions\Imports\ImportTimeEntries`.
   - `OrganizationImportController`.
   - `OrganizationPolicy::import`.
+
+### Tillägg för import från Harvest och Toggl Track (2026-11-29)
+
+Under **Organisationsinställningar → Import** väljer ägare och administratörer Clockify, Harvest eller
+Toggl Track och får instruktioner och en fältöversikt för den valda CSV-exporten. Tidposterna använder
+samma förhandsvisning, behörigheter och importflöde. Kunder och projekt matchas på namn och skapas vid
+behov från tidposterna. Clockifys separata projektexport fungerar under Clockify.
+
+- **Harvest.** Stöd för *Detailed time* och *Export all time*. Uppgift och anteckning blir
+  beskrivning. Personer utan e-postadress matchas bara om namnet är entydigt i filen och
+  organisationen. Om två personer har samma namn kan exportens anställnings-ID skilja dem åt för
+  manuell matchning. Poster med klockslag använder start och slut. Poster med datum och längd
+  börjar vid lokal midnatt på rapportdatumet och behåller längden från `Hours`. Förhandsvisningen
+  visar hur många poster som saknar klockslag. Flera sådana poster kan börja vid samma tid, så de
+  jämförs med tidigare importer med hjälp av CSV-radens uppgifter i stället för klockslag.
+- **Toggl Track.** Stöd för *Detailed Report* i CSV och den årsvisa *Time Entries*-exporten.
+  Importen läser start och slut, matchar personer på e-postadress och tar med uppgift, beskrivning,
+  taggar och debiterbarhet när fälten finns i exporten.
+
+Klockslag utan tidszon tolkas i den importerande användarens tidszon. Förhandsvisningen visar
+tidszonen och rapporterar rader som saknar nödvändiga uppgifter eller inte kan läsas.
+
+### Import från Fortnox Tid, Tempo Timesheets och QuickBooks Time (2026-11-29)
+
+Samma importflik visar exportinstruktioner och vilka fält varje källa kan föra över.
+
+- **Fortnox Tid.** Standardexporten från Detaljerad översikt med en rad per tidsregistrering.
+  Efter uppladdning väljer användaren kolumner för datum, person och antingen arbetad tid
+  eller start och slut. Kända rubriker föreslås och går att ändra från förhandsvisningen.
+  Kända frånvarokoder hoppas över när registreringskoden har matchats. Uttrycklig
+  debiterbarhet importeras när den finns. Faktura- och beloppsfält ingår inte.
+- **Tempo Timesheets för Jira Cloud.** Råexporten för Logged Time med aktuella och äldre
+  engelska rubriker. Arbetade och debiterbara sekunder används när de finns. Delvis
+  debiterade arbetsloggar delas i en debiterbar och en icke-debiterbar tidpost.
+  Jira-konto-ID skiljer personer åt och Tempo Worklog ID känner igen tidigare importerade poster.
+- **QuickBooks Time.** Detaljerade tidposter från Itemized Total Time med in- och
+  utstämpling eller manuellt rapporterad tid. Kund- och jobbhierarki följer med när den
+  finns. Löneuppgifter och GPS-data ligger utanför den här importen.
+
+Tid utan klockslag placeras på rapportdatumet med midnatt som start. Testfilerna använder fiktiva
+värden enligt leverantörernas dokumentation och det offentliga QuickBooks-rapportexemplet.
 
 ### Organisationsdata för arkivering och systembyte (2026-11-29)
 
@@ -934,7 +975,7 @@ Beställt i efterhand: filtret ovanför rapporterna var sju formulärfält (peri
 
 ## 8. Senare (medvetet bortvalt i v1)
 
-Live-timer · uppgifter · låsta perioder och attest · veckomål/heltidsnorm · kostnadspriser och lönsamhet · fakturaunderlag/integration med ekonomisystem · sparade och delade rapporter (publika länkar) · Microsoft/Entra SSO · import från Toggl (CSV) · kalenderintegration (Google/Outlook) · aktivitetslogg/audit · native-app.
+Live-timer · uppgifter · låsta perioder och attest · veckomål/heltidsnorm · kostnadspriser och lönsamhet · fakturaunderlag/integration med ekonomisystem · sparade och delade rapporter (publika länkar) · Microsoft/Entra SSO · kalenderintegration (Google/Outlook) · aktivitetslogg/audit · native-app.
 
 ## 9. Öppna frågor
 

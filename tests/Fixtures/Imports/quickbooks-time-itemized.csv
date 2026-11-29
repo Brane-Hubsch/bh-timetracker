@@ -1,0 +1,4 @@
+Username,First Name,Last Name,Date,Day,In,Out,Hours,Running Total,Customer,Billable,Class,Service Item,Notes
+ALVA@EXAMPLE.COM,Alva,Lind,04/13/2026,Mon,9:15 am,11:25 am,2.17,2.17,Nordverk › Webb › Underhåll,Yes,Webb,Konsultation,"Första genomgången, steg 2"
+noah-s,Noah,Sund,04/14/2026,Tue,,,1.75,1.75,Intern tid,No,Intern,,Planering
+ALVA@EXAMPLE.COM,Alva,Lind,04/15/2026,Wed,11:30 pm,12:35 am,1.08,3.25,Nordverk › Drift,Yes,Drift,,Nattarbete

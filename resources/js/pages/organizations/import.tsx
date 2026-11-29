@@ -25,9 +25,17 @@ import {
 } from '@/lib/number-format';
 import { NumberInputField } from '@/components/form/number-input-field';
 import { edit, index } from '@/routes/organizations';
-import { destroy, run, show, store } from '@/routes/organizations/import';
+import {
+    configureFortnox,
+    destroy,
+    run,
+    show,
+    store,
+} from '@/routes/organizations/import';
 import { summary as reportSummary } from '@/routes/reports';
 import type {
+    FortnoxImportMapping,
+    ImportPlatform,
     ImportPreview,
     ImportRate,
     ImportResult,
@@ -37,7 +45,9 @@ import type {
 
 type Props = {
     organization: { name: string; slug: string };
+    platform: ImportPlatform;
     preview: ImportPreview | null;
+    fortnoxMapping?: FortnoxImportMapping;
     /** Set instead of `preview` when the file is Clockify's project export. */
     projectPreview?: ProjectImportPreview | null;
     memberOptions?: SelectOption[];
@@ -47,13 +57,120 @@ type Props = {
 
 const SKIP = 'skip';
 
+const platforms = {
+    clockify: 'Clockify',
+    harvest: 'Harvest',
+    'toggl-track': 'Toggl Track',
+    'fortnox-tid': 'Fortnox Tid',
+    'tempo-timesheets': 'Tempo Timesheets',
+    'quickbooks-time': 'QuickBooks Time',
+} satisfies Record<ImportPlatform, string>;
+
+const platformOptions = Object.entries(platforms).map(([value, label]) => ({
+    value,
+    label,
+}));
+
+const exportInstructions: Record<ImportPlatform, string[]> = {
+    clockify: [
+        'In Clockify, export the time as CSV (Reports → Detailed → Export → Save as CSV) or use the user data export.',
+        'Importing older history? Upload the project export first (Projects → Export → CSV, active and archived), so the projects get their status, visibility, notes and members. Then upload the time one year at a time.',
+    ],
+    harvest: [
+        'In Harvest, choose Reports → New report → Detailed time → Export → CSV. For all history, use Settings → Import/Export → Export all time.',
+        'Entries without clock times start at midnight on the reported date.',
+    ],
+    'toggl-track': [
+        'In Toggl Track, choose Reports → Detailed → Export → CSV. Turn off rounding to export the recorded time.',
+        'On the free plan, an admin can export one year at a time under Settings → Data Export → Time Entries.',
+    ],
+    'fortnox-tid': [
+        'In Fortnox Tid, open Översikt → Detaljerad översikt and choose the standard CSV export at the top. Use a file with one row per time registration.',
+        'You choose which columns to use after uploading.',
+    ],
+    'tempo-timesheets': [
+        'In Tempo Timesheets for Jira Cloud, choose Reports → Logged Time → Export → Download Raw Data → CSV.',
+        'Worklogs without clock times start at midnight on the reported date. Partially billable worklogs become two time entries.',
+    ],
+    'quickbooks-time': [
+        'In QuickBooks Time, choose Reports → Itemized Total Time → Run Report → Download Timesheets (.csv).',
+        'Manually entered time without clock times starts at midnight on the reported date.',
+    ],
+};
+
+const importCoverage: Record<
+    ImportPlatform,
+    { included: string; excluded: string }
+> = {
+    clockify: {
+        included:
+            'Time entries with client, project, task, description, tags and billable status. The project export also includes status, visibility, notes, estimates and project members.',
+        excluded: 'Historical hourly rates and amounts, invoices and expenses.',
+    },
+    harvest: {
+        included:
+            'Time entries with client, project, task, notes and billable status.',
+        excluded:
+            'Project settings, historical hourly rates and amounts, invoices, expenses and approval status.',
+    },
+    'toggl-track': {
+        included:
+            'Time entries with client, project, task, description, tags and billable status.',
+        excluded:
+            'Project settings, historical hourly rates and amounts, and invoices.',
+    },
+    'fortnox-tid': {
+        included:
+            'Person, date, worked time, client, project, service, notes and billable status when present in the file.',
+        excluded:
+            'Absences, invoice bases, historical hourly rates and amounts.',
+    },
+    'tempo-timesheets': {
+        included:
+            'Member, date and logged time, Jira project, issue, description, client and billable time.',
+        excluded:
+            'Planned time, approval status, custom fields and historical hourly rates.',
+    },
+    'quickbooks-time': {
+        included:
+            'Person, date and time, customer and job, service, notes and billable status when present in the export.',
+        excluded:
+            'Payroll data, historical hourly rates, GPS and custom fields.',
+    },
+};
+
+const fortnoxColumnFields = {
+    date: 'Date',
+    person: 'Name',
+    worked_hours: 'Worked time',
+    email: 'Email address',
+    start_time: 'Start time',
+    end_time: 'End time',
+    client: 'Client',
+    project: 'Project',
+    task: 'Task or service',
+    description: 'Description',
+    billable: 'Billable status',
+    registration_id: 'Registration ID',
+    person_id: 'Person ID',
+    registration_code: 'Registration code',
+};
+
+const sourceIdentifierLabels: Partial<Record<ImportPlatform, string>> = {
+    harvest: 'Employee ID :id',
+    'tempo-timesheets': 'Jira account ID :id',
+    'quickbooks-time': 'Username :id',
+};
+
 /**
- * Import from Clockify: upload the CSV export, review the preview (who the time goes to, which
+ * Import time: upload a CSV export, review the preview (who the time goes to, which
  * clients and projects are created, what is skipped and why), then import.
  */
 export default function OrganizationImport({
     organization,
+    platform,
     preview,
+    fortnoxMapping,
     projectPreview,
     memberOptions = [],
     projectOptions = [],
@@ -63,16 +180,27 @@ export default function OrganizationImport({
 
     return (
         <>
-            <Head title={t('Import from Clockify')} />
+            <Head title={t('Import time')} />
 
-            <div data-setting="clockify-import" tabIndex={-1}>
+            <div data-setting="time-import" tabIndex={-1}>
                 <Heading
                     variant="small"
-                    title={t('Import from Clockify')}
-                    description={t(
-                        'Move time entries, clients and projects from a Clockify CSV export into :organization.',
-                        { organization: organization.name },
-                    )}
+                    title={t('Import time')}
+                    description={
+                        preview || projectPreview || fortnoxMapping
+                            ? t(
+                                  'Review the :platform export before importing.',
+                                  {
+                                      platform: platforms[platform],
+                                  },
+                              )
+                            : t(
+                                  'Move time entries, clients and projects from a CSV export into :organization.',
+                                  {
+                                      organization: organization.name,
+                                  },
+                              )
+                    }
                 />
             </div>
 
@@ -108,7 +236,13 @@ export default function OrganizationImport({
                 </Alert>
             )}
 
-            {projectPreview ? (
+            {fortnoxMapping ? (
+                <FortnoxMappingStep
+                    key={fortnoxMapping.token}
+                    slug={organization.slug}
+                    mapping={fortnoxMapping}
+                />
+            ) : projectPreview ? (
                 <ClockifyProjectPreview
                     key={projectPreview.token}
                     slug={organization.slug}
@@ -119,11 +253,16 @@ export default function OrganizationImport({
                     key={preview.token}
                     slug={organization.slug}
                     preview={preview}
+                    platform={platform}
                     memberOptions={memberOptions}
                     projectOptions={projectOptions}
                 />
             ) : (
-                <UploadStep slug={organization.slug} />
+                <UploadStep
+                    key={organization.slug + platform}
+                    slug={organization.slug}
+                    initialPlatform={platform}
+                />
             )}
         </>
     );
@@ -133,19 +272,138 @@ OrganizationImport.layout = {
     breadcrumbs: [{ title: 'Organizations', href: index() }],
 };
 
-function UploadStep({ slug }: { slug: string }) {
+function FortnoxMappingStep({
+    slug,
+    mapping,
+}: {
+    slug: string;
+    mapping: FortnoxImportMapping;
+}) {
     const { t } = useTranslation();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const [columns, setColumns] = useState(mapping.columns);
+    const [processing, setProcessing] = useState(false);
+    const params = { organization: slug, import: mapping.token };
+    const canPreview =
+        columns.date &&
+        (columns.person || columns.email || columns.person_id) &&
+        (columns.worked_hours || (columns.start_time && columns.end_time));
+    const error = errors.columns ?? errors.file;
+
+    return (
+        <form
+            className="grid gap-4"
+            data-test="import-fortnox-mapping"
+            onSubmit={(event) => {
+                event.preventDefault();
+                if (!canPreview || processing) {
+                    return;
+                }
+                router.post(
+                    configureFortnox.url(params),
+                    { columns },
+                    {
+                        onStart: () => setProcessing(true),
+                        onFinish: () => setProcessing(false),
+                    },
+                );
+            }}
+        >
+            <Heading
+                variant="small"
+                title={t('Match CSV columns')}
+                description={t(
+                    'Choose the columns for the date, a person, and worked time or both clock times. Check the suggested choices.',
+                )}
+            />
+            <p className="text-sm text-muted">
+                {t('Worked time can be in decimal hours or HH:MM.')}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+                {Object.entries(fortnoxColumnFields).map(([field, label]) => (
+                    <SelectField
+                        key={field}
+                        name={field}
+                        label={t(label)}
+                        options={[
+                            { value: SKIP, label: t('Choose a column') },
+                            ...mapping.headers.map((header) => ({
+                                ...header,
+                                isDisabled: Object.entries(columns).some(
+                                    ([selectedField, column]) =>
+                                        selectedField !== field &&
+                                        column === header.value,
+                                ),
+                            })),
+                        ]}
+                        value={columns[field] || SKIP}
+                        onChange={(column) =>
+                            setColumns((current) => ({
+                                ...current,
+                                [field]: column === SKIP ? '' : column,
+                            }))
+                        }
+                        isDisabled={processing}
+                        data-test={`import-fortnox-column-${field}`}
+                    />
+                ))}
+            </div>
+            {error && (
+                <Alert status="danger">
+                    <Alert.Indicator />
+                    <Alert.Content>
+                        <Alert.Description>{error}</Alert.Description>
+                    </Alert.Content>
+                </Alert>
+            )}
+            <div className="flex justify-end gap-2">
+                <Button
+                    variant="secondary"
+                    isDisabled={processing}
+                    onPress={() => router.delete(destroy.url(params))}
+                >
+                    {t('Cancel')}
+                </Button>
+                <Button
+                    type="submit"
+                    isDisabled={!canPreview}
+                    isPending={processing}
+                    data-test="import-fortnox-continue"
+                >
+                    {t('Preview import')}
+                </Button>
+            </div>
+        </form>
+    );
+}
+
+function UploadStep({
+    slug,
+    initialPlatform,
+}: {
+    slug: string;
+    initialPlatform: ImportPlatform;
+}) {
+    const { t } = useTranslation();
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const [platform, setPlatform] = useState(initialPlatform);
+    const [submittedPlatform, setSubmittedPlatform] =
+        useState<ImportPlatform | null>(null);
     const [isUploading, setUploading] = useState(false);
+    const error =
+        submittedPlatform === platform
+            ? (errors.file ?? errors.platform)
+            : undefined;
 
     const upload = (file: File | undefined) => {
-        if (!file) {
+        if (!file || isUploading) {
             return;
         }
 
+        setSubmittedPlatform(platform);
         router.post(
             store.url(slug),
-            { file },
+            { file, platform },
             {
                 forceFormData: true,
                 onStart: () => setUploading(true),
@@ -156,26 +414,45 @@ function UploadStep({ slug }: { slug: string }) {
 
     return (
         <section className="grid gap-4" data-test="import-upload">
-            <ol className="grid list-decimal gap-1 pl-5 text-sm text-muted">
-                <li>
-                    {t(
-                        'In Clockify, export the time as CSV (Reports → Detailed → Export → Save as CSV) or use the user data export.',
-                    )}
-                </li>
-                <li>{t('Upload the file here.')}</li>
-                <li>
-                    {t(
-                        'Importing older history? Upload the project export first (Projects → Export → CSV, active and archived), so the projects get their status, visibility, notes and members. Then upload the time one year at a time.',
-                    )}
-                </li>
-                <li>
-                    {t(
-                        'Check who the time goes to and what is created, then import. Nothing is saved before that.',
-                    )}
-                </li>
-            </ol>
+            <SelectField
+                name="platform"
+                label={t('Platform')}
+                options={platformOptions}
+                value={platform}
+                onChange={(value) => {
+                    if (Object.hasOwn(platforms, value)) {
+                        setPlatform(value as ImportPlatform);
+                        setSubmittedPlatform(null);
+                    }
+                }}
+                isDisabled={isUploading}
+                className="w-full sm:max-w-72"
+                data-test="import-platform"
+            />
+
+            <div className="grid gap-1 text-sm text-muted" aria-live="polite">
+                {exportInstructions[platform].map((instruction) => (
+                    <p key={instruction}>{t(instruction)}</p>
+                ))}
+                <p>{t('Review the import before saving.')}</p>
+            </div>
+
+            <dl
+                className="grid grid-cols-[7.25rem_minmax(0,1fr)] gap-x-3 gap-y-2 border-y border-separator py-3 text-sm"
+                data-test="import-coverage"
+            >
+                <dt className="font-medium">{t('Included')}</dt>
+                <dd className="text-muted">
+                    {t(importCoverage[platform].included)}
+                </dd>
+                <dt className="font-medium">{t('Outside the import')}</dt>
+                <dd className="text-muted">
+                    {t(importCoverage[platform].excluded)}
+                </dd>
+            </dl>
 
             <DropZone
+                isDisabled={isUploading}
                 onDrop={async (event) => {
                     const item = event.items.find(
                         (dropped) => dropped.kind === 'file',
@@ -205,11 +482,11 @@ function UploadStep({ slug }: { slug: string }) {
                 </FileTrigger>
             </DropZone>
 
-            {errors.file && (
+            {error && (
                 <Alert status="danger" data-test="import-error">
                     <Alert.Indicator />
                     <Alert.Content>
-                        <Alert.Description>{errors.file}</Alert.Description>
+                        <Alert.Description>{error}</Alert.Description>
                     </Alert.Content>
                 </Alert>
             )}
@@ -220,11 +497,13 @@ function UploadStep({ slug }: { slug: string }) {
 function PreviewStep({
     slug,
     preview,
+    platform,
     memberOptions,
     projectOptions,
 }: {
     slug: string;
     preview: ImportPreview;
+    platform: ImportPlatform;
     memberOptions: SelectOption[];
     projectOptions: SelectOption[];
 }) {
@@ -233,7 +512,7 @@ function PreviewStep({
     const [members, setMembers] = useState<Record<string, string>>(() =>
         Object.fromEntries(
             preview.members.map((member) => [
-                member.email,
+                member.key,
                 member.memberId === null ? SKIP : String(member.memberId),
             ]),
         ),
@@ -320,7 +599,7 @@ function PreviewStep({
         ratesToImport.every(({ rate }) => typeof rate !== 'string');
 
     const memberChoices = (next: Record<string, string>) =>
-        Object.entries(next).map(([email, member]) => ({ email, member }));
+        Object.entries(next).map(([key, member]) => ({ key, member }));
 
     // Re-plan on the server, so the counts follow the chosen members and project.
     const replan = (nextMembers: Record<string, string>, noProject: string) =>
@@ -335,13 +614,13 @@ function PreviewStep({
                 preserveScroll: true,
                 replace: true,
                 only: ['preview'],
-                // members[0][email]=…, so PHP keeps each email with its member.
+                // Keep each source key with the chosen member when PHP reads the query.
                 queryStringArrayFormat: 'indices',
             },
         );
 
-    const chooseMember = (email: string, member: string) => {
-        const next = { ...members, [email]: member };
+    const chooseMember = (key: string, member: string) => {
+        const next = { ...members, [key]: member };
         setMembers(next);
         replan(next, projectForRowsWithoutProject);
     };
@@ -376,6 +655,20 @@ function PreviewStep({
 
     return (
         <div className="grid grid-cols-1 gap-8" data-test="import-preview">
+            {platform === 'fortnox-tid' && (
+                <div>
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        onPress={() =>
+                            router.get(show.url(params), { map_columns: 1 })
+                        }
+                        data-test="import-fortnox-edit-columns"
+                    >
+                        {t('Change column mapping')}
+                    </Button>
+                </div>
+            )}
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <Stat
                     label={t('Rows in the file')}
@@ -407,9 +700,21 @@ function PreviewStep({
                 )}
                 {preview.splitRows > 0 &&
                     ` ${tc(
-                        ':count entry is longer than 24 hours and is split at midnight into one entry per day, with the times from Clockify.|:count entries are longer than 24 hours and are split at midnight into one entry per day, with the times from Clockify.',
+                        ':count entry exceeds 24 hours and is split at midnight.|:count entries exceed 24 hours and are split at midnight.',
                         preview.splitRows,
                         { count: preview.splitRows },
+                    )}`}
+                {preview.dateOnlyRows > 0 &&
+                    ` ${tc(
+                        ':count entry without clock times starts at midnight on its reported date.|:count entries without clock times start at midnight on their reported dates.',
+                        preview.dateOnlyRows,
+                        { count: preview.dateOnlyRows },
+                    )}`}
+                {preview.partiallyBillableRows > 0 &&
+                    ` ${tc(
+                        ':count worklog will be split into billable and non-billable time.|:count worklogs will be split into billable and non-billable time.',
+                        preview.partiallyBillableRows,
+                        { count: preview.partiallyBillableRows },
                     )}`}
             </p>
 
@@ -418,13 +723,15 @@ function PreviewStep({
                     variant="small"
                     title={t('People')}
                     description={t(
-                        'Members are matched on email. Choose a member for anyone else, or skip their time.',
+                        preview.members.some((member) => member.email === null)
+                            ? 'People without an email address are matched only when their name is unique. Check the matches and choose a member or skip their time.'
+                            : 'Members are matched on email. Choose a member for anyone else, or skip their time.',
                     )}
                 />
                 <ul className="grid gap-3">
                     {preview.members.map((member) => (
                         <li
-                            key={member.email}
+                            key={member.key}
                             className="grid gap-3 rounded-2xl bg-surface p-4 shadow-surface sm:grid-cols-[1fr_minmax(0,18rem)] sm:items-end"
                             data-test="import-member"
                         >
@@ -433,7 +740,10 @@ function PreviewStep({
                                     {member.name}
                                 </p>
                                 <p className="truncate text-sm text-muted">
-                                    {member.email} ·{' '}
+                                    {member.email && `${member.email} · `}
+                                    {!member.email &&
+                                        member.sourceUserId &&
+                                        `${t(sourceIdentifierLabels[platform] ?? 'Person ID :id', { id: member.sourceUserId })} · `}
                                     {tc(
                                         ':count entry|:count entries',
                                         member.entries,
@@ -443,21 +753,21 @@ function PreviewStep({
                                 </p>
                             </div>
                             <SelectField
-                                name={`member-${member.email}`}
+                                name={`member-${member.key}`}
                                 label={t('Time goes to')}
                                 options={[
                                     { value: SKIP, label: t('Skip') },
                                     ...memberOptions,
                                 ]}
-                                value={members[member.email] ?? SKIP}
+                                value={members[member.key] ?? SKIP}
                                 onChange={(value) =>
-                                    chooseMember(member.email, value)
+                                    chooseMember(member.key, value)
                                 }
                                 className="min-w-0"
                                 data-test="import-member-select"
                             />
                             {/* Negative ids are pending invitations. */}
-                            {Number(members[member.email]) < 0 && (
+                            {Number(members[member.key]) < 0 && (
                                 <p
                                     className="text-sm text-muted sm:col-span-2"
                                     data-test="import-member-invited"

@@ -1,0 +1,5 @@
+Datum,Användare,Användar-ID,Kund,Projekt,Artikelbenämning,Anteckning,Registreringskod,Arbetade h,Starttid,Stopptid,Debiterbara h,Registrerings-ID
+2026-11-23,Åsa Test,u-21,Havsbolaget,Webb,Utveckling,"Justering, del 1",TID,"1,50",08:15,09:45,"1,50",reg-1
+2026-11-23,Robin Test,u-22,Havsbolaget,Migrering,Konsultation,Datakontroll,TID,"1,50",,,"0,75",reg-2
+2026-11-24,Robin Test,u-22,,,,Intern planering,TID,00:30,,,0,reg-3
+2026-11-25,Robin Test,u-22,,,,,SEM - Semester,8,,,0,reg-4

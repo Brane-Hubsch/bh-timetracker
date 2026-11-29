@@ -2,27 +2,38 @@
 
 namespace App\Http\Controllers\Organizations;
 
-use App\Actions\Imports\ImportClockifyEntries;
 use App\Actions\Imports\ImportClockifyProjects;
+use App\Actions\Imports\ImportTimeEntries;
+use App\Enums\ImportPlatform;
 use App\Http\Controllers\Controller;
-use App\Http\Requests\Imports\ClockifyImportChoicesRequest;
-use App\Http\Requests\Imports\UploadClockifyImportRequest;
+use App\Http\Requests\Imports\ConfigureFortnoxImportRequest;
+use App\Http\Requests\Imports\TimeEntryImportChoicesRequest;
+use App\Http\Requests\Imports\UploadImportRequest;
 use App\Http\Responses\SettingsOverlayResponse;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\Imports\ClockifyCsv;
-use App\Services\Imports\ClockifyImportPlan;
 use App\Services\Imports\ClockifyProjectPlan;
 use App\Services\Imports\ClockifyProjectsCsv;
+use App\Services\Imports\FortnoxTidCsv;
+use App\Services\Imports\HarvestCsv;
+use App\Services\Imports\QuickBooksTimeCsv;
+use App\Services\Imports\TempoTimesheetsCsv;
+use App\Services\Imports\TimeEntryCsvReader;
+use App\Services\Imports\TimeEntryImportCsv;
+use App\Services\Imports\TimeEntryImportPlan;
+use App\Services\Imports\TogglTrackCsv;
 use App\Support\PendingImports;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
- * Import from Clockify in three steps: upload the CSV export, review a preview (map users to
+ * Import time entries in three steps: upload the CSV export, review a preview (map users to
  * members, choose billable for new projects and the hourly rate per member and project), then
  * import. Rates are only shown to and taken from users who may see rates.
  *
@@ -40,54 +51,80 @@ class OrganizationImportController extends Controller
         //
     }
 
-    public function create(#[CurrentUser] User $user, Organization $organization): SettingsOverlayResponse
+    public function create(Request $request, #[CurrentUser] User $user, Organization $organization): SettingsOverlayResponse
     {
         Gate::authorize('import', $organization);
+
+        $selected = $request->query('platform');
+        $platform = is_string($selected) ? ImportPlatform::tryFrom($selected) : null;
 
         return new SettingsOverlayResponse('organizations/import', [
             'organization' => ['name' => $organization->name, 'slug' => $organization->slug, 'logo' => $organization->logoUrl()],
             'permissions' => $user->toOrganizationPermissions($organization),
+            'platform' => ($platform ?? ImportPlatform::Clockify)->value,
             'preview' => null,
         ]);
     }
 
-    public function store(UploadClockifyImportRequest $request, #[CurrentUser] User $user, Organization $organization): RedirectResponse
+    public function store(UploadImportRequest $request, #[CurrentUser] User $user, Organization $organization): RedirectResponse
     {
         Gate::authorize('import', $organization);
 
         $contents = $request->csvContents();
-        // Fail early when it isn't a Clockify export.
-        ClockifyProjectsCsv::matches($contents) ? ClockifyProjectsCsv::fromString($contents) : ClockifyCsv::fromString($contents);
+        $platform = $request->platform();
+        if ($platform !== ImportPlatform::FortnoxTid) {
+            $this->read($platform, $contents);
+        } elseif (count(TimeEntryCsvReader::columns($contents)) < 3) {
+            throw ValidationException::withMessages(['file' => __('The Fortnox CSV needs a header row with at least three columns.')]);
+        }
 
-        $token = $this->pendingImports->put($organization, $user, $contents);
+        $token = $this->pendingImports->put($organization, $user, $platform, $contents);
 
         return to_route('organizations.import.show', ['organization' => $organization->slug, 'import' => $token]);
     }
 
-    public function show(ClockifyImportChoicesRequest $request, #[CurrentUser] User $user, Organization $organization, string $import): SettingsOverlayResponse|RedirectResponse
+    public function show(TimeEntryImportChoicesRequest $request, #[CurrentUser] User $user, Organization $organization, string $import): SettingsOverlayResponse|RedirectResponse
     {
         Gate::authorize('import', $organization);
 
-        $contents = $this->pendingImports->get($organization, $user, $import);
+        $pending = $this->pendingImports->get($organization, $user, $import);
 
-        if ($contents === null) {
+        if ($pending === null) {
             return $this->expired($organization);
         }
 
-        if (ClockifyProjectsCsv::matches($contents)) {
-            return $this->projectPreview($request, $user, $organization, $import, $contents);
+        if ($pending['platform'] === ImportPlatform::FortnoxTid && ($pending['columns'] === null || $request->boolean('map_columns'))) {
+            return new SettingsOverlayResponse('organizations/import', [
+                'organization' => ['name' => $organization->name, 'slug' => $organization->slug, 'logo' => $organization->logoUrl()],
+                'permissions' => $user->toOrganizationPermissions($organization),
+                'platform' => ImportPlatform::FortnoxTid->value,
+                'preview' => null,
+                'fortnoxMapping' => [
+                    'token' => $import,
+                    'headers' => collect(TimeEntryCsvReader::headerLabels($pending['contents']))
+                        ->map(fn (string $label, string $key) => ['value' => $key, 'label' => $label])->values(),
+                    'columns' => (object) ($pending['columns'] ?? FortnoxTidCsv::suggestColumns($pending['contents'])),
+                ],
+            ]);
+        }
+
+        $csv = $this->read($pending['platform'], $pending['contents'], $pending['columns']);
+
+        if ($csv instanceof ClockifyProjectsCsv) {
+            return $this->projectPreview($request, $user, $organization, $import, $csv);
         }
 
         $canSetRates = $user->can('viewRates', $organization);
-        $plan = new ClockifyImportPlan($organization, $user, ClockifyCsv::fromString($contents), $request->memberMap(), $request->billableByProject(), $canSetRates ? $request->rates() : [], $request->projectForRowsWithoutProject());
+        $plan = new TimeEntryImportPlan($organization, $user, $csv, $request->memberMap(), $request->billableByProject(), $canSetRates ? $request->rates() : [], $request->projectForRowsWithoutProject());
         $rates = collect($plan->rates)->groupBy('projectKey');
 
         return new SettingsOverlayResponse('organizations/import', [
             'organization' => ['name' => $organization->name, 'slug' => $organization->slug, 'logo' => $organization->logoUrl()],
             'permissions' => $user->toOrganizationPermissions($organization),
+            'platform' => $pending['platform']->value,
             'preview' => [
                 'token' => $import,
-                'dateFormat' => strtr($plan->csv->dateFormat, ['m' => 'MM', 'd' => 'DD', 'Y' => 'YYYY']),
+                'dateFormat' => strtr($plan->csv->dateFormat, ['m' => 'MM', 'n' => 'M', 'd' => 'DD', 'j' => 'D', 'Y' => 'YYYY']),
                 'timezone' => $plan->timezone(),
                 'from' => $plan->from,
                 'to' => $plan->to,
@@ -95,6 +132,8 @@ class OrganizationImportController extends Controller
                 'importable' => count($plan->entries),
                 'importableSeconds' => $plan->importableSeconds(),
                 'splitRows' => $plan->splitRows,
+                'dateOnlyRows' => $plan->dateOnlyRows,
+                'partiallyBillableRows' => $plan->partiallyBillableRows,
                 'rowsWithoutProject' => $plan->rowsWithoutProject,
                 'projectForRowsWithoutProject' => $plan->projectForRowsWithoutProject,
                 'members' => $plan->members,
@@ -141,18 +180,42 @@ class OrganizationImportController extends Controller
         ]);
     }
 
-    public function import(ClockifyImportChoicesRequest $request, #[CurrentUser] User $user, Organization $organization, string $import, ImportClockifyEntries $importEntries, ImportClockifyProjects $importProjects): RedirectResponse
+    public function configureFortnox(ConfigureFortnoxImportRequest $request, #[CurrentUser] User $user, Organization $organization, string $import): RedirectResponse
+    {
+        Gate::authorize('import', $organization);
+        $pending = $this->pendingImports->get($organization, $user, $import);
+
+        if ($pending === null) {
+            return $this->expired($organization);
+        }
+        abort_unless($pending['platform'] === ImportPlatform::FortnoxTid, 404);
+
+        $columns = $request->columns();
+        FortnoxTidCsv::fromString($pending['contents'], $columns);
+        $token = $this->pendingImports->put($organization, $user, ImportPlatform::FortnoxTid, $pending['contents'], $columns);
+        $this->pendingImports->forget($organization, $user, $import);
+
+        return to_route('organizations.import.show', ['organization' => $organization->slug, 'import' => $token]);
+    }
+
+    public function import(TimeEntryImportChoicesRequest $request, #[CurrentUser] User $user, Organization $organization, string $import, ImportTimeEntries $importEntries, ImportClockifyProjects $importProjects): RedirectResponse
     {
         Gate::authorize('import', $organization);
 
-        $contents = $this->pendingImports->get($organization, $user, $import);
+        $pending = $this->pendingImports->get($organization, $user, $import);
 
-        if ($contents === null) {
+        if ($pending === null) {
             return $this->expired($organization);
         }
 
-        if (ClockifyProjectsCsv::matches($contents)) {
-            $result = $importProjects->handle($organization, ClockifyProjectsCsv::fromString($contents), $request->billableByProject());
+        if ($pending['platform'] === ImportPlatform::FortnoxTid && $pending['columns'] === null) {
+            return to_route('organizations.import.show', ['organization' => $organization->slug, 'import' => $import]);
+        }
+
+        $csv = $this->read($pending['platform'], $pending['contents'], $pending['columns']);
+
+        if ($csv instanceof ClockifyProjectsCsv) {
+            $result = $importProjects->handle($organization, $csv, $request->billableByProject());
             $this->pendingImports->forget($organization, $user, $import);
             Inertia::flash('projectImportResult', $result);
             Inertia::flash('toast', ['type' => 'success', 'message' => __('Projects imported: :created new, :updated updated.', $result)]);
@@ -161,7 +224,7 @@ class OrganizationImportController extends Controller
         }
 
         $rates = $user->can('viewRates', $organization) ? $request->rates() : [];
-        $result = $importEntries->handle($organization, $user, ClockifyCsv::fromString($contents), $request->memberMap(), $request->billableByProject(), $rates, $request->updateExisting(), $request->projectForRowsWithoutProject());
+        $result = $importEntries->handle($organization, $user, $csv, $request->memberMap(), $request->billableByProject(), $rates, $request->updateExisting(), $request->projectForRowsWithoutProject());
         $this->pendingImports->forget($organization, $user, $import);
 
         Inertia::flash('importResult', [
@@ -173,28 +236,56 @@ class OrganizationImportController extends Controller
             ? trans_choice(':count entry updated.|:count entries updated.', $result['updated'], ['count' => $result['updated']])
             : trans_choice(':count entry imported.|:count entries imported.', $result['created'], ['count' => $result['created']])]);
 
-        return to_route('organizations.import.create', ['organization' => $organization->slug]);
+        return $this->uploadPage($organization, $pending['platform']);
     }
 
     public function destroy(#[CurrentUser] User $user, Organization $organization, string $import): RedirectResponse
     {
         Gate::authorize('import', $organization);
 
+        $pending = $this->pendingImports->get($organization, $user, $import);
         $this->pendingImports->forget($organization, $user, $import);
 
-        return to_route('organizations.import.create', ['organization' => $organization->slug]);
+        return $this->uploadPage($organization, $pending['platform'] ?? ImportPlatform::Clockify);
+    }
+
+    private function uploadPage(Organization $organization, ImportPlatform $platform): RedirectResponse
+    {
+        $parameters = ['organization' => $organization->slug];
+
+        if ($platform !== ImportPlatform::Clockify) {
+            $parameters['platform'] = $platform->value;
+        }
+
+        return to_route('organizations.import.create', $parameters);
+    }
+
+    /** @param array<string, string>|null $columns */
+    private function read(ImportPlatform $platform, string $contents, ?array $columns = null): TimeEntryImportCsv|ClockifyProjectsCsv
+    {
+        return match ($platform) {
+            ImportPlatform::Clockify => ClockifyProjectsCsv::matches($contents)
+                ? ClockifyProjectsCsv::fromString($contents)
+                : ClockifyCsv::fromString($contents),
+            ImportPlatform::Harvest => HarvestCsv::fromString($contents),
+            ImportPlatform::TogglTrack => TogglTrackCsv::fromString($contents),
+            ImportPlatform::FortnoxTid => FortnoxTidCsv::fromString($contents, $columns ?? []),
+            ImportPlatform::TempoTimesheets => TempoTimesheetsCsv::fromString($contents),
+            ImportPlatform::QuickBooksTime => QuickBooksTimeCsv::fromString($contents),
+        };
     }
 
     /**
      * The preview of a project export: which projects are created, and how existing ones change.
      */
-    private function projectPreview(ClockifyImportChoicesRequest $request, User $user, Organization $organization, string $import, string $contents): SettingsOverlayResponse
+    private function projectPreview(TimeEntryImportChoicesRequest $request, User $user, Organization $organization, string $import, ClockifyProjectsCsv $csv): SettingsOverlayResponse
     {
-        $plan = new ClockifyProjectPlan($organization, ClockifyProjectsCsv::fromString($contents), $request->billableByProject());
+        $plan = new ClockifyProjectPlan($organization, $csv, $request->billableByProject());
 
         return new SettingsOverlayResponse('organizations/import', [
             'organization' => ['name' => $organization->name, 'slug' => $organization->slug, 'logo' => $organization->logoUrl()],
             'permissions' => $user->toOrganizationPermissions($organization),
+            'platform' => ImportPlatform::Clockify->value,
             'preview' => null,
             'projectPreview' => [
                 'token' => $import,

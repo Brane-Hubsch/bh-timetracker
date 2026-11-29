@@ -1,4 +1,17 @@
-/** Clockify import: the preview of an uploaded export and the result of an import. */
+export type ImportPlatform =
+    | 'clockify'
+    | 'harvest'
+    | 'toggl-track'
+    | 'fortnox-tid'
+    | 'tempo-timesheets'
+    | 'quickbooks-time';
+
+export type FortnoxImportMapping = {
+    token: string;
+    headers: { value: string; label: string }[];
+    columns: Record<string, string>;
+};
+
 export type SkippedImportRow = {
     line: number;
     date: string | null;
@@ -18,12 +31,17 @@ export type ImportPreview = {
     importableSeconds: number;
     /** Rows longer than 24 hours, split at midnight into one entry per day. */
     splitRows: number;
+    /** Rows with a date and duration but no clock time. */
+    dateOnlyRows: number;
+    partiallyBillableRows: number;
     /** Rows without a project, skipped unless a project is chosen for them. */
     rowsWithoutProject: number;
     /** The project id chosen for rows without a project, or null to skip them. */
     projectForRowsWithoutProject: number | null;
     members: {
-        email: string;
+        key: string;
+        email: string | null;
+        sourceUserId: string | null;
         name: string;
         entries: number;
         seconds: number;

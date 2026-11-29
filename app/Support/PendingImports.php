@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\ImportPlatform;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Cache;
@@ -16,19 +17,38 @@ class PendingImports
 {
     private const int TTL_SECONDS = 2 * 60 * 60;
 
-    public function put(Organization $organization, User $user, string $contents): string
+    /** @param array<string, string>|null $columns */
+    public function put(Organization $organization, User $user, ImportPlatform $platform, string $contents, ?array $columns = null): string
     {
         $token = (string) Str::uuid();
-        Cache::put($this->key($organization, $user, $token), $contents, self::TTL_SECONDS);
+        Cache::put($this->key($organization, $user, $token), ['platform' => $platform->value, 'contents' => $contents, 'columns' => $columns], self::TTL_SECONDS);
 
         return $token;
     }
 
-    public function get(Organization $organization, User $user, string $token): ?string
+    /** @return array{platform: ImportPlatform, contents: string, columns: array<string, string>|null}|null */
+    public function get(Organization $organization, User $user, string $token): ?array
     {
-        $contents = Cache::get($this->key($organization, $user, $token));
+        $pending = Cache::get($this->key($organization, $user, $token));
 
-        return is_string($contents) ? $contents : null;
+        // Files uploaded before the platform selector were all Clockify exports.
+        if (is_string($pending)) {
+            return ['platform' => ImportPlatform::Clockify, 'contents' => $pending, 'columns' => null];
+        }
+
+        if (! is_array($pending) || ! is_string($pending['platform'] ?? null) || ! is_string($pending['contents'] ?? null)) {
+            return null;
+        }
+
+        $platform = ImportPlatform::tryFrom($pending['platform']);
+
+        if ($platform === null) {
+            return null;
+        }
+
+        $columns = is_array($pending['columns'] ?? null) ? array_filter($pending['columns'], 'is_string') : null;
+
+        return ['platform' => $platform, 'contents' => $pending['contents'], 'columns' => $columns];
     }
 
     public function forget(Organization $organization, User $user, string $token): void

@@ -7,9 +7,9 @@ use App\Models\Client;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\Imports\ClockifyCsv;
-use App\Services\Imports\ClockifyImportPlan;
 use App\Services\Imports\ClockifyProjectPlan;
 use App\Services\Imports\ClockifyProjectsCsv;
+use App\Services\Imports\TimeEntryImportPlan;
 use App\Support\CurrentOrganization;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Validation\ValidationException;
@@ -63,7 +63,7 @@ it('creates projects with status, visibility, note, estimate and members', funct
         ->and($plan->unknownMembers)->toBe(['Okänd Person']);
 
     $result = app(ImportClockifyProjects::class)->handle($this->organization, ClockifyProjectsCsv::fromString($this->csv), [
-        ClockifyImportPlan::projectKey('Afonso', 'Löpande') => false,
+        TimeEntryImportPlan::projectKey('Afonso', 'Löpande') => false,
     ]);
 
     expect($result)->toBe(['created' => 3, 'updated' => 0, 'clientsCreated' => 3]);
@@ -128,7 +128,7 @@ it('leaves other organizations\' projects alone', function () {
 it('lets old time be imported onto the archived projects afterwards', function () {
     app(ImportClockifyProjects::class)->handle($this->organization, ClockifyProjectsCsv::fromString($this->csv));
 
-    $plan = new ClockifyImportPlan($this->organization, $this->owner, ClockifyCsv::fromString(clockifyCsv([
+    $plan = new TimeEntryImportPlan($this->organization, $this->owner, ClockifyCsv::fromString(clockifyCsv([
         clockifyRow('PO104248', 'Ferroamp', 'anna@example.com', '06-03-2024', '9:00', '06-03-2024', '17:00'),
     ])));
 

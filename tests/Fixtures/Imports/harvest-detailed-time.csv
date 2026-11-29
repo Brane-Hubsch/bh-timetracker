@@ -1,0 +1,5 @@
+Date,Client,Project,Project Code,Task,Notes,Hours,Hours Rounded,Started At,Ended At,Billable?,Invoiced?,Approved?,First Name,Last Name,Employee Id,Roles,Teams,Employee?,Billable Rate,Billable Amount,Cost Rate,Cost Amount,Currency,External Reference URL
+2026-09-14,Norrvik,"Webb, etapp två",WEB,Design,"Startsidan, första utkastet","0,75",1,,,Yes,No,No,Åsa,Lind,E-104,,,Yes,,,,,,
+2026-09-14,Norrvik,"Webb, etapp två",WEB,Test,Kontrollerade navigeringen,0.75,1,,,No,No,No,Åsa,Lind,E-104,,,Yes,,,,,,
+2026-09-15,,Drift,,Underhåll,,1.08,1.25,11:30pm,12:35am,No,No,No,Robin,Berg,,,,Yes,,,,,,
+2026-09-16,Norrvik,"Webb, etapp två",WEB,,,1.02,1.25,14:00,15:01,Yes,No,No,Åsa,Lind,E-104,,,Yes,,,,,,

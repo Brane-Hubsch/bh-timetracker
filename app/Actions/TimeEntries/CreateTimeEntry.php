@@ -43,6 +43,7 @@ class CreateTimeEntry
                 'is_billable' => $data->isBillable ?? $project->is_billable,
                 'hourly_rate' => $this->rateResolver->resolve($project, $user),
                 'source' => $data->source,
+                'import_reference' => $data->importReference,
             ]);
 
             $entry->tags()->sync($tags?->map(fn (Tag $tag) => $tag->id)->all() ?? []);
