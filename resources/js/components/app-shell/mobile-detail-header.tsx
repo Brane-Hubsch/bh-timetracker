@@ -12,7 +12,7 @@ import { useTranslation } from '@/lib/i18n';
 
 type Props = {
     title: string;
-    subtitle: string;
+    subtitle?: string;
     fallback: string;
     isArchived: boolean;
     actions?: {
@@ -32,6 +32,9 @@ export function MobileDetailHeader({
 }: Props) {
     const { t } = useTranslation();
     const ArchiveIcon = isArchived ? ArchiveRestore : Archive;
+    const details = [subtitle, isArchived && t('Archived')]
+        .filter(Boolean)
+        .join(' · ');
 
     return (
         <MobilePageHeader className="mobile-detail-header flex items-center max-md:pt-[calc(0.25rem+env(safe-area-inset-top))] max-md:pr-3 max-md:pb-1 max-md:pl-2 max-md:shadow-none md:hidden">
@@ -42,13 +45,13 @@ export function MobileDetailHeader({
                 className="size-11 min-w-0 shrink-0 rounded-full p-0"
                 onPress={() => goBackFromDetail(fallback)}
             >
-                <ArrowLeft aria-hidden="true" className="size-4" />
+                <ArrowLeft aria-hidden="true" className="size-5" />
             </Button>
             <div className="min-w-0 flex-1 py-0.5">
                 <h1 className="truncate text-lg/6 font-semibold">{title}</h1>
-                <p className="truncate text-xs/5 text-muted">
-                    {isArchived ? `${subtitle} · ${t('Archived')}` : subtitle}
-                </p>
+                {details && (
+                    <p className="truncate text-xs/5 text-muted">{details}</p>
+                )}
             </div>
             {actions && (
                 <Dropdown>
