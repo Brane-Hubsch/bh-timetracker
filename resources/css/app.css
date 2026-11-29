@@ -484,7 +484,7 @@
 /* The cutout leaves a 1px gap around the 16px badge and its 4px corners. */
 .sidebar-account-avatar-cutout {
     clip-path: path(
-        'M16 0 A16 16 0 0 1 31.199 21 H27 A5 5 0 0 0 22 26 V30.832 A16 16 0 1 1 16 0 Z'
+        'M16 0 A16 16 0 0 1 31.716 19 H25 A5 5 0 0 0 20 24 V31.492 A16 16 0 1 1 16 0 Z'
     );
 }
 
