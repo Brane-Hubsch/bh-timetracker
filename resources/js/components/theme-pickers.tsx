@@ -197,7 +197,7 @@ export function AccentPicker({
                 }
             }}
             isDetached
-            className="flex flex-wrap items-center gap-2"
+            className="flex w-full flex-wrap items-center justify-start gap-2"
             data-test={dataTest}
         >
             {organizationAccent && (
