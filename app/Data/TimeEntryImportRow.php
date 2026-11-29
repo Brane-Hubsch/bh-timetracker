@@ -28,8 +28,14 @@ readonly class TimeEntryImportRow
         public ?bool $billable,
         /** An employee identifier, when present instead of email. */
         public ?string $sourceUserId = null,
-        /** For duration-only rows, start gives the local day and the end is derived from this. */
+        /** When present, the end is derived from the given elapsed duration. */
         public ?int $durationSeconds = null,
+        /** The source system's stable identifier for this entry, when provided. */
+        public ?string $sourceReference = null,
+        /** Separate duration when the source supports partially billable time. */
+        public ?int $billableSeconds = null,
+        /** Whether a row using an elapsed duration also supplied its start clock time. */
+        public bool $hasStartTime = false,
     ) {
         //
     }

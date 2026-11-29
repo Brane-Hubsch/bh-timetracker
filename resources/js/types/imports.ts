@@ -1,4 +1,16 @@
-export type ImportPlatform = 'clockify' | 'harvest' | 'toggl-track';
+export type ImportPlatform =
+    | 'clockify'
+    | 'harvest'
+    | 'toggl-track'
+    | 'fortnox-tid'
+    | 'tempo-timesheets'
+    | 'quickbooks-time';
+
+export type FortnoxImportMapping = {
+    token: string;
+    headers: { value: string; label: string }[];
+    columns: Record<string, string>;
+};
 
 export type SkippedImportRow = {
     line: number;
@@ -21,6 +33,7 @@ export type ImportPreview = {
     splitRows: number;
     /** Rows with a date and duration but no clock time. */
     dateOnlyRows: number;
+    partiallyBillableRows: number;
     /** Rows without a project, skipped unless a project is chosen for them. */
     rowsWithoutProject: number;
     /** The project id chosen for rows without a project, or null to skip them. */

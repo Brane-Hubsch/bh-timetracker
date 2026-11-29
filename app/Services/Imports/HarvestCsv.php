@@ -3,6 +3,7 @@
 namespace App\Services\Imports;
 
 use App\Data\TimeEntryImportRow;
+use App\Enums\ImportPlatform;
 use DateTimeImmutable;
 use DateTimeZone;
 
@@ -69,7 +70,7 @@ final class HarvestCsv
             );
         }
 
-        return new TimeEntryImportCsv($rows, $errors, $dateFormat);
+        return new TimeEntryImportCsv($rows, $errors, $dateFormat, ImportPlatform::Harvest);
     }
 
     private static function optional(string $value): ?string

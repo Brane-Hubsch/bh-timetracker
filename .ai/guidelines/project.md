@@ -59,8 +59,8 @@ describes; propose additions instead of building them.
   with `timeZone="UTC"` so they display unchanged.
 - Parse free-form durations ("1,5", "1:30", "90m") with `App\Support\DurationParser` (PHP) or
   `parseDuration` in `@/lib/time` (React).
-- Time imports read the selected CSV format with `ClockifyCsv`, `HarvestCsv` or `TogglTrackCsv`,
-  decide everything in `TimeEntryImportPlan` (the preview and the import share it) and write through
+- Time imports read and normalize the selected CSV format in `App\Services\Imports`, decide
+  everything in `TimeEntryImportPlan` (the preview and the import share it) and write through
   `App\Actions\Imports\ImportTimeEntries`, which creates entries with `CreateTimeEntry` and
   `TimeEntrySource::Import`. Skipped rows carry a reason; nothing is saved before the import step.
   Rates chosen per member and project in the preview are saved as project member rates

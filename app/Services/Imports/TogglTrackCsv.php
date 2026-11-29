@@ -3,6 +3,7 @@
 namespace App\Services\Imports;
 
 use App\Data\TimeEntryImportRow;
+use App\Enums\ImportPlatform;
 
 /** Reads individual time entries from Toggl Track's Detailed report or yearly Time Entries CSV. */
 final class TogglTrackCsv
@@ -58,7 +59,7 @@ final class TogglTrackCsv
             );
         }
 
-        return new TimeEntryImportCsv($rows, $errors, $dateFormat);
+        return new TimeEntryImportCsv($rows, $errors, $dateFormat, ImportPlatform::TogglTrack);
     }
 
     /** @param array<string, string> $record */

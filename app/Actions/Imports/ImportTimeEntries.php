@@ -80,7 +80,7 @@ class ImportTimeEntries
                         startedAt: $entry['startedAt'],
                         endedAt: $entry['endedAt'],
                         description: $row->combinedDescription(),
-                        isBillable: $row->billable,
+                        isBillable: $entry['billable'],
                         source: TimeEntrySource::Import,
                         tags: $row->tags === [] ? null : $row->tags,
                         importReference: $entry['reference'],
@@ -191,7 +191,7 @@ class ImportTimeEntries
         foreach ($plan->alreadyImported as $row) {
             $entry = $entries->get($row['entryId']);
 
-            if ($entry !== null && $this->repriceTimeEntry->handle($entry, $row['row']->billable ?? $entry->project->is_billable)) {
+            if ($entry !== null && $this->repriceTimeEntry->handle($entry, $row['billable'] ?? $entry->project->is_billable)) {
                 $updated++;
             }
         }

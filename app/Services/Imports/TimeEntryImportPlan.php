@@ -65,14 +65,14 @@ final class TimeEntryImportPlan
     public array $skipped = [];
 
     /**
-     * @var array<int, array{row: TimeEntryImportRow, userId: int, projectKey: string, startedAt: CarbonImmutable, endedAt: CarbonImmutable, reference: string|null}>
+     * @var array<int, array{row: TimeEntryImportRow, userId: int, projectKey: string, startedAt: CarbonImmutable, endedAt: CarbonImmutable, reference: string|null, billable: bool|null}>
      */
     public array $entries = [];
 
     /**
      * Rows an earlier import created, which can be updated.
      *
-     * @var array<int, array{entryId: int, row: TimeEntryImportRow, userId: int, projectKey: string, seconds: int}>
+     * @var array<int, array{entryId: int, row: TimeEntryImportRow, userId: int, projectKey: string, seconds: int, billable: bool|null}>
      */
     public array $alreadyImported = [];
 
@@ -81,6 +81,8 @@ final class TimeEntryImportPlan
 
     /** Rows with a date and duration but no clock time. */
     public int $dateOnlyRows = 0;
+
+    public int $partiallyBillableRows = 0;
 
     /** Rows without a project: skipped, or put on the project chosen for them. */
     public int $rowsWithoutProject = 0;
@@ -309,6 +311,8 @@ final class TimeEntryImportPlan
         $seen = [];
         $accessible = [];
         $occurrences = [];
+        $nativeRows = [];
+        $platform = $this->csv->platform->value;
         $extraSegments = 0;
 
         foreach ($this->csv->rows as $row) {
@@ -319,12 +323,18 @@ final class TimeEntryImportPlan
             $memberKey = $row->memberKey();
 
             if ($row->durationSeconds !== null) {
-                $this->dateOnlyRows++;
-                $fingerprint = hash('sha256', json_encode([
-                    $memberKey, $row->start, $row->durationSeconds, self::normalize($row->client ?? ''),
-                    self::normalize($row->project ?? ''), $row->task, $row->description,
-                ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
-                $occurrence = $occurrences[$fingerprint] = ($occurrences[$fingerprint] ?? 0) + 1;
+                if (! $row->hasStartTime) {
+                    $this->dateOnlyRows++;
+                }
+
+                if ($row->sourceReference === null) {
+                    $fingerprint = hash('sha256', json_encode([
+                        $memberKey, $row->start, $row->durationSeconds, self::normalize($row->client ?? ''),
+                        self::normalize($row->project ?? ''), $row->task, $row->description,
+                    ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+                    $occurrence = $occurrences[$fingerprint] = ($occurrences[$fingerprint] ?? 0) + 1;
+                }
+
                 if ($row->durationSeconds <= TimeEntry::MAX_DURATION_SECONDS * TimeEntryCsvReader::MAX_ROWS) {
                     $endedAt = $startedAt->addSeconds($row->durationSeconds);
                 }
@@ -394,22 +404,49 @@ final class TimeEntryImportPlan
                 }
             }
 
-            $segments = $seconds > TimeEntry::MAX_DURATION_SECONDS ? self::splitAtMidnight($startedAt, $endedAt) : [[$startedAt, $endedAt]];
+            if ($row->sourceReference !== null && isset($nativeRows[$row->sourceReference])) {
+                $skip(__('The entry appears twice in the file.'));
 
-            if (count($segments) > 1) {
-                if ($extraSegments + count($segments) - 1 > TimeEntryCsvReader::MAX_ROWS) {
-                    $skip(__('The entry spans too many days to import.'));
-
-                    continue;
-                }
-
-                $extraSegments += count($segments) - 1;
-                $this->splitRows++;
+                continue;
             }
 
-            foreach ($segments as $index => [$segmentStart, $segmentEnd]) {
-                // Count identical source rows separately, keeping the same references on reimport.
-                $reference = $fingerprint === null ? null : hash('sha256', "harvest|{$fingerprint}|{$occurrence}|{$index}");
+            $partial = $row->billableSeconds !== null && $row->billableSeconds > 0 && $row->billableSeconds < $seconds;
+            if ($partial) {
+                $billingBoundary = $startedAt->addSeconds($row->billableSeconds);
+                $intervals = [[$startedAt, $billingBoundary, true], [$billingBoundary, $endedAt, false]];
+            } else {
+                $billable = $row->billableSeconds === null ? $row->billable : $row->billableSeconds > 0;
+                $intervals = [[$startedAt, $endedAt, $billable]];
+            }
+
+            $segments = [];
+            foreach ($intervals as [$intervalStart, $intervalEnd, $billable]) {
+                $parts = $intervalStart->diffInSeconds($intervalEnd) > TimeEntry::MAX_DURATION_SECONDS
+                    ? self::splitAtMidnight($intervalStart, $intervalEnd)
+                    : [[$intervalStart, $intervalEnd]];
+                foreach ($parts as [$segmentStart, $segmentEnd]) {
+                    $segments[] = [$segmentStart, $segmentEnd, $billable];
+                }
+            }
+
+            if ($extraSegments + count($segments) - 1 > TimeEntryCsvReader::MAX_ROWS) {
+                $skip(__('The entry spans too many days to import.'));
+
+                continue;
+            }
+
+            $extraSegments += count($segments) - 1;
+            $this->splitRows += (int) (count($segments) > count($intervals));
+            $this->partiallyBillableRows += (int) $partial;
+            if ($row->sourceReference !== null) {
+                $nativeRows[$row->sourceReference] = true;
+            }
+
+            foreach ($segments as $index => [$segmentStart, $segmentEnd, $billable]) {
+                // Count identical rows without an ID separately, keeping the same references on reimport.
+                $reference = $row->sourceReference !== null
+                    ? hash('sha256', "{$platform}|id|{$row->sourceReference}|{$index}")
+                    : ($fingerprint === null ? null : hash('sha256', "{$platform}|{$fingerprint}|{$occurrence}|{$index}"));
                 $identity = self::entryIdentity($segmentStart, $segmentEnd, $reference);
                 $entryKey = $userId.'|'.$key.'|'.$identity;
 
@@ -428,6 +465,7 @@ final class TimeEntryImportPlan
                     'startedAt' => $segmentStart,
                     'endedAt' => $segmentEnd,
                     'reference' => $reference,
+                    'billable' => $billable,
                 ];
             }
         }
@@ -435,12 +473,47 @@ final class TimeEntryImportPlan
         unset($member, $project);
 
         $existingKeys = $this->existingEntryKeys($candidates);
+        /**
+         * @param  array{row: TimeEntryImportRow, userId: int, projectKey: string, startedAt: CarbonImmutable, endedAt: CarbonImmutable, reference: string|null, billable: bool|null}  $entry
+         * @return array{id: int, imported: bool, seconds: int}|null
+         */
+        $existingFor = function (array $entry) use ($projects, $existingKeys): ?array {
+            $projectId = $projects[$entry['projectKey']]['projectId'];
+            $identity = self::entryIdentity($entry['startedAt'], $entry['endedAt'], $entry['reference']);
+
+            return $projectId === null ? null : ($existingKeys[$entry['userId'].'|'.$projectId.'|'.$identity] ?? null);
+        };
+        $knownNativeRows = [];
+        $changedNativeRows = [];
+        $missingNativeSegments = [];
+
+        foreach ($candidates as $entry) {
+            $row = $entry['row'];
+            if ($row->sourceReference === null) {
+                continue;
+            }
+
+            $existing = $existingFor($entry);
+            if ($existing === null) {
+                $missingNativeSegments[$row->line] = true;
+            } else {
+                $knownNativeRows[$row->line] = true;
+                if ($existing['seconds'] !== (int) $entry['startedAt']->diffInSeconds($entry['endedAt'])) {
+                    $changedNativeRows[$row->line] = true;
+                }
+            }
+        }
+
+        $changedNativeRows += array_intersect_key($missingNativeSegments, $knownNativeRows);
 
         foreach ($candidates as $entry) {
             $project = $projects[$entry['projectKey']];
-            $identity = self::entryIdentity($entry['startedAt'], $entry['endedAt'], $entry['reference']);
-            $existing = $project['projectId'] === null ? null : ($existingKeys[$entry['userId'].'|'.$project['projectId'].'|'.$identity] ?? null);
+            $existing = $existingFor($entry);
             $row = $entry['row'];
+
+            if (isset($changedNativeRows[$row->line])) {
+                continue;
+            }
 
             if ($existing === null) {
                 $this->entries[] = $entry;
@@ -451,9 +524,16 @@ final class TimeEntryImportPlan
                     'userId' => $entry['userId'],
                     'projectKey' => $entry['projectKey'],
                     'seconds' => (int) $entry['startedAt']->diffInSeconds($entry['endedAt']),
+                    'billable' => $entry['billable'],
                 ];
             } else {
                 $this->skip($row->line, substr($row->start, 0, 10), $row->userName, $project['name'], __('The entry already exists.'));
+            }
+        }
+
+        foreach ($this->csv->rows as $row) {
+            if (isset($changedNativeRows[$row->line])) {
+                $this->skip($row->line, substr($row->start, 0, 10), $row->userName, $row->project, __('This entry was already imported with a different duration.'));
             }
         }
 
@@ -622,16 +702,15 @@ final class TimeEntryImportPlan
     }
 
     /**
-     * Clocked entries match by timestamps. Duration-only entries have a source reference since
-     * several distinct entries can have the same synthesized interval.
+     * Entries with a source ID or a synthesized interval match by reference. Other entries match by timestamps.
      *
-     * @param  array<int, array{row: TimeEntryImportRow, userId: int, projectKey: string, startedAt: CarbonImmutable, endedAt: CarbonImmutable, reference: string|null}>  $candidates
-     * @return array<string, array{id: int, imported: bool}>
+     * @param  array<int, array{row: TimeEntryImportRow, userId: int, projectKey: string, startedAt: CarbonImmutable, endedAt: CarbonImmutable, reference: string|null, billable: bool|null}>  $candidates
+     * @return array<string, array{id: int, imported: bool, seconds: int}>
      */
     private function existingEntryKeys(array $candidates): array
     {
         $keys = [];
-        $columns = ['id', 'user_id', 'project_id', 'started_at', 'ended_at', 'source', 'import_reference'];
+        $columns = ['id', 'user_id', 'project_id', 'started_at', 'ended_at', 'source', 'import_reference', 'duration_seconds'];
         $query = TimeEntry::query()->forOrganization($this->organization)->orderBy('id');
 
         $remember = function (TimeEntry $entry) use (&$keys): void {
@@ -640,7 +719,7 @@ final class TimeEntryImportPlan
             $imported = $entry->source === TimeEntrySource::Import;
 
             if (! isset($keys[$key]) || ($imported && ! $keys[$key]['imported'])) {
-                $keys[$key] = ['id' => $entry->id, 'imported' => $imported];
+                $keys[$key] = ['id' => $entry->id, 'imported' => $imported, 'seconds' => $entry->duration_seconds];
             }
         };
 

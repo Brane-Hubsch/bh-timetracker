@@ -3,6 +3,7 @@
 namespace App\Services\Imports;
 
 use App\Data\TimeEntryImportRow;
+use App\Enums\ImportPlatform;
 
 final readonly class TimeEntryImportCsv
 {
@@ -14,6 +15,7 @@ final readonly class TimeEntryImportCsv
         public array $rows,
         public array $errors,
         public string $dateFormat,
+        public ImportPlatform $platform = ImportPlatform::Clockify,
     ) {
         //
     }

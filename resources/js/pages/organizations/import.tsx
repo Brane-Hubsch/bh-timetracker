@@ -25,9 +25,16 @@ import {
 } from '@/lib/number-format';
 import { NumberInputField } from '@/components/form/number-input-field';
 import { edit, index } from '@/routes/organizations';
-import { destroy, run, show, store } from '@/routes/organizations/import';
+import {
+    configureFortnox,
+    destroy,
+    run,
+    show,
+    store,
+} from '@/routes/organizations/import';
 import { summary as reportSummary } from '@/routes/reports';
 import type {
+    FortnoxImportMapping,
     ImportPlatform,
     ImportPreview,
     ImportRate,
@@ -40,6 +47,7 @@ type Props = {
     organization: { name: string; slug: string };
     platform: ImportPlatform;
     preview: ImportPreview | null;
+    fortnoxMapping?: FortnoxImportMapping;
     /** Set instead of `preview` when the file is Clockify's project export. */
     projectPreview?: ProjectImportPreview | null;
     memberOptions?: SelectOption[];
@@ -53,6 +61,9 @@ const platforms = {
     clockify: 'Clockify',
     harvest: 'Harvest',
     'toggl-track': 'Toggl Track',
+    'fortnox-tid': 'Fortnox Tid',
+    'tempo-timesheets': 'Tempo Timesheets',
+    'quickbooks-time': 'QuickBooks Time',
 } satisfies Record<ImportPlatform, string>;
 
 const platformOptions = Object.entries(platforms).map(([value, label]) => ({
@@ -72,6 +83,18 @@ const exportInstructions: Record<ImportPlatform, string[]> = {
     'toggl-track': [
         'In Toggl Track, choose Reports → Detailed → Export → CSV. Turn off rounding to export the recorded time.',
         'On the free plan, an admin can export one year at a time under Settings → Data Export → Time Entries.',
+    ],
+    'fortnox-tid': [
+        'In Fortnox Tid, open Översikt → Detaljerad översikt and choose the standard CSV export at the top. Use a file with one row per time registration.',
+        'You choose which columns to use after uploading.',
+    ],
+    'tempo-timesheets': [
+        'In Tempo Timesheets for Jira Cloud, choose Reports → Logged Time → Export → Download Raw Data → CSV.',
+        'Worklogs without clock times start at midnight on the reported date. Partially billable worklogs become two time entries.',
+    ],
+    'quickbooks-time': [
+        'In QuickBooks Time, choose Reports → Itemized Total Time → Run Report → Download Timesheets (.csv).',
+        'Manually entered time without clock times starts at midnight on the reported date.',
     ],
 };
 
@@ -96,6 +119,47 @@ const importCoverage: Record<
         excluded:
             'Project settings, historical hourly rates and amounts, and invoices.',
     },
+    'fortnox-tid': {
+        included:
+            'Person, date, worked time, client, project, service, notes and billable status when present in the file.',
+        excluded:
+            'Absences, invoice bases, historical hourly rates and amounts.',
+    },
+    'tempo-timesheets': {
+        included:
+            'Member, date and logged time, Jira project, issue, description, client and billable time.',
+        excluded:
+            'Planned time, approval status, custom fields and historical hourly rates.',
+    },
+    'quickbooks-time': {
+        included:
+            'Person, date and time, customer and job, service, notes and billable status when present in the export.',
+        excluded:
+            'Payroll data, historical hourly rates, GPS and custom fields.',
+    },
+};
+
+const fortnoxColumnFields = {
+    date: 'Date',
+    person: 'Name',
+    worked_hours: 'Worked time',
+    email: 'Email address',
+    start_time: 'Start time',
+    end_time: 'End time',
+    client: 'Client',
+    project: 'Project',
+    task: 'Task or service',
+    description: 'Description',
+    billable: 'Billable status',
+    registration_id: 'Registration ID',
+    person_id: 'Person ID',
+    registration_code: 'Registration code',
+};
+
+const sourceIdentifierLabels: Partial<Record<ImportPlatform, string>> = {
+    harvest: 'Employee ID :id',
+    'tempo-timesheets': 'Jira account ID :id',
+    'quickbooks-time': 'Username :id',
 };
 
 /**
@@ -106,6 +170,7 @@ export default function OrganizationImport({
     organization,
     platform,
     preview,
+    fortnoxMapping,
     projectPreview,
     memberOptions = [],
     projectOptions = [],
@@ -122,7 +187,7 @@ export default function OrganizationImport({
                     variant="small"
                     title={t('Import time')}
                     description={
-                        preview || projectPreview
+                        preview || projectPreview || fortnoxMapping
                             ? t(
                                   'Review the :platform export before importing.',
                                   {
@@ -171,7 +236,13 @@ export default function OrganizationImport({
                 </Alert>
             )}
 
-            {projectPreview ? (
+            {fortnoxMapping ? (
+                <FortnoxMappingStep
+                    key={fortnoxMapping.token}
+                    slug={organization.slug}
+                    mapping={fortnoxMapping}
+                />
+            ) : projectPreview ? (
                 <ClockifyProjectPreview
                     key={projectPreview.token}
                     slug={organization.slug}
@@ -200,6 +271,111 @@ export default function OrganizationImport({
 OrganizationImport.layout = {
     breadcrumbs: [{ title: 'Organizations', href: index() }],
 };
+
+function FortnoxMappingStep({
+    slug,
+    mapping,
+}: {
+    slug: string;
+    mapping: FortnoxImportMapping;
+}) {
+    const { t } = useTranslation();
+    const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const [columns, setColumns] = useState(mapping.columns);
+    const [processing, setProcessing] = useState(false);
+    const params = { organization: slug, import: mapping.token };
+    const canPreview =
+        columns.date &&
+        (columns.person || columns.email || columns.person_id) &&
+        (columns.worked_hours || (columns.start_time && columns.end_time));
+    const error = errors.columns ?? errors.file;
+
+    return (
+        <form
+            className="grid gap-4"
+            data-test="import-fortnox-mapping"
+            onSubmit={(event) => {
+                event.preventDefault();
+                if (!canPreview || processing) {
+                    return;
+                }
+                router.post(
+                    configureFortnox.url(params),
+                    { columns },
+                    {
+                        onStart: () => setProcessing(true),
+                        onFinish: () => setProcessing(false),
+                    },
+                );
+            }}
+        >
+            <Heading
+                variant="small"
+                title={t('Match CSV columns')}
+                description={t(
+                    'Choose the columns for the date, a person, and worked time or both clock times. Check the suggested choices.',
+                )}
+            />
+            <p className="text-sm text-muted">
+                {t('Worked time can be in decimal hours or HH:MM.')}
+            </p>
+            <div className="grid gap-4 sm:grid-cols-2">
+                {Object.entries(fortnoxColumnFields).map(([field, label]) => (
+                    <SelectField
+                        key={field}
+                        name={field}
+                        label={t(label)}
+                        options={[
+                            { value: SKIP, label: t('Choose a column') },
+                            ...mapping.headers.map((header) => ({
+                                ...header,
+                                isDisabled: Object.entries(columns).some(
+                                    ([selectedField, column]) =>
+                                        selectedField !== field &&
+                                        column === header.value,
+                                ),
+                            })),
+                        ]}
+                        value={columns[field] || SKIP}
+                        onChange={(column) =>
+                            setColumns((current) => ({
+                                ...current,
+                                [field]: column === SKIP ? '' : column,
+                            }))
+                        }
+                        isDisabled={processing}
+                        data-test={`import-fortnox-column-${field}`}
+                    />
+                ))}
+            </div>
+            {error && (
+                <Alert status="danger">
+                    <Alert.Indicator />
+                    <Alert.Content>
+                        <Alert.Description>{error}</Alert.Description>
+                    </Alert.Content>
+                </Alert>
+            )}
+            <div className="flex justify-end gap-2">
+                <Button
+                    variant="secondary"
+                    isDisabled={processing}
+                    onPress={() => router.delete(destroy.url(params))}
+                >
+                    {t('Cancel')}
+                </Button>
+                <Button
+                    type="submit"
+                    isDisabled={!canPreview}
+                    isPending={processing}
+                    data-test="import-fortnox-continue"
+                >
+                    {t('Preview import')}
+                </Button>
+            </div>
+        </form>
+    );
+}
 
 function UploadStep({
     slug,
@@ -479,6 +655,20 @@ function PreviewStep({
 
     return (
         <div className="grid grid-cols-1 gap-8" data-test="import-preview">
+            {platform === 'fortnox-tid' && (
+                <div>
+                    <Button
+                        size="sm"
+                        variant="secondary"
+                        onPress={() =>
+                            router.get(show.url(params), { map_columns: 1 })
+                        }
+                        data-test="import-fortnox-edit-columns"
+                    >
+                        {t('Change column mapping')}
+                    </Button>
+                </div>
+            )}
             <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <Stat
                     label={t('Rows in the file')}
@@ -520,6 +710,12 @@ function PreviewStep({
                         preview.dateOnlyRows,
                         { count: preview.dateOnlyRows },
                     )}`}
+                {preview.partiallyBillableRows > 0 &&
+                    ` ${tc(
+                        ':count worklog will be split into billable and non-billable time.|:count worklogs will be split into billable and non-billable time.',
+                        preview.partiallyBillableRows,
+                        { count: preview.partiallyBillableRows },
+                    )}`}
             </p>
 
             <section className="grid gap-3">
@@ -527,7 +723,7 @@ function PreviewStep({
                     variant="small"
                     title={t('People')}
                     description={t(
-                        platform === 'harvest'
+                        preview.members.some((member) => member.email === null)
                             ? 'People without an email address are matched only when their name is unique. Check the matches and choose a member or skip their time.'
                             : 'Members are matched on email. Choose a member for anyone else, or skip their time.',
                     )}
@@ -547,7 +743,7 @@ function PreviewStep({
                                     {member.email && `${member.email} · `}
                                     {!member.email &&
                                         member.sourceUserId &&
-                                        `${t('Employee ID :id', { id: member.sourceUserId })} · `}
+                                        `${t(sourceIdentifierLabels[platform] ?? 'Person ID :id', { id: member.sourceUserId })} · `}
                                     {tc(
                                         ':count entry|:count entries',
                                         member.entries,

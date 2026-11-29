@@ -58,17 +58,10 @@ final class TimeEntryCsvReader
     /** @return array<string, int> */
     public static function columns(string $contents): array
     {
-        $line = substr($contents, 0, strcspn($contents, "\r\n"));
-
-        if ($line === '') {
-            return [];
-        }
-
-        $header = str_getcsv(self::stripBom($line), self::delimiter($line), '"', '');
         $columns = [];
 
-        foreach ($header as $index => $name) {
-            $name = mb_strtolower(trim((string) $name));
+        foreach (self::readHeader($contents) as $index => $label) {
+            $name = mb_strtolower($label);
 
             if ($name !== '') {
                 $columns[$name] ??= $index;
@@ -76,6 +69,31 @@ final class TimeEntryCsvReader
         }
 
         return $columns;
+    }
+
+    /** @return array<string, string> */
+    public static function headerLabels(string $contents): array
+    {
+        $labels = [];
+
+        foreach (self::readHeader($contents) as $label) {
+            if ($label !== '') {
+                $labels[mb_strtolower($label)] ??= $label;
+            }
+        }
+
+        return $labels;
+    }
+
+    /** @return list<string> */
+    private static function readHeader(string $contents): array
+    {
+        $line = substr($contents, 0, strcspn($contents, "\r\n"));
+
+        return $line === '' ? [] : array_map(
+            fn (?string $name): string => trim((string) $name),
+            str_getcsv(self::stripBom($line), self::delimiter($line), '"', ''),
+        );
     }
 
     /**

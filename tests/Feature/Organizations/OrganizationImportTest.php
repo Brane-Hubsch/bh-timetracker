@@ -213,6 +213,109 @@ it('validates the platform and rejects exports from a different platform', funct
     ($this->uploadExample)('clockify', 'toggl-track-detailed.csv')->assertSessionHasErrors('file');
 });
 
+it('confirms Fortnox columns before preview and imports worked time while skipping absence', function () {
+    $this->owner->update(['name' => 'Robin Test', 'timezone' => 'Europe/Stockholm']);
+    $this->member->update(['name' => 'Åsa Test']);
+    $fallback = Project::factory()->for($this->organization)->create();
+    $token = importToken((string) ($this->uploadExample)('fortnox-tid', 'fortnox-tid-detailed.csv')->assertRedirect()->headers->get('Location'));
+    $params = [$this->slug, $token];
+    $mapping = [
+        'date' => 'datum', 'person' => 'användare', 'client' => 'kund', 'project' => 'projekt',
+        'worked_hours' => 'arbetade h', 'start_time' => 'starttid', 'end_time' => 'stopptid',
+        'registration_code' => 'registreringskod', 'registration_id' => 'registrerings-id',
+    ];
+
+    $this->get(route('organizations.import.show', $params))->assertInertia(fn (Assert $page) => $page
+        ->where('_inertiaui_modal.props.preview', null)
+        ->where('_inertiaui_modal.props.fortnoxMapping.headers.0.label', 'Datum')
+        ->where('_inertiaui_modal.props.fortnoxMapping.columns.date', 'datum'));
+    $this->post(route('organizations.import.run', $params))->assertRedirect(route('organizations.import.show', $params));
+    $this->post(route('organizations.import.configure-fortnox', $params), ['columns' => ['date' => 'datum', 'person' => 'not a header']])
+        ->assertSessionHasErrors('columns');
+
+    $admin = User::factory()->withoutOrganization()->create(['current_organization_id' => $this->organization->id]);
+    $this->organization->members()->attach($admin, ['role' => OrganizationRole::Admin->value]);
+    $this->actingAs($admin)->post(route('organizations.import.configure-fortnox', $params), ['columns' => $mapping])
+        ->assertRedirect(route('organizations.import.create', $this->slug));
+
+    $configured = $this->actingAs($this->owner)->post(route('organizations.import.configure-fortnox', $params), ['columns' => $mapping])
+        ->assertRedirect();
+    $newToken = importToken((string) $configured->headers->get('Location'));
+    $params = [$this->slug, $newToken];
+    $choices = ['project_for_rows_without_project' => $fallback->id];
+    $this->get(route('organizations.import.show', [...$params, 'map_columns' => 1]))
+        ->assertInertia(fn (Assert $page) => $page->where('_inertiaui_modal.props.fortnoxMapping.columns.registration_id', 'registrerings-id'));
+    $this->get(route('organizations.import.show', [...$params, ...$choices]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('_inertiaui_modal.props.preview.importable', 3)
+            ->where('_inertiaui_modal.props.preview.dateOnlyRows', 2)
+            ->where('_inertiaui_modal.props.preview.skippedCount', 1));
+    expect(TimeEntry::query()->count())->toBe(0);
+
+    $this->post(route('organizations.import.run', $params), $choices)
+        ->assertInertiaFlash('importResult.created', 3)
+        ->assertInertiaFlash('importResult.seconds', 12600)
+        ->assertRedirect(route('organizations.import.create', [$this->slug, 'platform' => 'fortnox-tid']));
+    expect(TimeEntry::query()->where('project_id', $fallback->id)->sole()->duration_seconds)->toBe(1800);
+});
+
+it('imports Tempo worklogs with exact logged and billable seconds and recognizes their source IDs', function () {
+    $this->owner->update(['name' => 'Robin Berg', 'timezone' => 'Europe/Stockholm']);
+    $this->member->update(['name' => 'Åsa Lind']);
+    $upload = fn () => importToken((string) ($this->uploadExample)('tempo-timesheets', 'tempo-timesheets-logged-time.csv')
+        ->assertRedirect()->headers->get('Location'));
+    $token = $upload();
+
+    $this->get(route('organizations.import.show', [$this->slug, $token]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('_inertiaui_modal.props.preview.rows', 3)
+            ->where('_inertiaui_modal.props.preview.importable', 4)
+            ->where('_inertiaui_modal.props.preview.partiallyBillableRows', 1)
+            ->where('_inertiaui_modal.props.preview.importableSeconds', 14401));
+    $this->post(route('organizations.import.run', [$this->slug, $token]))
+        ->assertInertiaFlash('importResult.created', 4);
+    $entries = TimeEntry::query()->orderBy('id')->get();
+    expect($entries->pluck('duration_seconds')->all())->toBe([3600, 1801, 1800, 7200])
+        ->and($entries->pluck('is_billable')->all())->toBe([true, false, false, true])
+        ->and($entries[0]->ended_at->equalTo($entries[1]->started_at))->toBeTrue();
+    $this->get(route('organizations.import.show', [$this->slug, $upload()]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('_inertiaui_modal.props.preview.importable', 0)
+            ->where('_inertiaui_modal.props.preview.alreadyImported', 4));
+
+    $contents = str_replace('1.00,3600,8701', '1.50,5401,8701', (string) file_get_contents(base_path('tests/Fixtures/Imports/tempo-timesheets-logged-time.csv')));
+    $response = $this->post(route('organizations.import.store', $this->slug), [
+        'platform' => 'tempo-timesheets',
+        'file' => UploadedFile::fake()->createWithContent('tempo-edited.csv', $contents),
+    ])->assertRedirect();
+    $this->get((string) $response->headers->get('Location'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('_inertiaui_modal.props.preview.importable', 0)
+            ->where('_inertiaui_modal.props.preview.skippedCount', 1));
+    expect(TimeEntry::query()->count())->toBe(4);
+});
+
+it('imports QuickBooks Time clocked and manual time with member and job mapping', function () {
+    $this->owner->update(['name' => 'Noah Sund', 'timezone' => 'Europe/Stockholm']);
+    $this->member->update(['email' => 'alva@example.com']);
+    $token = importToken((string) ($this->uploadExample)('quickbooks-time', 'quickbooks-time-itemized.csv')->assertRedirect()->headers->get('Location'));
+
+    $this->get(route('organizations.import.show', [$this->slug, $token]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('_inertiaui_modal.props.platform', 'quickbooks-time')
+            ->where('_inertiaui_modal.props.preview.importable', 3)
+            ->where('_inertiaui_modal.props.preview.dateOnlyRows', 1));
+    $this->post(route('organizations.import.run', [$this->slug, $token]))
+        ->assertInertiaFlash('importResult.created', 3);
+    $entries = TimeEntry::query()->with('project.client')->orderBy('id')->get();
+    expect($entries->pluck('duration_seconds')->all())->toBe([7800, 6300, 3900])
+        ->and($entries[0]->project->name)->toBe('Webb › Underhåll')
+        ->and($entries[0]->project->client->name)->toBe('Nordverk')
+        ->and($entries[1]->user_id)->toBe($this->owner->id)
+        ->and($entries[1]->is_billable)->toBeFalse()
+        ->and($entries[2]->ended_at->setTimezone('Europe/Stockholm')->toDateString())->toBe('2026-04-16');
+});
+
 it('keeps an upload private to the user and organization that made it', function () {
     $token = importToken((string) ($this->upload)($this->owner)->headers->get('Location'));
 

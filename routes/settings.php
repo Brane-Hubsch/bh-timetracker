@@ -76,6 +76,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('settings/organizations/{organization}/import', [OrganizationImportController::class, 'create'])->name('organizations.import.create');
         Route::post('settings/organizations/{organization}/import', [OrganizationImportController::class, 'store'])->name('organizations.import.store');
         Route::get('settings/organizations/{organization}/import/{import}', [OrganizationImportController::class, 'show'])->whereUuid('import')->name('organizations.import.show');
+        Route::post('settings/organizations/{organization}/import/{import}/columns', [OrganizationImportController::class, 'configureFortnox'])->whereUuid('import')->name('organizations.import.configure-fortnox');
         Route::post('settings/organizations/{organization}/import/{import}', [OrganizationImportController::class, 'import'])->whereUuid('import')->name('organizations.import.run');
         Route::delete('settings/organizations/{organization}/import/{import}', [OrganizationImportController::class, 'destroy'])->whereUuid('import')->name('organizations.import.destroy');
 

@@ -555,7 +555,7 @@ function useCommandSections(isOpen: boolean, query: string): Section[] {
                               id: 'go-import',
                               label: t('Import time'),
                               keywords: t(
-                                  'csv clockify harvest toggl track import',
+                                  'csv clockify harvest toggl track fortnox tempo jira quickbooks import',
                               ),
                               icon: FileUp,
                               perform: go(createImport.url(slug)),

@@ -6,6 +6,7 @@ use App\Actions\Imports\ImportClockifyProjects;
 use App\Actions\Imports\ImportTimeEntries;
 use App\Enums\ImportPlatform;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Imports\ConfigureFortnoxImportRequest;
 use App\Http\Requests\Imports\TimeEntryImportChoicesRequest;
 use App\Http\Requests\Imports\UploadImportRequest;
 use App\Http\Responses\SettingsOverlayResponse;
@@ -15,7 +16,11 @@ use App\Models\User;
 use App\Services\Imports\ClockifyCsv;
 use App\Services\Imports\ClockifyProjectPlan;
 use App\Services\Imports\ClockifyProjectsCsv;
+use App\Services\Imports\FortnoxTidCsv;
 use App\Services\Imports\HarvestCsv;
+use App\Services\Imports\QuickBooksTimeCsv;
+use App\Services\Imports\TempoTimesheetsCsv;
+use App\Services\Imports\TimeEntryCsvReader;
 use App\Services\Imports\TimeEntryImportCsv;
 use App\Services\Imports\TimeEntryImportPlan;
 use App\Services\Imports\TogglTrackCsv;
@@ -24,6 +29,7 @@ use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 /**
@@ -66,7 +72,11 @@ class OrganizationImportController extends Controller
 
         $contents = $request->csvContents();
         $platform = $request->platform();
-        $this->read($platform, $contents);
+        if ($platform !== ImportPlatform::FortnoxTid) {
+            $this->read($platform, $contents);
+        } elseif (count(TimeEntryCsvReader::columns($contents)) < 3) {
+            throw ValidationException::withMessages(['file' => __('The Fortnox CSV needs a header row with at least three columns.')]);
+        }
 
         $token = $this->pendingImports->put($organization, $user, $platform, $contents);
 
@@ -83,7 +93,22 @@ class OrganizationImportController extends Controller
             return $this->expired($organization);
         }
 
-        $csv = $this->read($pending['platform'], $pending['contents']);
+        if ($pending['platform'] === ImportPlatform::FortnoxTid && ($pending['columns'] === null || $request->boolean('map_columns'))) {
+            return new SettingsOverlayResponse('organizations/import', [
+                'organization' => ['name' => $organization->name, 'slug' => $organization->slug, 'logo' => $organization->logoUrl()],
+                'permissions' => $user->toOrganizationPermissions($organization),
+                'platform' => ImportPlatform::FortnoxTid->value,
+                'preview' => null,
+                'fortnoxMapping' => [
+                    'token' => $import,
+                    'headers' => collect(TimeEntryCsvReader::headerLabels($pending['contents']))
+                        ->map(fn (string $label, string $key) => ['value' => $key, 'label' => $label])->values(),
+                    'columns' => (object) ($pending['columns'] ?? FortnoxTidCsv::suggestColumns($pending['contents'])),
+                ],
+            ]);
+        }
+
+        $csv = $this->read($pending['platform'], $pending['contents'], $pending['columns']);
 
         if ($csv instanceof ClockifyProjectsCsv) {
             return $this->projectPreview($request, $user, $organization, $import, $csv);
@@ -108,6 +133,7 @@ class OrganizationImportController extends Controller
                 'importableSeconds' => $plan->importableSeconds(),
                 'splitRows' => $plan->splitRows,
                 'dateOnlyRows' => $plan->dateOnlyRows,
+                'partiallyBillableRows' => $plan->partiallyBillableRows,
                 'rowsWithoutProject' => $plan->rowsWithoutProject,
                 'projectForRowsWithoutProject' => $plan->projectForRowsWithoutProject,
                 'members' => $plan->members,
@@ -154,6 +180,24 @@ class OrganizationImportController extends Controller
         ]);
     }
 
+    public function configureFortnox(ConfigureFortnoxImportRequest $request, #[CurrentUser] User $user, Organization $organization, string $import): RedirectResponse
+    {
+        Gate::authorize('import', $organization);
+        $pending = $this->pendingImports->get($organization, $user, $import);
+
+        if ($pending === null) {
+            return $this->expired($organization);
+        }
+        abort_unless($pending['platform'] === ImportPlatform::FortnoxTid, 404);
+
+        $columns = $request->columns();
+        FortnoxTidCsv::fromString($pending['contents'], $columns);
+        $token = $this->pendingImports->put($organization, $user, ImportPlatform::FortnoxTid, $pending['contents'], $columns);
+        $this->pendingImports->forget($organization, $user, $import);
+
+        return to_route('organizations.import.show', ['organization' => $organization->slug, 'import' => $token]);
+    }
+
     public function import(TimeEntryImportChoicesRequest $request, #[CurrentUser] User $user, Organization $organization, string $import, ImportTimeEntries $importEntries, ImportClockifyProjects $importProjects): RedirectResponse
     {
         Gate::authorize('import', $organization);
@@ -164,7 +208,11 @@ class OrganizationImportController extends Controller
             return $this->expired($organization);
         }
 
-        $csv = $this->read($pending['platform'], $pending['contents']);
+        if ($pending['platform'] === ImportPlatform::FortnoxTid && $pending['columns'] === null) {
+            return to_route('organizations.import.show', ['organization' => $organization->slug, 'import' => $import]);
+        }
+
+        $csv = $this->read($pending['platform'], $pending['contents'], $pending['columns']);
 
         if ($csv instanceof ClockifyProjectsCsv) {
             $result = $importProjects->handle($organization, $csv, $request->billableByProject());
@@ -212,7 +260,8 @@ class OrganizationImportController extends Controller
         return to_route('organizations.import.create', $parameters);
     }
 
-    private function read(ImportPlatform $platform, string $contents): TimeEntryImportCsv|ClockifyProjectsCsv
+    /** @param array<string, string>|null $columns */
+    private function read(ImportPlatform $platform, string $contents, ?array $columns = null): TimeEntryImportCsv|ClockifyProjectsCsv
     {
         return match ($platform) {
             ImportPlatform::Clockify => ClockifyProjectsCsv::matches($contents)
@@ -220,6 +269,9 @@ class OrganizationImportController extends Controller
                 : ClockifyCsv::fromString($contents),
             ImportPlatform::Harvest => HarvestCsv::fromString($contents),
             ImportPlatform::TogglTrack => TogglTrackCsv::fromString($contents),
+            ImportPlatform::FortnoxTid => FortnoxTidCsv::fromString($contents, $columns ?? []),
+            ImportPlatform::TempoTimesheets => TempoTimesheetsCsv::fromString($contents),
+            ImportPlatform::QuickBooksTime => QuickBooksTimeCsv::fromString($contents),
         };
     }
 

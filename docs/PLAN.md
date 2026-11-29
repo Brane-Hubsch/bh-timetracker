@@ -652,6 +652,26 @@ behov från tidposterna. Clockifys separata projektexport fungerar under Clockif
 Klockslag utan tidszon tolkas i den importerande användarens tidszon. Förhandsvisningen visar
 tidszonen och rapporterar rader som saknar nödvändiga uppgifter eller inte kan läsas.
 
+### Import från Fortnox Tid, Tempo Timesheets och QuickBooks Time (2026-11-29)
+
+Samma importflik visar exportinstruktioner och vilka fält varje källa kan föra över.
+
+- **Fortnox Tid.** Standardexporten från Detaljerad översikt med en rad per tidsregistrering.
+  Efter uppladdning väljer användaren kolumner för datum, person och antingen arbetad tid
+  eller start och slut. Kända rubriker föreslås och går att ändra från förhandsvisningen.
+  Kända frånvarokoder hoppas över när registreringskoden har matchats. Uttrycklig
+  debiterbarhet importeras när den finns. Faktura- och beloppsfält ingår inte.
+- **Tempo Timesheets för Jira Cloud.** Råexporten för Logged Time med aktuella och äldre
+  engelska rubriker. Arbetade och debiterbara sekunder används när de finns. Delvis
+  debiterade arbetsloggar delas i en debiterbar och en icke-debiterbar tidpost.
+  Jira-konto-ID skiljer personer åt och Tempo Worklog ID känner igen tidigare importerade poster.
+- **QuickBooks Time.** Detaljerade tidposter från Itemized Total Time med in- och
+  utstämpling eller manuellt rapporterad tid. Kund- och jobbhierarki följer med när den
+  finns. Löneuppgifter och GPS-data ligger utanför den här importen.
+
+Tid utan klockslag placeras på rapportdatumet med midnatt som start. Testfilerna använder fiktiva
+värden enligt leverantörernas dokumentation och det offentliga QuickBooks-rapportexemplet.
+
 ### Organisationsdata för arkivering och systembyte (2026-11-29)
 
 Under **Organisationsinställningar → Export** kan en ägare beställa en ZIP för hela organisationens

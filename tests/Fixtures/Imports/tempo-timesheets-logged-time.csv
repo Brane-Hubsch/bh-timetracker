@@ -1,0 +1,4 @@
+Work Item Key,Work Item summary,Logged Hours,Logged Seconds,Work date,User Account ID,Full name,Account Customer,Space Key,Space Name,Work Description,Billable Hours,Billable Seconds,Tempo Worklog ID
+WEB-12,Startsida,1.50,5401,2026-11-19,example-001,Åsa Lind,Norrvik,WEB,Webbprojekt,"Migrerade startsidan, första delen",1.00,3600,8701
+WEB-13,Testning,0.50,1800,2026-11-19,example-001,Åsa Lind,Norrvik,WEB,Webbprojekt,Testade formuläret,0,0,8702
+OPS-9,Drift,2.00,7200,2026-11-20,example-002,Robin Berg,,OPS,Drift,Konfigurerade tjänsten,2.00,7200,8703
