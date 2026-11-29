@@ -2026,28 +2026,39 @@
             background-color: var(--status-bar-surface);
         }
 
-        &:not(
-                :has(
-                    :is(
-                        .drawer__backdrop,
-                        .modal__backdrop,
-                        .alert-dialog__backdrop
-                    ):not(
-                        .mobile-more-backdrop,
-                        [class*='__backdrop--transparent'],
-                        [data-exiting='true']
-                    )
-                )
+        &:has(
+            :is(
+                .drawer__backdrop,
+                .modal__backdrop,
+                .alert-dialog__backdrop
+            ):not(
+                .mobile-more-backdrop,
+                [class*='__backdrop--transparent'],
+                [data-exiting='true']
             )
-            .mobile-status-bar-tint {
-            /* Standalone Safari samples fixed surfaces at the viewport edge. */
+        ) {
+            --settings-status-bar-color: color-mix(
+                in srgb,
+                var(--status-bar-surface),
+                black var(--backdrop-opacity)
+            );
+        }
+
+        & .mobile-status-bar-tint {
+            display: none;
+        }
+
+        & .settings-status-bar-tint {
+            /* Keep the settings edge separate from the tint used by the More menu. */
             position: fixed;
             inset: 0 0 auto;
             z-index: calc(var(--z-index-overlay) + 1);
             height: max(0.5rem, env(safe-area-inset-top));
-            padding: 0;
             pointer-events: none;
-            background: var(--status-bar-surface);
+            background-color: var(
+                --settings-status-bar-color,
+                var(--status-bar-surface)
+            );
         }
     }
 }
