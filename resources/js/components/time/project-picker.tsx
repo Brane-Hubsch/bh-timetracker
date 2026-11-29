@@ -10,7 +10,7 @@ import {
     ToggleButtonGroup,
 } from '@heroui/react';
 import { Banknote } from 'lucide-react';
-import { use, useId, useState } from 'react';
+import { use, useEffect, useEffectEvent, useId, useState } from 'react';
 import { ComboBoxStateContext, useFilter } from 'react-aria-components';
 import { ShortcutRow } from '@/components/form/shortcut-row';
 import { ProjectDot } from '@/components/project-dot';
@@ -70,7 +70,7 @@ function ProjectItem({ project }: { project: ProjectOption }) {
             id={project.value}
             textValue={project.label}
             aria-label={label}
-            className="rounded-[1.25rem] px-3 data-selected:bg-default"
+            className="rounded-[1.25rem] px-3 data-focus-visible:ring-0 data-focus-visible:ring-offset-0 data-focused:bg-default data-selected:bg-default"
         >
             <span className="min-w-0 flex-1">
                 <ProjectIdentity project={project} />
@@ -90,12 +90,38 @@ function ProjectItem({ project }: { project: ProjectOption }) {
 function ProjectInput({
     project,
     autoFocus,
+    query,
+    firstMatchKey,
 }: {
     project: ProjectOption | undefined;
     autoFocus?: boolean;
+    query: string;
+    firstMatchKey: string | undefined;
 }) {
     const { t } = useTranslation();
     const state = use(ComboBoxStateContext);
+    const searchMatchKey =
+        state?.isOpen === true &&
+        state.inputValue === query &&
+        query.trim() !== '' &&
+        firstMatchKey !== undefined &&
+        state.collection.getItem(firstMatchKey) !== null
+            ? firstMatchKey
+            : undefined;
+    const focusMatch = useEffectEvent((key: string) => {
+        state?.selectionManager.setFocusedKey(key);
+    });
+
+    useEffect(() => {
+        if (searchMatchKey === undefined) {
+            return;
+        }
+
+        // React Aria clears virtual focus when the input changes. Set it after that effect.
+        const timeout = window.setTimeout(() => focusMatch(searchMatchKey), 0);
+        return () => window.clearTimeout(timeout);
+    }, [query, searchMatchKey]);
+
     // Keep HeroUI's real input and selection state while showing the richer value when closed.
     const showProject =
         project &&
@@ -234,6 +260,8 @@ export function ProjectPicker({
                 <ProjectInput
                     project={selectedProject}
                     autoFocus={focusSearch}
+                    query={query}
+                    firstMatchKey={(recentMatches[0] ?? otherMatches[0])?.value}
                 />
                 <FieldError>{error}</FieldError>
                 {selectedDescription && (
