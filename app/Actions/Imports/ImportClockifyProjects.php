@@ -11,9 +11,9 @@ use App\Models\Client;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
-use App\Services\Imports\ClockifyImportPlan;
 use App\Services\Imports\ClockifyProjectPlan;
 use App\Services\Imports\ClockifyProjectsCsv;
+use App\Services\Imports\TimeEntryImportPlan;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -49,11 +49,11 @@ class ImportClockifyProjects
 
         return DB::transaction(function () use ($organization, $plan) {
             $clientIds = Client::query()->forOrganization($organization)->get()
-                ->mapWithKeys(fn (Client $client) => [ClockifyImportPlan::normalize($client->name) => $client->id])
+                ->mapWithKeys(fn (Client $client) => [TimeEntryImportPlan::normalize($client->name) => $client->id])
                 ->all();
 
             foreach ($plan->newClients as $name) {
-                $clientIds[ClockifyImportPlan::normalize($name)] = $this->createClient->handle($organization, ['name' => $name])->id;
+                $clientIds[TimeEntryImportPlan::normalize($name)] = $this->createClient->handle($organization, ['name' => $name])->id;
             }
 
             $colorIndex = Project::query()->forOrganization($organization)->count();
@@ -64,7 +64,7 @@ class ImportClockifyProjects
             foreach ($plan->newProjects() as $item) {
                 $project = $this->saveProject->handle($organization, [
                     'name' => $item['name'],
-                    'client_id' => $item['client'] === null ? null : $clientIds[ClockifyImportPlan::normalize($item['client'])],
+                    'client_id' => $item['client'] === null ? null : $clientIds[TimeEntryImportPlan::normalize($item['client'])],
                     'code' => null,
                     'color' => Project::COLORS[$colorIndex++ % count(Project::COLORS)],
                     'is_billable' => $item['billable'],

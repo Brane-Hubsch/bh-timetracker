@@ -77,14 +77,14 @@ final class ClockifyProjectPlan
     {
         $existingProjects = $this->existingProjects();
         $existingClients = Client::query()->forOrganization($this->organization)->get()
-            ->keyBy(fn (Client $client) => ClockifyImportPlan::normalize($client->name));
+            ->keyBy(fn (Client $client) => TimeEntryImportPlan::normalize($client->name));
         $membersByName = $this->organization->members()->wherePivotNull('deactivated_at')->get()
-            ->groupBy(fn (User $user) => ClockifyImportPlan::normalize($user->name));
+            ->groupBy(fn (User $user) => TimeEntryImportPlan::normalize($user->name));
         $unknown = [];
         $newClients = [];
 
         foreach ($this->csv->rows as $row) {
-            $key = ClockifyImportPlan::projectKey($row->client, $row->name);
+            $key = TimeEntryImportPlan::projectKey($row->client, $row->name);
 
             // The first row wins when a project is listed twice.
             if (array_any($this->projects, fn (array $project) => $project['key'] === $key)) {
@@ -94,7 +94,7 @@ final class ClockifyProjectPlan
             $members = [];
 
             foreach ($row->memberNames as $name) {
-                $matches = $membersByName->get(ClockifyImportPlan::normalize($name));
+                $matches = $membersByName->get(TimeEntryImportPlan::normalize($name));
 
                 if ($matches === null || $matches->count() !== 1) {
                     $unknown[$name] = true;
@@ -118,15 +118,15 @@ final class ClockifyProjectPlan
                 'members' => $newMemberIds !== [],
             ]));
 
-            if ($existing === null && $row->client !== null && ! $existingClients->has(ClockifyImportPlan::normalize($row->client))) {
-                $newClients[ClockifyImportPlan::normalize($row->client)] ??= mb_substr(ClockifyImportPlan::clean($row->client), 0, 255);
+            if ($existing === null && $row->client !== null && ! $existingClients->has(TimeEntryImportPlan::normalize($row->client))) {
+                $newClients[TimeEntryImportPlan::normalize($row->client)] ??= mb_substr(TimeEntryImportPlan::clean($row->client), 0, 255);
             }
 
             $this->projects[] = [
                 'key' => $key,
                 'line' => $row->line,
-                'name' => $existing->name ?? mb_substr(ClockifyImportPlan::clean($row->name), 0, 255),
-                'client' => $existing?->client->name ?? ($row->client === null ? null : mb_substr(ClockifyImportPlan::clean($row->client), 0, 255)),
+                'name' => $existing->name ?? mb_substr(TimeEntryImportPlan::clean($row->name), 0, 255),
+                'client' => $existing?->client->name ?? ($row->client === null ? null : mb_substr(TimeEntryImportPlan::clean($row->client), 0, 255)),
                 'projectId' => $existing?->id,
                 'archived' => $row->archived,
                 'private' => $row->private,
@@ -159,7 +159,7 @@ final class ClockifyProjectPlan
             ->orderBy('id');
 
         foreach ($query->get() as $project) {
-            $projects[ClockifyImportPlan::projectKey($project->client?->name, $project->name)] ??= $project;
+            $projects[TimeEntryImportPlan::projectKey($project->client?->name, $project->name)] ??= $project;
         }
 
         return collect($projects);

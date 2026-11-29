@@ -1,6 +1,7 @@
 <?php
 
 use App\Enums\OrganizationRole;
+use App\Enums\TimeEntrySource;
 use App\Models\Client;
 use App\Models\OrganizationInvitation;
 use App\Models\Project;
@@ -25,6 +26,11 @@ beforeEach(function () {
     $this->upload = fn (User $user, ?string $csv = null) => $this->actingAs($user)->post(
         route('organizations.import.store', $this->slug),
         ['file' => UploadedFile::fake()->createWithContent('Clockify_Time_Report.csv', $csv ?? $this->csv)],
+    );
+
+    $this->uploadExample = fn (string $platform, string $filename) => $this->actingAs($this->owner)->post(
+        route('organizations.import.store', $this->slug),
+        ['platform' => $platform, 'file' => new UploadedFile(base_path('tests/Fixtures/Imports/'.$filename), $filename, test: true)],
     );
 });
 
@@ -103,6 +109,108 @@ it('imports with the chosen members and billable settings and reports the result
 
 it('rejects files that are not Clockify exports', function () {
     ($this->upload)($this->owner, "Name,Hours\nAnna,8\n")->assertSessionHasErrors('file');
+});
+
+it('imports Harvest clocks and date-only rows with equal durations without creating duplicates on reupload', function () {
+    $this->owner->update(['timezone' => 'Europe/Stockholm']);
+    $this->member->update(['name' => 'Åsa Lind']);
+    $token = importToken((string) ($this->uploadExample)('harvest', 'harvest-detailed-time.csv')->assertRedirect()->headers->get('Location'));
+    $previewRoute = route('organizations.import.show', [$this->slug, $token]);
+
+    $response = $this->get($previewRoute)
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('_inertiaui_modal.props.platform', 'harvest')
+            ->where('_inertiaui_modal.props.preview.rows', 4)
+            ->where('_inertiaui_modal.props.preview.dateOnlyRows', 2)
+            ->where('_inertiaui_modal.props.preview.importable', 3)
+            ->where('_inertiaui_modal.props.preview.members.0.email', null)
+            ->where('_inertiaui_modal.props.preview.members.0.memberId', $this->member->id)
+            ->where('_inertiaui_modal.props.preview.members.1.memberId', null));
+    expect(TimeEntry::query()->count())->toBe(0);
+    $robin = $response->viewData('page')['props']['_inertiaui_modal']['props']['preview']['members'][1]['key'];
+    $choices = ['members' => [['key' => $robin, 'member' => (string) $this->owner->id]]];
+
+    $this->get(route('organizations.import.show', [$this->slug, $token, ...$choices]))
+        ->assertInertia(fn (Assert $page) => $page->where('_inertiaui_modal.props.preview.importable', 4));
+    $this->post(route('organizations.import.run', [$this->slug, $token]), $choices)
+        ->assertRedirect(route('organizations.import.create', [$this->slug, 'platform' => 'harvest']))
+        ->assertInertiaFlash('importResult.created', 4);
+
+    $entries = TimeEntry::query()->orderBy('id')->get();
+    expect($entries->pluck('duration_seconds')->all())->toBe([2700, 2700, 3900, 3660])
+        ->and($entries[0]->started_at->setTimezone('Europe/Stockholm')->format('Y-m-d H:i'))->toBe('2026-09-14 00:00')
+        ->and($entries[1]->started_at->equalTo($entries[0]->started_at))->toBeTrue()
+        ->and($entries[0]->description)->toBe('Design – Startsidan, första utkastet')
+        ->and($entries[0]->is_billable)->toBeTrue()
+        ->and($entries[1]->is_billable)->toBeFalse()
+        ->and($entries[2]->user_id)->toBe($this->owner->id)
+        ->and($entries[2]->ended_at->setTimezone('Europe/Stockholm')->format('Y-m-d H:i'))->toBe('2026-09-16 00:35');
+
+    $token = importToken((string) ($this->uploadExample)('harvest', 'harvest-detailed-time.csv')->headers->get('Location'));
+    $this->get(route('organizations.import.show', [$this->slug, $token, ...$choices]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('_inertiaui_modal.props.preview.importable', 0)
+            ->where('_inertiaui_modal.props.preview.alreadyImported', 4));
+    expect(TimeEntry::query()->count())->toBe(4);
+});
+
+it('keeps same-name Harvest employees separate and requires a choice for each', function () {
+    $this->member->update(['name' => 'Åsa Lind']);
+    $csv = "Date,Project,Hours,First Name,Last Name,Employee Id\n"
+        ."2026-09-14,Webb,1,Åsa,Lind,E-104\n"
+        ."2026-09-14,Webb,1,Åsa,Lind,E-105\n";
+
+    $response = $this->actingAs($this->owner)->post(route('organizations.import.store', $this->slug), [
+        'platform' => 'harvest',
+        'file' => UploadedFile::fake()->createWithContent('harvest.csv', $csv),
+    ])->assertRedirect();
+
+    $this->get((string) $response->headers->get('Location'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->has('_inertiaui_modal.props.preview.members', 2)
+            ->where('_inertiaui_modal.props.preview.importable', 0)
+            ->where('_inertiaui_modal.props.preview.members.0.sourceUserId', 'E-104')
+            ->where('_inertiaui_modal.props.preview.members.1.sourceUserId', 'E-105')
+            ->where('_inertiaui_modal.props.preview.members.0.memberId', null)
+            ->where('_inertiaui_modal.props.preview.members.1.memberId', null));
+});
+
+it('imports Toggl Track detailed and yearly CSV exports through the same preview', function (string $filename, array $durations) {
+    $this->member->update(['email' => 'mira@example.com', 'name' => 'A different display name']);
+    $fallback = Project::factory()->for($this->organization)->create();
+    $choices = ['project_for_rows_without_project' => $fallback->id];
+    $token = importToken((string) ($this->uploadExample)('toggl-track', $filename)->assertRedirect()->headers->get('Location'));
+
+    $this->get(route('organizations.import.show', [$this->slug, $token, ...$choices]))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('_inertiaui_modal.props.platform', 'toggl-track')
+            ->where('_inertiaui_modal.props.preview.importable', count($durations))
+            ->where('_inertiaui_modal.props.preview.members.0.memberId', $this->member->id));
+    $this->post(route('organizations.import.run', [$this->slug, $token]), $choices)
+        ->assertRedirect(route('organizations.import.create', [$this->slug, 'platform' => 'toggl-track']))
+        ->assertInertiaFlash('importResult.created', count($durations));
+
+    $entries = TimeEntry::query()->with('tags')->orderBy('id')->get();
+    expect($entries->pluck('duration_seconds')->all())->toBe($durations)
+        ->and($entries->pluck('source')->unique()->all())->toBe([TimeEntrySource::Import]);
+
+    if (count($durations) === 2) {
+        expect($entries[0]->tagNames())->toBe(['Möte', 'Release'])
+            ->and($entries[0]->description)->toBe('Utveckling – Byggde "kassan", steg 1');
+    } else {
+        expect($entries[0]->project_id)->toBe($fallback->id)
+            ->and($entries[0]->is_billable)->toBeFalse();
+    }
+})->with([
+    'detailed' => ['toggl-track-detailed.csv', [2705, 909]],
+    'yearly' => ['toggl-track-time-entries.csv', [1800]],
+]);
+
+it('validates the platform and rejects exports from a different platform', function () {
+    ($this->uploadExample)('unknown', 'harvest-detailed-time.csv')->assertSessionHasErrors('platform');
+    ($this->uploadExample)('toggl-track', 'harvest-detailed-time.csv')->assertSessionHasErrors('file');
+    ($this->uploadExample)('harvest', 'toggl-track-detailed.csv')->assertSessionHasErrors('file');
+    ($this->uploadExample)('clockify', 'toggl-track-detailed.csv')->assertSessionHasErrors('file');
 });
 
 it('keeps an upload private to the user and organization that made it', function () {

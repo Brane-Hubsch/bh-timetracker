@@ -28,6 +28,7 @@ import { edit, index } from '@/routes/organizations';
 import { destroy, run, show, store } from '@/routes/organizations/import';
 import { summary as reportSummary } from '@/routes/reports';
 import type {
+    ImportPlatform,
     ImportPreview,
     ImportRate,
     ImportResult,
@@ -37,6 +38,7 @@ import type {
 
 type Props = {
     organization: { name: string; slug: string };
+    platform: ImportPlatform;
     preview: ImportPreview | null;
     /** Set instead of `preview` when the file is Clockify's project export. */
     projectPreview?: ProjectImportPreview | null;
@@ -47,12 +49,62 @@ type Props = {
 
 const SKIP = 'skip';
 
+const platforms = {
+    clockify: 'Clockify',
+    harvest: 'Harvest',
+    'toggl-track': 'Toggl Track',
+} satisfies Record<ImportPlatform, string>;
+
+const platformOptions = Object.entries(platforms).map(([value, label]) => ({
+    value,
+    label,
+}));
+
+const exportInstructions: Record<ImportPlatform, string[]> = {
+    clockify: [
+        'In Clockify, export the time as CSV (Reports → Detailed → Export → Save as CSV) or use the user data export.',
+        'Importing older history? Upload the project export first (Projects → Export → CSV, active and archived), so the projects get their status, visibility, notes and members. Then upload the time one year at a time.',
+    ],
+    harvest: [
+        'In Harvest, choose Reports → New report → Detailed time → Export → CSV. For all history, use Settings → Import/Export → Export all time.',
+        'Entries without clock times start at midnight on the reported date.',
+    ],
+    'toggl-track': [
+        'In Toggl Track, choose Reports → Detailed → Export → CSV. Turn off rounding to export the recorded time.',
+        'On the free plan, an admin can export one year at a time under Settings → Data Export → Time Entries.',
+    ],
+};
+
+const importCoverage: Record<
+    ImportPlatform,
+    { included: string; excluded: string }
+> = {
+    clockify: {
+        included:
+            'Time entries with client, project, task, description, tags and billable status. The project export also includes status, visibility, notes, estimates and project members.',
+        excluded: 'Historical hourly rates and amounts, invoices and expenses.',
+    },
+    harvest: {
+        included:
+            'Time entries with client, project, task, notes and billable status.',
+        excluded:
+            'Project settings, historical hourly rates and amounts, invoices, expenses and approval status.',
+    },
+    'toggl-track': {
+        included:
+            'Time entries with client, project, task, description, tags and billable status.',
+        excluded:
+            'Project settings, historical hourly rates and amounts, and invoices.',
+    },
+};
+
 /**
- * Import from Clockify: upload the CSV export, review the preview (who the time goes to, which
+ * Import time: upload a CSV export, review the preview (who the time goes to, which
  * clients and projects are created, what is skipped and why), then import.
  */
 export default function OrganizationImport({
     organization,
+    platform,
     preview,
     projectPreview,
     memberOptions = [],
@@ -63,16 +115,27 @@ export default function OrganizationImport({
 
     return (
         <>
-            <Head title={t('Import from Clockify')} />
+            <Head title={t('Import time')} />
 
-            <div data-setting="clockify-import" tabIndex={-1}>
+            <div data-setting="time-import" tabIndex={-1}>
                 <Heading
                     variant="small"
-                    title={t('Import from Clockify')}
-                    description={t(
-                        'Move time entries, clients and projects from a Clockify CSV export into :organization.',
-                        { organization: organization.name },
-                    )}
+                    title={t('Import time')}
+                    description={
+                        preview || projectPreview
+                            ? t(
+                                  'Review the :platform export before importing.',
+                                  {
+                                      platform: platforms[platform],
+                                  },
+                              )
+                            : t(
+                                  'Move time entries, clients and projects from a CSV export into :organization.',
+                                  {
+                                      organization: organization.name,
+                                  },
+                              )
+                    }
                 />
             </div>
 
@@ -119,11 +182,16 @@ export default function OrganizationImport({
                     key={preview.token}
                     slug={organization.slug}
                     preview={preview}
+                    platform={platform}
                     memberOptions={memberOptions}
                     projectOptions={projectOptions}
                 />
             ) : (
-                <UploadStep slug={organization.slug} />
+                <UploadStep
+                    key={organization.slug + platform}
+                    slug={organization.slug}
+                    initialPlatform={platform}
+                />
             )}
         </>
     );
@@ -133,19 +201,33 @@ OrganizationImport.layout = {
     breadcrumbs: [{ title: 'Organizations', href: index() }],
 };
 
-function UploadStep({ slug }: { slug: string }) {
+function UploadStep({
+    slug,
+    initialPlatform,
+}: {
+    slug: string;
+    initialPlatform: ImportPlatform;
+}) {
     const { t } = useTranslation();
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
+    const [platform, setPlatform] = useState(initialPlatform);
+    const [submittedPlatform, setSubmittedPlatform] =
+        useState<ImportPlatform | null>(null);
     const [isUploading, setUploading] = useState(false);
+    const error =
+        submittedPlatform === platform
+            ? (errors.file ?? errors.platform)
+            : undefined;
 
     const upload = (file: File | undefined) => {
-        if (!file) {
+        if (!file || isUploading) {
             return;
         }
 
+        setSubmittedPlatform(platform);
         router.post(
             store.url(slug),
-            { file },
+            { file, platform },
             {
                 forceFormData: true,
                 onStart: () => setUploading(true),
@@ -156,26 +238,45 @@ function UploadStep({ slug }: { slug: string }) {
 
     return (
         <section className="grid gap-4" data-test="import-upload">
-            <ol className="grid list-decimal gap-1 pl-5 text-sm text-muted">
-                <li>
-                    {t(
-                        'In Clockify, export the time as CSV (Reports → Detailed → Export → Save as CSV) or use the user data export.',
-                    )}
-                </li>
-                <li>{t('Upload the file here.')}</li>
-                <li>
-                    {t(
-                        'Importing older history? Upload the project export first (Projects → Export → CSV, active and archived), so the projects get their status, visibility, notes and members. Then upload the time one year at a time.',
-                    )}
-                </li>
-                <li>
-                    {t(
-                        'Check who the time goes to and what is created, then import. Nothing is saved before that.',
-                    )}
-                </li>
-            </ol>
+            <SelectField
+                name="platform"
+                label={t('Platform')}
+                options={platformOptions}
+                value={platform}
+                onChange={(value) => {
+                    if (Object.hasOwn(platforms, value)) {
+                        setPlatform(value as ImportPlatform);
+                        setSubmittedPlatform(null);
+                    }
+                }}
+                isDisabled={isUploading}
+                className="w-full sm:max-w-72"
+                data-test="import-platform"
+            />
+
+            <div className="grid gap-1 text-sm text-muted" aria-live="polite">
+                {exportInstructions[platform].map((instruction) => (
+                    <p key={instruction}>{t(instruction)}</p>
+                ))}
+                <p>{t('Review the import before saving.')}</p>
+            </div>
+
+            <dl
+                className="grid grid-cols-[7.25rem_minmax(0,1fr)] gap-x-3 gap-y-2 border-y border-separator py-3 text-sm"
+                data-test="import-coverage"
+            >
+                <dt className="font-medium">{t('Included')}</dt>
+                <dd className="text-muted">
+                    {t(importCoverage[platform].included)}
+                </dd>
+                <dt className="font-medium">{t('Outside the import')}</dt>
+                <dd className="text-muted">
+                    {t(importCoverage[platform].excluded)}
+                </dd>
+            </dl>
 
             <DropZone
+                isDisabled={isUploading}
                 onDrop={async (event) => {
                     const item = event.items.find(
                         (dropped) => dropped.kind === 'file',
@@ -205,11 +306,11 @@ function UploadStep({ slug }: { slug: string }) {
                 </FileTrigger>
             </DropZone>
 
-            {errors.file && (
+            {error && (
                 <Alert status="danger" data-test="import-error">
                     <Alert.Indicator />
                     <Alert.Content>
-                        <Alert.Description>{errors.file}</Alert.Description>
+                        <Alert.Description>{error}</Alert.Description>
                     </Alert.Content>
                 </Alert>
             )}
@@ -220,11 +321,13 @@ function UploadStep({ slug }: { slug: string }) {
 function PreviewStep({
     slug,
     preview,
+    platform,
     memberOptions,
     projectOptions,
 }: {
     slug: string;
     preview: ImportPreview;
+    platform: ImportPlatform;
     memberOptions: SelectOption[];
     projectOptions: SelectOption[];
 }) {
@@ -233,7 +336,7 @@ function PreviewStep({
     const [members, setMembers] = useState<Record<string, string>>(() =>
         Object.fromEntries(
             preview.members.map((member) => [
-                member.email,
+                member.key,
                 member.memberId === null ? SKIP : String(member.memberId),
             ]),
         ),
@@ -320,7 +423,7 @@ function PreviewStep({
         ratesToImport.every(({ rate }) => typeof rate !== 'string');
 
     const memberChoices = (next: Record<string, string>) =>
-        Object.entries(next).map(([email, member]) => ({ email, member }));
+        Object.entries(next).map(([key, member]) => ({ key, member }));
 
     // Re-plan on the server, so the counts follow the chosen members and project.
     const replan = (nextMembers: Record<string, string>, noProject: string) =>
@@ -335,13 +438,13 @@ function PreviewStep({
                 preserveScroll: true,
                 replace: true,
                 only: ['preview'],
-                // members[0][email]=…, so PHP keeps each email with its member.
+                // Keep each source key with the chosen member when PHP reads the query.
                 queryStringArrayFormat: 'indices',
             },
         );
 
-    const chooseMember = (email: string, member: string) => {
-        const next = { ...members, [email]: member };
+    const chooseMember = (key: string, member: string) => {
+        const next = { ...members, [key]: member };
         setMembers(next);
         replan(next, projectForRowsWithoutProject);
     };
@@ -407,9 +510,15 @@ function PreviewStep({
                 )}
                 {preview.splitRows > 0 &&
                     ` ${tc(
-                        ':count entry is longer than 24 hours and is split at midnight into one entry per day, with the times from Clockify.|:count entries are longer than 24 hours and are split at midnight into one entry per day, with the times from Clockify.',
+                        ':count entry exceeds 24 hours and is split at midnight.|:count entries exceed 24 hours and are split at midnight.',
                         preview.splitRows,
                         { count: preview.splitRows },
+                    )}`}
+                {preview.dateOnlyRows > 0 &&
+                    ` ${tc(
+                        ':count entry without clock times starts at midnight on its reported date.|:count entries without clock times start at midnight on their reported dates.',
+                        preview.dateOnlyRows,
+                        { count: preview.dateOnlyRows },
                     )}`}
             </p>
 
@@ -418,13 +527,15 @@ function PreviewStep({
                     variant="small"
                     title={t('People')}
                     description={t(
-                        'Members are matched on email. Choose a member for anyone else, or skip their time.',
+                        platform === 'harvest'
+                            ? 'People without an email address are matched only when their name is unique. Check the matches and choose a member or skip their time.'
+                            : 'Members are matched on email. Choose a member for anyone else, or skip their time.',
                     )}
                 />
                 <ul className="grid gap-3">
                     {preview.members.map((member) => (
                         <li
-                            key={member.email}
+                            key={member.key}
                             className="grid gap-3 rounded-2xl bg-surface p-4 shadow-surface sm:grid-cols-[1fr_minmax(0,18rem)] sm:items-end"
                             data-test="import-member"
                         >
@@ -433,7 +544,10 @@ function PreviewStep({
                                     {member.name}
                                 </p>
                                 <p className="truncate text-sm text-muted">
-                                    {member.email} ·{' '}
+                                    {member.email && `${member.email} · `}
+                                    {!member.email &&
+                                        member.sourceUserId &&
+                                        `${t('Employee ID :id', { id: member.sourceUserId })} · `}
                                     {tc(
                                         ':count entry|:count entries',
                                         member.entries,
@@ -443,21 +557,21 @@ function PreviewStep({
                                 </p>
                             </div>
                             <SelectField
-                                name={`member-${member.email}`}
+                                name={`member-${member.key}`}
                                 label={t('Time goes to')}
                                 options={[
                                     { value: SKIP, label: t('Skip') },
                                     ...memberOptions,
                                 ]}
-                                value={members[member.email] ?? SKIP}
+                                value={members[member.key] ?? SKIP}
                                 onChange={(value) =>
-                                    chooseMember(member.email, value)
+                                    chooseMember(member.key, value)
                                 }
                                 className="min-w-0"
                                 data-test="import-member-select"
                             />
                             {/* Negative ids are pending invitations. */}
-                            {Number(members[member.email]) < 0 && (
+                            {Number(members[member.key]) < 0 && (
                                 <p
                                     className="text-sm text-muted sm:col-span-2"
                                     data-test="import-member-invited"

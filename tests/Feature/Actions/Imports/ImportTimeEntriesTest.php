@@ -1,6 +1,6 @@
 <?php
 
-use App\Actions\Imports\ImportClockifyEntries;
+use App\Actions\Imports\ImportTimeEntries;
 use App\Enums\OrganizationRole;
 use App\Enums\ProjectVisibility;
 use App\Enums\TimeEntrySource;
@@ -11,7 +11,7 @@ use App\Models\ProjectMember;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Services\Imports\ClockifyCsv;
-use App\Services\Imports\ClockifyImportPlan;
+use App\Services\Imports\TimeEntryImportPlan;
 use App\Support\CurrentOrganization;
 use Illuminate\Validation\ValidationException;
 
@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->organization->members()->attach($this->member, ['role' => OrganizationRole::Member->value]);
     app(CurrentOrganization::class)->set($this->organization);
 
-    $this->import = fn (string $csv, array $members = [], array $billable = [], array $rates = []) => app(ImportClockifyEntries::class)
+    $this->import = fn (string $csv, array $members = [], array $billable = [], array $rates = []) => app(ImportTimeEntries::class)
         ->handle($this->organization, $this->owner, ClockifyCsv::fromString($csv), $members, $billable, $rates);
 });
 
@@ -30,7 +30,7 @@ it('creates clients, projects and entries, matching members on email', function 
     $result = ($this->import)(clockifyCsv([
         clockifyRow('Webbshop', 'Acme', 'ANNA@example.com', '11-30-2026', '9:00', '11-30-2026', '17:00', 'installer app', 'Utveckling', 'SOPF'),
         clockifyRow('Kontoret', '', 'olivia@example.com', '11-04-2026', '21:30', '11-05-2026', '0:00'),
-    ]), billable: [ClockifyImportPlan::projectKey(null, 'Kontoret') => false]);
+    ]), billable: [TimeEntryImportPlan::projectKey(null, 'Kontoret') => false]);
 
     expect($result)->toMatchArray(['created' => 2, 'seconds' => 8 * 3600 + 9000, 'clientsCreated' => 1, 'projectsCreated' => 2, 'skipped' => []]);
 
@@ -109,11 +109,11 @@ it('puts rows without a project on the chosen project, or skips them', function 
         clockifyRow('Webbshop', 'Acme', 'anna@example.com', '11-30-2026', '13:00', '11-30-2026', '14:00'),
     ]);
 
-    $plan = new ClockifyImportPlan($this->organization, $this->owner, ClockifyCsv::fromString($csv));
+    $plan = new TimeEntryImportPlan($this->organization, $this->owner, ClockifyCsv::fromString($csv));
     expect($plan->rowsWithoutProject)->toBe(1)
         ->and($plan->skipped[0]['reason'])->toBe(__('The entry has no project.'));
 
-    $result = app(ImportClockifyEntries::class)->handle($this->organization, $this->owner, ClockifyCsv::fromString($csv), [], [], [], false, $internal->id);
+    $result = app(ImportTimeEntries::class)->handle($this->organization, $this->owner, ClockifyCsv::fromString($csv), [], [], [], false, $internal->id);
 
     expect($result['created'])->toBe(2)
         ->and(TimeEntry::query()->where('project_id', $internal->id)->sole()->description)->toBe('Administration');
@@ -123,7 +123,7 @@ it('ignores a chosen project from another organization for rows without a projec
     $outsider = User::factory()->create();
     $foreign = Project::factory()->for($outsider->currentOrganization)->create();
 
-    $plan = new ClockifyImportPlan($this->organization, $this->owner, ClockifyCsv::fromString(clockifyCsv([
+    $plan = new TimeEntryImportPlan($this->organization, $this->owner, ClockifyCsv::fromString(clockifyCsv([
         clockifyRow('', '', 'anna@example.com', '11-30-2026', '9:00', '11-30-2026', '10:30'),
     ])), projectForRowsWithoutProject: $foreign->id);
 
@@ -210,14 +210,14 @@ it('creates its own client and project when another organization has the same na
 
 it('gives each member the chosen rate and saves changed rates on the project', function () {
     $this->organization->update(['default_hourly_rate' => 100000]);
-    $key = ClockifyImportPlan::projectKey('Acme', 'Webbshop');
+    $key = TimeEntryImportPlan::projectKey('Acme', 'Webbshop');
 
     ($this->import)(clockifyCsv([
         clockifyRow('Webbshop', 'Acme', 'anna@example.com', '11-30-2026', '9:00', '11-30-2026', '10:00'),
         clockifyRow('Webbshop', 'Acme', 'olivia@example.com', '11-30-2026', '9:00', '11-30-2026', '10:00'),
     ]), rates: [
-        ClockifyImportPlan::rateKey($key, $this->member->id) => 125000,
-        ClockifyImportPlan::rateKey($key, $this->owner->id) => null,
+        TimeEntryImportPlan::rateKey($key, $this->member->id) => 125000,
+        TimeEntryImportPlan::rateKey($key, $this->owner->id) => null,
     ]);
 
     $project = Project::query()->where('name', 'Webbshop')->sole();
@@ -228,11 +228,11 @@ it('gives each member the chosen rate and saves changed rates on the project', f
 });
 
 it('ignores rates on projects that are not billable', function () {
-    $key = ClockifyImportPlan::projectKey(null, 'Kontoret');
+    $key = TimeEntryImportPlan::projectKey(null, 'Kontoret');
 
     ($this->import)(clockifyCsv([
         clockifyRow('Kontoret', '', 'anna@example.com', '11-30-2026', '9:00', '11-30-2026', '10:00'),
-    ]), billable: [$key => false], rates: [ClockifyImportPlan::rateKey($key, $this->member->id) => 125000]);
+    ]), billable: [$key => false], rates: [TimeEntryImportPlan::rateKey($key, $this->member->id) => 125000]);
 
     expect(ProjectMember::query()->exists())->toBeFalse()
         ->and(TimeEntry::query()->sole()->hourly_rate)->toBeNull();
@@ -256,8 +256,8 @@ it('updates the rate and billable setting of entries an earlier import created, 
 
     // E.g. the project was not billable at the first import.
     $imported->update(['is_billable' => false]);
-    $rates = [ClockifyImportPlan::rateKey('acme|webbshop', $this->member->id) => 125000, ClockifyImportPlan::rateKey('acme|webbshop', $this->owner->id) => 125000];
-    $result = app(ImportClockifyEntries::class)->handle($this->organization, $this->owner, ClockifyCsv::fromString($csv), [], [], $rates, updateExisting: true);
+    $rates = [TimeEntryImportPlan::rateKey('acme|webbshop', $this->member->id) => 125000, TimeEntryImportPlan::rateKey('acme|webbshop', $this->owner->id) => 125000];
+    $result = app(ImportTimeEntries::class)->handle($this->organization, $this->owner, ClockifyCsv::fromString($csv), [], [], $rates, updateExisting: true);
 
     expect($result)->toMatchArray(['created' => 0, 'updated' => 1])
         ->and($imported->fresh()->hourly_rate)->toBe(125000)
@@ -290,12 +290,12 @@ it('puts time on an invitation chosen by hand, using the invited person\'s exist
     $otto = User::factory()->create(['email' => 'otto@example.com']);
     $otherOrganization = $otto->currentOrganization;
     $invitation = OrganizationInvitation::factory()->for($this->organization)->create(['email' => 'otto@example.com', 'invited_by' => $this->owner->id]);
-    $key = ClockifyImportPlan::projectKey('Acme', 'Webbshop');
+    $key = TimeEntryImportPlan::projectKey('Acme', 'Webbshop');
 
     ($this->import)(clockifyCsv([
         clockifyRow('Webbshop', 'Acme', 'otto.private@example.net', '11-30-2026', '9:00', '11-30-2026', '10:00', user: 'Otto'),
-    ]), members: ['otto.private@example.net' => ClockifyImportPlan::invitationMemberId($invitation->id)], rates: [
-        ClockifyImportPlan::rateKey($key, ClockifyImportPlan::invitationMemberId($invitation->id)) => 110000,
+    ]), members: ['otto.private@example.net' => TimeEntryImportPlan::invitationMemberId($invitation->id)], rates: [
+        TimeEntryImportPlan::rateKey($key, TimeEntryImportPlan::invitationMemberId($invitation->id)) => 110000,
     ]);
 
     expect(User::query()->where('email', 'otto@example.com')->count())->toBe(1)
@@ -319,8 +319,8 @@ it('never uses expired invitations, other organizations\' invitations or private
         clockifyRow('Hemligt', '', 'gus@example.com', '11-30-2026', '9:00', '11-30-2026', '10:00'),
         clockifyRow('Hemligt', '', 'hal@example.com', '11-30-2026', '9:00', '11-30-2026', '10:00'),
     ]), members: [
-        'eva@example.com' => ClockifyImportPlan::invitationMemberId($expired->id),
-        'fia@example.com' => ClockifyImportPlan::invitationMemberId($foreign->id),
+        'eva@example.com' => TimeEntryImportPlan::invitationMemberId($expired->id),
+        'fia@example.com' => TimeEntryImportPlan::invitationMemberId($foreign->id),
     ]);
 
     expect($result['created'])->toBe(1)

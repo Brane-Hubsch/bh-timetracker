@@ -236,8 +236,8 @@ export function settingsCategories(
                       icon: Download,
                       fields: [
                           {
-                              label: 'Import from Clockify',
-                              selector: '[data-setting="clockify-import"]',
+                              label: 'Import time',
+                              selector: '[data-setting="time-import"]',
                           },
                       ],
                   },
