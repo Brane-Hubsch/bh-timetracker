@@ -32,7 +32,7 @@ export default function ManagePasskeys(props: Props) {
                 )}
             />
 
-            <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface">
+            <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface dark:divide-field-border">
                 {passkeys.map((passkey) => (
                     <PasskeyItem
                         key={passkey.id}

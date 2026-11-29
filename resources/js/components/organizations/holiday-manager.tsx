@@ -131,7 +131,7 @@ export function HolidayManager({ organizationSlug, holidays, years }: Props) {
                             })}
                         </span>
                     </p>
-                    <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface">
+                    <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface dark:divide-field-border">
                         {items?.map((holiday) => (
                             <li
                                 key={holiday.id}

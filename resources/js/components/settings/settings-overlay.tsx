@@ -345,7 +345,7 @@ export function SettingsOverlay({
                         {t(title)}
                     </Modal.Heading>
 
-                    <header className="border-b border-separator bg-surface pt-[env(safe-area-inset-top)] md:hidden">
+                    <header className="border-b border-separator bg-surface pt-[env(safe-area-inset-top)] md:hidden dark:border-field-border">
                         <div className="flex min-h-13 items-center gap-2 px-4">
                             <div className="min-w-0 flex-1">
                                 <div className="truncate text-base font-semibold">
@@ -388,7 +388,7 @@ export function SettingsOverlay({
                     </header>
 
                     {categories.length > 1 && (
-                        <aside className="hidden h-full min-h-0 w-[264px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-separator bg-surface-secondary p-4 pt-6 md:flex">
+                        <aside className="hidden h-full min-h-0 w-[264px] shrink-0 flex-col gap-4 overflow-y-auto border-r border-separator bg-surface-secondary p-4 pt-6 md:flex dark:border-field-border">
                             {organization ? (
                                 <div className="flex items-center gap-3">
                                     <LogoImage

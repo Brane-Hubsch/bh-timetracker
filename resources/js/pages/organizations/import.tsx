@@ -605,7 +605,7 @@ function PreviewStep({
                                                             {t('Hourly rate')}
                                                         </span>
                                                     </p>
-                                                    <ul className="divide-y divide-separator">
+                                                    <ul className="divide-y divide-separator dark:divide-field-border">
                                                         {project.rates.map(
                                                             (rate) => (
                                                                 <ImportRateRow

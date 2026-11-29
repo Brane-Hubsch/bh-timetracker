@@ -13,7 +13,7 @@ import { useMainNavigation } from '@/lib/navigation';
 import { cn } from '@/lib/utils';
 
 const cardClass =
-    'divide-y divide-separator rounded-xl border border-separator bg-surface';
+    'divide-y divide-separator rounded-xl border border-separator bg-surface dark:divide-field-border';
 
 function SidebarSetting({
     title,
@@ -81,6 +81,12 @@ export default function Sidebar() {
             <Head title={t('Sidebar')} />
 
             <section className="grid gap-6">
+                <p className="text-sm text-muted">
+                    {t(
+                        'Choose which links appear in your sidebar and in what order.',
+                    )}
+                </p>
+
                 <div className={cardClass} data-setting="sidebar-search">
                     <SidebarSetting
                         title="Search"

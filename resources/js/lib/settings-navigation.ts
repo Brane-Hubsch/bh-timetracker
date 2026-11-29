@@ -15,6 +15,10 @@ export function syncSettingsBaseUrl(
     settingsBaseUrl = modal?.baseUrl;
 }
 
+export function settingsBaseHeaders(baseUrl = settingsBaseUrl) {
+    return baseUrl ? { 'X-InertiaUI-Modal-Base-Url': baseUrl } : undefined;
+}
+
 export function settingsVisitOptions(
     href: string | URL,
     options: VisitOptions,
@@ -33,7 +37,7 @@ export function settingsVisitOptions(
     const base = settingsBaseUrl ?? current.pathname + current.search;
     const read = (options.method ?? 'get') === 'get';
     return {
-        headers: { ...options.headers, 'X-InertiaUI-Modal-Base-Url': base },
+        headers: { ...options.headers, ...settingsBaseHeaders(base) },
         ...((settingsBaseUrl && options.only?.length) ||
         (read && !options.except?.length)
             ? {

@@ -529,7 +529,7 @@ export default function OrganizationEdit({
                         )}
                     </div>
 
-                    <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface">
+                    <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface dark:divide-field-border">
                         {members.map((member) => {
                             const canChangeRole =
                                 member.role !== 'owner' &&
@@ -736,7 +736,7 @@ export default function OrganizationEdit({
                                 'People who have yet to accept their invitation.',
                             )}
                         />
-                        <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface">
+                        <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface dark:divide-field-border">
                             {invitations.length === 0 && (
                                 <li className="p-4 text-sm text-muted">
                                     {t('No pending invitations.')}

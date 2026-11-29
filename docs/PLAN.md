@@ -801,7 +801,7 @@ Beställt i efterhand. Utöver att fylla i tider i efterhand kan man starta och 
 
 Under **Inställningar → Profil → Talformat** kan användaren välja decimaltecken (komma eller punkt)
 och tusentalsavgränsning (mellanslag, komma, punkt eller ingen). Standardformatet följer appens språk.
-Förhandsvisningen ändras direkt och valet börjar gälla i alla organisationer när det sparas.
+Förhandsvisningen ändras direkt och valet sparas automatiskt för alla organisationer.
 Samma tecken kan inte användas för decimaler och tusental. Återställning väljer språkets format igen.
 
 Valet gäller för antal, belopp, timmar, andelar, diagram och numerisk inmatning i webbappen.
@@ -824,9 +824,9 @@ På fliken Medlemmar visas väntande inbjudningar i ett eget avsnitt för den so
 - **Desktop.** Stor centrerad dialog över arbetsvyn, med sök och kategorier till vänster. Dialogen fyller fönstret under 1008 px bredd eller 688 px höjd. Från 768 px bredd finns sidomenyn kvar i helskärm.
 - **Mobil.** Kant i kant med horisontellt rullbara kategoriflikar i toppbaren. Den valda fliken namnger innehållet. Sökikonen öppnar ett bottenark med sökfält och träffar. Appens bottennavigation döljs medan något av överläggen är öppet.
 - **Sök.** Översatta kategorier, fältnamn och hjälptexter indexeras för det öppna överlägget. Sökningen följer kategoriernas behörigheter. En träff öppnar rätt kategori och visar det matchande fältet. På mobil stängs sökarket när en träff väljs.
-- **Automatiskt sparande.** Timer, utseende, sidomeny och organisationens varumärkesfärg sparas när valet ändras och bekräftas med ”Sparat”. Formulär för kontouppgifter, talformat, organisationsnamn samt tid och debitering sparas samlat.
+- **Sparande.** Timer, talformat, utseende, sidomeny och organisationens varumärkesfärg sparas när valet ändras. I kontouppgifterna och organisationsnamnet visas Spara i ett ändrat fält. Ändringar i kontouppgifterna sparas tillsammans. Tid och debitering sparas samlat.
 - **Navigering.** En gemensam HeroUI-dialog i `AppLayout` visar panelen som skickas med svar från Inertia Modal. Arbetsvyn behåller sitt tillstånd och sin rullning. Inställningslänkarna behåller sina URL:er och öppnar över kalendern vid ett direktbesök. Kontomenyn, Mer, kommandomenyn och inställningsgenvägen använder samma länkar. Appen visar ⌘ på Mac och Ctrl på PC i genvägsetiketterna.
-- **Formulär.** Panelerna använder befintliga actions och behörigheter. Allmänt och Tid och debitering kan sparas oberoende och återgår till samma kategori. Säkerhet kräver passkey-bekräftelse eller e-post när sessionen behöver bekräftas. Clockify-importen visar sin förhandsvisning i överlägget.
+- **Formulär.** Panelerna använder befintliga actions och behörigheter. Allmänt och Tid och debitering kan sparas oberoende och återgår till samma kategori. Säkerhetsfliken visar bekräftelse med passkey eller e-postlänk när sessionen behöver bekräftas och öppnar säkerhetsinställningarna efter bekräftelsen. Clockify-importen visar sin förhandsvisning i överlägget.
 
 ### Tillägg efter Fas 6: uppdatering när man kommer tillbaka (2026-11-24)
 
