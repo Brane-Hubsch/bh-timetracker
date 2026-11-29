@@ -1,7 +1,9 @@
-import { isMac } from '@/components/command-palette';
+import { isMac } from '@/lib/shortcuts';
 
 /** The keys that save a dialog's form, for `aria-keyshortcuts`. */
-export const SUBMIT_SHORTCUT = 'Meta+Enter Control+Enter';
+export function submitShortcut(): string {
+    return isMac() ? 'Meta+Enter' : 'Control+Enter';
+}
 
 /**
  * A small "⌘↵" (or "Ctrl ↵") hint inside a dialog's save button, on desktop only, so the

@@ -1,5 +1,12 @@
 import { useEffect, useRef } from 'react';
 
+export function isMac(): boolean {
+    return (
+        typeof navigator !== 'undefined' &&
+        /mac|iphone|ipad/i.test(navigator.userAgent)
+    );
+}
+
 /**
  * App shortcuts. The app layout listens for keys and announces the action; pages that
  * handle it (the calendar, reports) subscribe with useShortcut. Actions nobody handles fall back to

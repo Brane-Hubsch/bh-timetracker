@@ -12,7 +12,10 @@ export default function DeleteUser() {
     const [isOpen, setOpen] = useState(false);
 
     return (
-        <section className="grid gap-4 rounded-2xl border border-danger/30 p-4">
+        <section
+            className="grid gap-4 rounded-2xl border border-danger/25 bg-danger/10 p-4"
+            data-setting="delete-account"
+        >
             <Heading
                 variant="small"
                 title={t('Delete account')}

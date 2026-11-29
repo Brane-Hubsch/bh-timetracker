@@ -28,7 +28,7 @@ class OrganizationMemberController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Member role updated.')]);
 
-        return to_route('organizations.edit', ['organization' => $organization->slug]);
+        return to_route('organizations.edit', ['organization' => $organization->slug, 'section' => 'members']);
     }
 
     /**
@@ -42,7 +42,7 @@ class OrganizationMemberController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Member removed.')]);
 
-        return to_route('organizations.edit', ['organization' => $organization->slug]);
+        return to_route('organizations.edit', ['organization' => $organization->slug, 'section' => 'members']);
     }
 
     /**

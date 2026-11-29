@@ -1,10 +1,14 @@
 import { router, usePage } from '@inertiajs/react';
-import { Fragment, useEffect, useState } from 'react';
-import { isMac } from '@/components/command-palette';
+import { useEffect, useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { startTimer, stopTimer } from '@/components/time/running-timer';
 import { useTranslation } from '@/lib/i18n';
-import { shortcutFor, triggerShortcut, useShortcut } from '@/lib/shortcuts';
+import {
+    isMac,
+    shortcutFor,
+    triggerShortcut,
+    useShortcut,
+} from '@/lib/shortcuts';
 import { edit as editProfile } from '@/routes/profile';
 import { index as timeIndex } from '@/routes/time';
 
@@ -87,11 +91,10 @@ export function KeyboardShortcutsDialog() {
     const [isOpen, setOpen] = useState(false);
     useShortcut('help', () => setOpen(true));
 
-    const mac = isMac();
-    const mod = mac ? '⌘' : 'Ctrl';
+    const mod = isMac() ? '⌘' : 'Ctrl';
     const groups: {
         title: string;
-        rows: [keys: string[], label: string, alternative?: string[]][];
+        rows: [keys: string[], label: string][];
     }[] = [
         {
             title: t('Everywhere'),
@@ -99,11 +102,7 @@ export function KeyboardShortcutsDialog() {
                 [['N'], t('Report time')],
                 [['T'], t('Start or stop the timer')],
                 [[mod, 'K'], t('Search and commands')],
-                [
-                    [mod, ','],
-                    t('Open settings'),
-                    mac ? ['Ctrl', ','] : undefined,
-                ],
+                [[mod, ','], t('Open settings')],
                 [['?'], t('Show keyboard shortcuts')],
             ],
         },
@@ -138,7 +137,7 @@ export function KeyboardShortcutsDialog() {
                             {group.title}
                         </h3>
                         <dl className="grid gap-2">
-                            {group.rows.map(([keys, label, alternative]) => (
+                            {group.rows.map(([keys, label]) => (
                                 <div
                                     key={label}
                                     className="flex items-center justify-between gap-4 text-sm"
@@ -146,22 +145,10 @@ export function KeyboardShortcutsDialog() {
                                     <dt>{label}</dt>
                                     <dd className="flex shrink-0 gap-1">
                                         {keys.map((key) => (
-                                            <Fragment key={key}>
-                                                <ShortcutKey>{key}</ShortcutKey>
-                                            </Fragment>
+                                            <ShortcutKey key={key}>
+                                                {key}
+                                            </ShortcutKey>
                                         ))}
-                                        {alternative && (
-                                            <>
-                                                <span className="self-center px-0.5 text-xs text-muted">
-                                                    {t('or')}
-                                                </span>
-                                                {alternative.map((key) => (
-                                                    <ShortcutKey key={key}>
-                                                        {key}
-                                                    </ShortcutKey>
-                                                ))}
-                                            </>
-                                        )}
                                     </dd>
                                 </div>
                             ))}

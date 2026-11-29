@@ -812,20 +812,21 @@ CSV använder decimaltecknet utan gruppering och XLSX innehåller numeriska cell
 
 I **Inställningar → Sidomeny** går det att visa eller dölja Sök, de menylänkar som är tillgängliga för den aktuella organisationen och genvägen Lägg till. Reglaget Lägg till styr plusknappen i sidomenyn. Menylänkarna kan ordnas om med mus, pekskärm och tangentbord. Synlighet och ordning gäller direkt i sidomenyn på desktop och i mobilens bottennavigering och Mer-panel. Båda sparas på användarkontot, gemensamt för webbläsare, enheter och organisationer. Om kontot saknar en sparad inställning importeras den från den aktiva organisationens lokala inställningar när den först hittas. En pågående timer kan alltid öppnas och stoppas från sidomenyn.
 
-### Förslag till inställningar i överlägg
+### Inställningar i överlägg
 
 [Design i TimeReport](https://www.figma.com/design/KpKv5XyY4IdFjW63GlbyRi/TimeReport?node-id=854-2338).
-Kontomenyn öppnar **Inställningar** med Profil, Säkerhet, Utseende, Sidomeny och AI-kopplingar.
+Kontomenyn öppnar **Inställningar** med Profil, Säkerhet, Utseende, Sidomeny, AI-kopplingar och Organisationer.
 **Organisationsinställningar** öppnas separat och visar namnet på organisationen samt Allmänt,
-Tid och debitering, Medlemmar och inbjudningar, Helgdagar, Import och Hantera organisation
-enligt befintlig behörighet. Organisationsväljaren länkar även till översikten över organisationer.
+Tid och debitering, Medlemmar, Helgdagar, Import och Hantera organisation
+enligt befintlig behörighet. **Hantera** i fliken Organisationer väljer organisationen och öppnar dess inställningar.
+På fliken Medlemmar visas väntande inbjudningar i ett eget avsnitt för den som har behörighet.
 
-- **Desktop.** Stor centrerad dialog över arbetsvyn, med sök och kategorier till vänster. Som startvärden används Pladders gränser. Dialogen fyller fönstret under 1008 px bredd eller 688 px höjd. På fönster som rymmer två kolumner finns sidomenyn kvar i helskärm.
+- **Desktop.** Stor centrerad dialog över arbetsvyn, med sök och kategorier till vänster. Dialogen fyller fönstret under 1008 px bredd eller 688 px höjd. Från 768 px bredd finns sidomenyn kvar i helskärm.
 - **Mobil.** Kant i kant med horisontellt rullbara kategoriflikar i toppbaren. Den valda fliken namnger innehållet. Sökikonen öppnar ett bottenark med sökfält och träffar. Appens bottennavigation döljs medan något av överläggen är öppet.
-- **Sök.** Indexera översatta kategorier, fältnamn och relevanta sökord för det öppna överlägget. Filtrera med samma behörigheter som kategorierna. En träff öppnar rätt kategori och visar det matchande fältet. På mobil stängs sökarket när en träff väljs.
-- **Genomförande.** Montera en gemensam HeroUI-dialog i `AppLayout` och behåll arbetsvyn monterad. Låt en typad frågeparameter på arbetsvyn ange överlägg och kategori. Hämta paneldata med en avgränsad Inertia-partiell uppdatering och bevara sidans tillstånd och rullning. Befintliga inställningslänkar ska fortsätta öppna sina kategorier, med en behörig arbetsvy bakom vid direktbesök. Anslut kontomenyn, Mer, ⌘K och ⌘+, / Ctrl+, till samma öppningsfunktion.
-- **Formulär.** Återanvänd befintliga formulär, actions och behörigheter. Låt sparning och validering återvända till samma kategori. Dela formuläret för organisationsuppgifter i uppdateringar av de fält som skickats så att Allmänt och Tid och debitering kan sparas oberoende. Behåll passkey-bekräftelse, förhandsvisning och steg i Clockify-importen samt bekräftelser för borttagning.
-- **Acceptans.** Verifiera storleksbyte med osparade fält, bakåt/framåt och direktlänk, fokus när en dialog stängs, sök inom respektive överlägg samt att bottennavigationen döljs för båda på mobil. Bekräfta även att ägare, admin och medlem får rätt kategorier och att en annan organisation aldrig läses eller ändras via överlägget.
+- **Sök.** Översatta kategorier, fältnamn och hjälptexter indexeras för det öppna överlägget. Sökningen följer kategoriernas behörigheter. En träff öppnar rätt kategori och visar det matchande fältet. På mobil stängs sökarket när en träff väljs.
+- **Automatiskt sparande.** Timer, utseende, sidomeny och organisationens varumärkesfärg sparas när valet ändras och bekräftas med ”Sparat”. Formulär för kontouppgifter, talformat, organisationsnamn samt tid och debitering sparas samlat.
+- **Navigering.** En gemensam HeroUI-dialog i `AppLayout` visar panelen som skickas med svar från Inertia Modal. Arbetsvyn behåller sitt tillstånd och sin rullning. Inställningslänkarna behåller sina URL:er och öppnar över kalendern vid ett direktbesök. Kontomenyn, Mer, kommandomenyn och inställningsgenvägen använder samma länkar. Appen visar ⌘ på Mac och Ctrl på PC i genvägsetiketterna.
+- **Formulär.** Panelerna använder befintliga actions och behörigheter. Allmänt och Tid och debitering kan sparas oberoende och återgår till samma kategori. Säkerhet kräver passkey-bekräftelse eller e-post när sessionen behöver bekräftas. Clockify-importen visar sin förhandsvisning i överlägget.
 
 ### Tillägg efter Fas 6: uppdatering när man kommer tillbaka (2026-11-24)
 

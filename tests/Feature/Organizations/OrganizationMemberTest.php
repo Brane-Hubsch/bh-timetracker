@@ -27,7 +27,7 @@ class OrganizationMemberTest extends TestCase
                 'role' => OrganizationRole::Admin->value,
             ]);
 
-        $response->assertRedirect(route('organizations.edit', $organization));
+        $response->assertRedirect(route('organizations.edit', ['organization' => $organization, 'section' => 'members']));
 
         $this->assertEquals(
             OrganizationRole::Admin->value,
@@ -107,7 +107,7 @@ class OrganizationMemberTest extends TestCase
             ->actingAs($owner)
             ->delete(route('organizations.members.destroy', [$organization, $member]));
 
-        $response->assertRedirect(route('organizations.edit', $organization));
+        $response->assertRedirect(route('organizations.edit', ['organization' => $organization, 'section' => 'members']));
 
         $this->assertFalse($member->fresh()->belongsToOrganization($organization));
     }

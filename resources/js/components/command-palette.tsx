@@ -53,7 +53,7 @@ import { logoutAndFlush } from '@/components/user-menu';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useSwitchOrganization } from '@/hooks/use-switch-organization';
 import { useTranslation } from '@/lib/i18n';
-import { triggerShortcut } from '@/lib/shortcuts';
+import { isMac, triggerShortcut } from '@/lib/shortcuts';
 import { commandPalette } from '@/routes';
 import { edit as editAiConnections } from '@/routes/ai-connections';
 import { edit as editAppearance } from '@/routes/appearance';
@@ -111,10 +111,6 @@ const CommandPaletteContext = createContext<{ open: () => void }>({
 export function useCommandPalette(): { open: () => void } {
     return use(CommandPaletteContext);
 }
-
-export const isMac = (): boolean =>
-    typeof navigator !== 'undefined' &&
-    /mac|iphone|ipad/i.test(navigator.userAgent);
 
 /** "⌘ K" on Apple devices, "Ctrl K" elsewhere. */
 export function CommandPaletteShortcut({ className }: { className?: string }) {

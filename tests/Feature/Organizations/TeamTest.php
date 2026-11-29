@@ -189,8 +189,8 @@ it('adds and removes a workspace profile picture without changing the user profi
         ->where('members.1.avatar', $avatar));
     $this->get(route('reports.summary', $slug))->assertInertia(fn (Assert $page) => $page
         ->where('options.members.1.avatar', $avatar));
-    $this->get(route('organizations.edit', $slug))->assertInertia(fn (Assert $page) => $page
-        ->where('members.1.avatar', $avatar));
+    $this->get(route('organizations.edit', ['organization' => $slug, 'section' => 'members']))->assertInertia(fn (Assert $page) => $page
+        ->where('_inertiaui_modal.props.members.1.avatar', $avatar));
 
     $project = Project::factory()->for($this->organization)->create();
     $project->members()->attach($this->member);

@@ -35,6 +35,9 @@ declare module '@inertiajs/core' {
             sidebarOrder: string[] | null;
             currentOrganization: Organization | null;
             timerEnabled: boolean;
+            _inertiaui_modal?:
+                | import('@/lib/settings-navigation').SettingsModalPage
+                | null;
             organizations: Organization[];
             /** Permissions in the current organization. */
             can: OrganizationPermissions | null;

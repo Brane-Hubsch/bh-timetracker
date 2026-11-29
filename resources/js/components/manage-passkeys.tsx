@@ -23,7 +23,7 @@ export default function ManagePasskeys(props: Props) {
     };
 
     return (
-        <section className="grid gap-4">
+        <section className="grid gap-4" data-setting="passkeys">
             <Heading
                 variant="small"
                 title={t('Passkeys')}

@@ -17,7 +17,7 @@ import { DatePickerField } from '@/components/form/date-picker-field';
 import { DurationInputField } from '@/components/form/duration-input-field';
 import { FieldPair } from '@/components/form/field-pair';
 import {
-    SUBMIT_SHORTCUT,
+    submitShortcut,
     SubmitShortcutHint,
 } from '@/components/form/submit-shortcut';
 import { TagInput } from '@/components/form/tag-input';
@@ -745,7 +745,7 @@ export function TimeEntryForm({
                                 <Button
                                     onPress={stopTimerFromForm}
                                     isPending={processing}
-                                    aria-keyshortcuts={SUBMIT_SHORTCUT}
+                                    aria-keyshortcuts={submitShortcut()}
                                     data-test="timer-stop"
                                 >
                                     {t('Stop')}
@@ -761,7 +761,7 @@ export function TimeEntryForm({
                                     type="submit"
                                     form={isAbsence ? ABSENCE_FORM_ID : FORM_ID}
                                     isPending={processing}
-                                    aria-keyshortcuts={SUBMIT_SHORTCUT}
+                                    aria-keyshortcuts={submitShortcut()}
                                     data-test={
                                         isAbsence
                                             ? 'absence-save'

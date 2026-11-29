@@ -16,7 +16,7 @@ class TimerPreferenceController extends Controller
     {
         $update->handle($user, $request->boolean('timer_enabled'));
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Timer preference saved.')]);
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Saved'), 'timeout' => 2400]);
 
         return to_route('profile.edit');
     }

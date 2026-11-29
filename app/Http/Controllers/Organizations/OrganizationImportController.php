@@ -7,6 +7,7 @@ use App\Actions\Imports\ImportClockifyProjects;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Imports\ClockifyImportChoicesRequest;
 use App\Http\Requests\Imports\UploadClockifyImportRequest;
+use App\Http\Responses\SettingsOverlayResponse;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
@@ -19,7 +20,6 @@ use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
-use Inertia\Response;
 
 /**
  * Import from Clockify in three steps: upload the CSV export, review a preview (map users to
@@ -40,12 +40,13 @@ class OrganizationImportController extends Controller
         //
     }
 
-    public function create(Organization $organization): Response
+    public function create(#[CurrentUser] User $user, Organization $organization): SettingsOverlayResponse
     {
         Gate::authorize('import', $organization);
 
-        return Inertia::render('organizations/import', [
-            'organization' => ['name' => $organization->name, 'slug' => $organization->slug],
+        return new SettingsOverlayResponse('organizations/import', [
+            'organization' => ['name' => $organization->name, 'slug' => $organization->slug, 'logo' => $organization->logoUrl()],
+            'permissions' => $user->toOrganizationPermissions($organization),
             'preview' => null,
         ]);
     }
@@ -63,7 +64,7 @@ class OrganizationImportController extends Controller
         return to_route('organizations.import.show', ['organization' => $organization->slug, 'import' => $token]);
     }
 
-    public function show(ClockifyImportChoicesRequest $request, #[CurrentUser] User $user, Organization $organization, string $import): Response|RedirectResponse
+    public function show(ClockifyImportChoicesRequest $request, #[CurrentUser] User $user, Organization $organization, string $import): SettingsOverlayResponse|RedirectResponse
     {
         Gate::authorize('import', $organization);
 
@@ -74,15 +75,16 @@ class OrganizationImportController extends Controller
         }
 
         if (ClockifyProjectsCsv::matches($contents)) {
-            return $this->projectPreview($request, $organization, $import, $contents);
+            return $this->projectPreview($request, $user, $organization, $import, $contents);
         }
 
         $canSetRates = $user->can('viewRates', $organization);
         $plan = new ClockifyImportPlan($organization, $user, ClockifyCsv::fromString($contents), $request->memberMap(), $request->billableByProject(), $canSetRates ? $request->rates() : [], $request->projectForRowsWithoutProject());
         $rates = collect($plan->rates)->groupBy('projectKey');
 
-        return Inertia::render('organizations/import', [
-            'organization' => ['name' => $organization->name, 'slug' => $organization->slug],
+        return new SettingsOverlayResponse('organizations/import', [
+            'organization' => ['name' => $organization->name, 'slug' => $organization->slug, 'logo' => $organization->logoUrl()],
+            'permissions' => $user->toOrganizationPermissions($organization),
             'preview' => [
                 'token' => $import,
                 'dateFormat' => strtr($plan->csv->dateFormat, ['m' => 'MM', 'd' => 'DD', 'Y' => 'YYYY']),
@@ -186,12 +188,13 @@ class OrganizationImportController extends Controller
     /**
      * The preview of a project export: which projects are created, and how existing ones change.
      */
-    private function projectPreview(ClockifyImportChoicesRequest $request, Organization $organization, string $import, string $contents): Response
+    private function projectPreview(ClockifyImportChoicesRequest $request, User $user, Organization $organization, string $import, string $contents): SettingsOverlayResponse
     {
         $plan = new ClockifyProjectPlan($organization, ClockifyProjectsCsv::fromString($contents), $request->billableByProject());
 
-        return Inertia::render('organizations/import', [
-            'organization' => ['name' => $organization->name, 'slug' => $organization->slug],
+        return new SettingsOverlayResponse('organizations/import', [
+            'organization' => ['name' => $organization->name, 'slug' => $organization->slug, 'logo' => $organization->logoUrl()],
+            'permissions' => $user->toOrganizationPermissions($organization),
             'preview' => null,
             'projectPreview' => [
                 'token' => $import,

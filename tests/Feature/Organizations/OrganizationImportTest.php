@@ -37,7 +37,7 @@ it('shows the upload step to owners and admins only', function () {
     $this->actingAs($this->owner)
         ->get(route('organizations.import.create', $this->slug))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page->component('organizations/import')->where('preview', null));
+        ->assertInertia(fn (Assert $page) => $page->where('_inertiaui_modal.component', 'organizations/import')->where('_inertiaui_modal.props.preview', null));
 
     $this->actingAs($this->member)->get(route('organizations.import.create', $this->slug))->assertForbidden();
     ($this->upload)($this->member)->assertForbidden();
@@ -50,17 +50,17 @@ it('uploads an export and previews what will be imported', function () {
     $this->get(route('organizations.import.show', [$this->slug, $token]))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
-            ->component('organizations/import')
-            ->where('preview.rows', 3)
-            ->where('preview.importable', 2)
-            ->where('preview.skippedCount', 1)
-            ->where('preview.skippedReasons.0.count', 1)
-            ->where('preview.from', '2026-11-26')
-            ->where('preview.newClients', ['Acme'])
-            ->where('preview.members.2.email', 'dennis@example.com')
-            ->where('preview.members.2.memberId', null)
-            ->where('preview.projects.0.isNew', true)
-            ->has('memberOptions', 2));
+            ->where('_inertiaui_modal.component', 'organizations/import')
+            ->where('_inertiaui_modal.props.preview.rows', 3)
+            ->where('_inertiaui_modal.props.preview.importable', 2)
+            ->where('_inertiaui_modal.props.preview.skippedCount', 1)
+            ->where('_inertiaui_modal.props.preview.skippedReasons.0.count', 1)
+            ->where('_inertiaui_modal.props.preview.from', '2026-11-26')
+            ->where('_inertiaui_modal.props.preview.newClients', ['Acme'])
+            ->where('_inertiaui_modal.props.preview.members.2.email', 'dennis@example.com')
+            ->where('_inertiaui_modal.props.preview.members.2.memberId', null)
+            ->where('_inertiaui_modal.props.preview.projects.0.isNew', true)
+            ->has('_inertiaui_modal.props.memberOptions', 2));
 
     // Nothing is saved before the import.
     expect(TimeEntry::query()->count())->toBe(0)
@@ -75,9 +75,9 @@ it('recomputes the preview with the chosen members', function () {
         ['email' => 'olivia@example.com', 'member' => 'skip'],
     ]]))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('preview.importable', 2)
-            ->where('preview.members.2.memberId', $this->member->id)
-            ->where('preview.members.1.memberId', null));
+            ->where('_inertiaui_modal.props.preview.importable', 2)
+            ->where('_inertiaui_modal.props.preview.members.2.memberId', $this->member->id)
+            ->where('_inertiaui_modal.props.preview.members.1.memberId', null));
 });
 
 it('imports with the chosen members and billable settings and reports the result', function () {
@@ -148,16 +148,16 @@ it('prefills each member\'s rate per project from the rate order', function () {
 
     $this->get(route('organizations.import.show', [$this->slug, $token]))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('preview.currency', 'SEK')
+            ->where('_inertiaui_modal.props.preview.currency', 'SEK')
             // Existing project: the member's rate on the project.
-            ->where('preview.projects.0.name', 'Webbshop')
-            ->where('preview.projects.0.rates.0.memberId', $this->member->id)
-            ->where('preview.projects.0.rates.0.defaultRate', 120000)
-            ->where('preview.projects.0.rates.0.seconds', 8 * 3600)
+            ->where('_inertiaui_modal.props.preview.projects.0.name', 'Webbshop')
+            ->where('_inertiaui_modal.props.preview.projects.0.rates.0.memberId', $this->member->id)
+            ->where('_inertiaui_modal.props.preview.projects.0.rates.0.defaultRate', 120000)
+            ->where('_inertiaui_modal.props.preview.projects.0.rates.0.seconds', 8 * 3600)
             // New project: the organization's default.
-            ->where('preview.projects.1.name', 'Kontoret')
-            ->where('preview.projects.1.rates.0.memberId', $this->owner->id)
-            ->where('preview.projects.1.rates.0.defaultRate', 90000));
+            ->where('_inertiaui_modal.props.preview.projects.1.name', 'Kontoret')
+            ->where('_inertiaui_modal.props.preview.projects.1.rates.0.memberId', $this->owner->id)
+            ->where('_inertiaui_modal.props.preview.projects.1.rates.0.defaultRate', 90000));
 });
 
 it('imports with chosen rates and updates entries imported before when asked', function () {
@@ -168,8 +168,8 @@ it('imports with chosen rates and updates entries imported before when asked', f
     $token = importToken((string) ($this->upload)($this->owner)->headers->get('Location'));
     $this->get(route('organizations.import.show', [$this->slug, $token]))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('preview.importable', 0)
-            ->where('preview.alreadyImported', 2));
+            ->where('_inertiaui_modal.props.preview.importable', 0)
+            ->where('_inertiaui_modal.props.preview.alreadyImported', 2));
 
     $this->post(route('organizations.import.run', [$this->slug, $token]), [
         'rates' => [['project' => 'acme|webbshop', 'member' => $this->member->id, 'rate' => 125000]],
@@ -190,11 +190,11 @@ it('offers pending invitations as people to put time on, matching them on email'
 
     $this->get(route('organizations.import.show', [$this->slug, $token]))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('preview.importable', 3)
-            ->where('preview.members.2.email', 'dennis@example.com')
-            ->where('preview.members.2.memberId', -$invitation->id)
-            ->has('memberOptions', 3)
-            ->where('memberOptions.2.value', (string) -$invitation->id));
+            ->where('_inertiaui_modal.props.preview.importable', 3)
+            ->where('_inertiaui_modal.props.preview.members.2.email', 'dennis@example.com')
+            ->where('_inertiaui_modal.props.preview.members.2.memberId', -$invitation->id)
+            ->has('_inertiaui_modal.props.memberOptions', 3)
+            ->where('_inertiaui_modal.props.memberOptions.2.value', (string) -$invitation->id));
 
     // Nothing is saved before the import.
     expect(User::query()->where('email', 'dennis@example.com')->exists())->toBeFalse();
@@ -208,8 +208,8 @@ it('tells how many rows are longer than 24 hours and split at midnight', functio
 
     $this->get(route('organizations.import.show', [$this->slug, $token]))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('preview.splitRows', 1)
-            ->where('preview.importable', 2)
-            ->where('preview.importableSeconds', 32 * 3600)
-            ->where('preview.skippedCount', 0));
+            ->where('_inertiaui_modal.props.preview.splitRows', 1)
+            ->where('_inertiaui_modal.props.preview.importable', 2)
+            ->where('_inertiaui_modal.props.preview.importableSeconds', 32 * 3600)
+            ->where('_inertiaui_modal.props.preview.skippedCount', 0));
 });

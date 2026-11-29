@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
     completeOrder,
     moveVisibleItem,
@@ -159,16 +159,27 @@ export function useSidebarOrder(items: MainNavItem[]) {
         sidebarOrder === null
             ? (parseOrder(stored, mainNavigationOrder) ?? mainNavigationOrder)
             : completeOrder(sidebarOrder, mainNavigationOrder);
+    const [pendingOrder, setPendingOrder] = useState<readonly string[] | null>(
+        null,
+    );
+    if (pendingOrder?.every((item, index) => item === savedOrder[index])) {
+        setPendingOrder(null);
+    }
+    const displayedOrder = pendingOrder ?? savedOrder;
     const byTitle = new Map(items.map((item) => [item.title, item]));
     const isVisible = (title: string) => byTitle.has(title);
-    const order = savedOrder.filter(isVisible);
+    const order = displayedOrder.filter(isVisible);
 
     function move(item: string, target: string) {
-        const next = moveVisibleItem(savedOrder, isVisible, item, target);
+        const next = moveVisibleItem(displayedOrder, isVisible, item, target);
         if (!next) {
             return;
         }
 
+        // Commit the drop in the same render that removes the drag transforms.
+        // Inertia publishes its optimistic props in a separate transition.
+        setPendingOrder(next.order);
+        let saved = false;
         router.patch(
             updateOrder(),
             { order: next.order },
@@ -176,7 +187,17 @@ export function useSidebarOrder(items: MainNavItem[]) {
                 only: ['sidebarOrder'],
                 preserveScroll: true,
                 optimistic: () => ({ sidebarOrder: next.order }),
-                onSuccess: () => router.flushAll(),
+                onSuccess: () => {
+                    saved = true;
+                    router.flushAll();
+                },
+                onFinish: () => {
+                    if (!saved) {
+                        setPendingOrder((pending) =>
+                            pending === next.order ? null : pending,
+                        );
+                    }
+                },
             },
         );
 

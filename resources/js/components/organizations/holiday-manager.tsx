@@ -4,7 +4,6 @@ import { EllipsisVertical, Plus, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 import { SelectField } from '@/components/form/select-field';
 import { TextInputField } from '@/components/form/text-input-field';
-import Heading from '@/components/heading';
 import { useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/time';
 import { destroy, store, swedish } from '@/routes/organizations/holidays';
@@ -42,13 +41,11 @@ export function HolidayManager({ organizationSlug, holidays, years }: Props) {
             className="grid scroll-mt-6 gap-4"
             data-test="holiday-manager"
         >
-            <Heading
-                variant="small"
-                title={t('Holidays')}
-                description={t(
+            <p className="text-sm text-muted">
+                {t(
                     "Days that don't count as working days, e.g. when the project page works out the hours needed per working day. Saturdays and Sundays never count.",
                 )}
-            />
+            </p>
 
             <div className="grid gap-3">
                 <Form
@@ -141,18 +138,18 @@ export function HolidayManager({ organizationSlug, holidays, years }: Props) {
                                 className="flex items-center gap-3 py-1.5 ps-4 pe-2"
                                 data-test="holiday-row"
                             >
-                                <span className="w-16 shrink-0 font-medium tabular-nums">
+                                <span className="w-16 shrink-0 text-sm font-medium tabular-nums">
                                     {formatDate(holiday.date, intlLocale, {
                                         day: 'numeric',
                                         month: 'short',
                                     })}
                                 </span>
-                                <span className="w-10 shrink-0 text-sm text-muted">
+                                <span className="w-10 shrink-0 text-xs text-muted">
                                     {formatDate(holiday.date, intlLocale, {
                                         weekday: 'short',
                                     })}
                                 </span>
-                                <span className="min-w-0 flex-1 truncate">
+                                <span className="min-w-0 flex-1 truncate text-sm">
                                     {holiday.name}
                                 </span>
                                 <Dropdown>

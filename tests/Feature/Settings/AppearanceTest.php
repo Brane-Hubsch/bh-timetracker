@@ -17,7 +17,7 @@ it('starts with the standard theme, the organization accent and device contrast'
     $this->actingAs(User::factory()->create())
         ->get(route('appearance.edit'))
         ->assertInertia(fn (Assert $page) => $page
-            ->component('settings/appearance')
+            ->where('_inertiaui_modal.component', 'settings/appearance')
             ->where('theme', [
                 'theme' => 'standard',
                 'accent' => 'violet',

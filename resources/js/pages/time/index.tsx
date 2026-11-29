@@ -127,9 +127,17 @@ export default function TimeIndex({
     const { t, numberFormat } = useTranslation();
     const getInitials = useInitials();
     const {
-        props: { auth, can, currentOrganization, timer, timerEnabled },
-        url,
+        props: {
+            auth,
+            can,
+            currentOrganization,
+            timer,
+            timerEnabled,
+            _inertiaui_modal,
+        },
+        url: pageUrl,
     } = usePage();
+    const url = _inertiaui_modal?.baseUrl ?? pageUrl;
     const isMobile = useMediaQuery('(width < 768px)');
     const startOrganization =
         timerEnabled && !timer && member.id === auth.user.id
@@ -245,7 +253,7 @@ export default function TimeIndex({
     useOpenFromQuery('absence', () => newAbsence(reportDate), queryOptions);
 
     useEffect(() => {
-        if (!needsMobileDay) {
+        if (!needsMobileDay || _inertiaui_modal) {
             return;
         }
 
@@ -262,7 +270,7 @@ export default function TimeIndex({
                 showProgress: false,
             },
         );
-    }, [needsMobileDay, url]);
+    }, [_inertiaui_modal, needsMobileDay, url]);
 
     const calendarGrid = useRef<HTMLDivElement>(null);
     const didSetMobileScroll = useRef(false);

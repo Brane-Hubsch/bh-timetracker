@@ -44,11 +44,11 @@ it('shows the MCP address and connected assistants', function () {
     $this->actingAs($this->user)
         ->get(route('ai-connections.edit'))
         ->assertInertia(fn (Assert $page) => $page
-            ->component('settings/ai-connections')
-            ->where('mcpUrl', url('/mcp'))
-            ->has('connections', 1)
-            ->where('connections.0.name', 'Claude')
-            ->where('connections.0.clientId', $this->claude->getKey()));
+            ->where('_inertiaui_modal.component', 'settings/ai-connections')
+            ->where('_inertiaui_modal.props.mcpUrl', url('/mcp'))
+            ->has('_inertiaui_modal.props.connections', 1)
+            ->where('_inertiaui_modal.props.connections.0.name', 'Claude')
+            ->where('_inertiaui_modal.props.connections.0.clientId', $this->claude->getKey()));
 });
 
 it('disconnects an assistant by revoking its tokens', function () {

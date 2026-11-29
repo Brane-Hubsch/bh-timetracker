@@ -36,7 +36,7 @@ class OrganizationInvitationController extends Controller
 
         return $request->boolean('from_team')
             ? to_route('team.index', ['current_organization' => $organization->slug])
-            : to_route('organizations.edit', ['organization' => $organization->slug]);
+            : to_route('organizations.edit', ['organization' => $organization->slug, 'section' => 'members']);
     }
 
     /**
@@ -52,7 +52,7 @@ class OrganizationInvitationController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Invitation cancelled.')]);
 
-        return to_route('organizations.edit', ['organization' => $organization->slug]);
+        return to_route('organizations.edit', ['organization' => $organization->slug, 'section' => 'members']);
     }
 
     /**

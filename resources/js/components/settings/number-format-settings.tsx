@@ -54,7 +54,11 @@ export function NumberFormatSettings() {
     };
 
     return (
-        <section className="grid gap-4" data-test="number-format-settings">
+        <section
+            className="grid gap-4"
+            data-test="number-format-settings"
+            data-setting="number-format"
+        >
             <Heading
                 variant="small"
                 title={t('Number format')}
@@ -64,7 +68,7 @@ export function NumberFormatSettings() {
             />
 
             <form
-                className="grid gap-4"
+                className="grid gap-4 rounded-2xl border border-separator bg-surface p-4"
                 onSubmit={(event) => {
                     event.preventDefault();
                     if (!form.isDirty || form.processing) return;
@@ -134,7 +138,7 @@ export function NumberFormatSettings() {
                 )}
 
                 <div
-                    className="grid gap-3 rounded-2xl border border-separator bg-surface p-4"
+                    className="grid gap-3 rounded-xl border border-separator p-4"
                     aria-live="polite"
                 >
                     <p className="text-sm font-medium">{t('Preview')}</p>

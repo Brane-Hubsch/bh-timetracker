@@ -11,7 +11,7 @@ it('requires sign-in to edit sidebar preferences', function () {
 it('shows the sidebar settings page for a verified user', function () {
     $this->actingAs(User::factory()->create())
         ->get(route('sidebar.edit'))
-        ->assertInertia(fn (Assert $page) => $page->component('settings/sidebar')->where('sidebarHiddenItems', null));
+        ->assertInertia(fn (Assert $page) => $page->where('_inertiaui_modal.component', 'settings/sidebar')->where('sidebarHiddenItems', null));
 });
 
 it('saves the sidebar visibility to the signed-in account', function () {

@@ -11,25 +11,26 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Organizations\DeleteOrganizationRequest;
 use App\Http\Requests\Organizations\SaveOrganizationRequest;
 use App\Http\Requests\Organizations\UpdateOrganizationRequest;
+use App\Http\Responses\SettingsOverlayResponse;
 use App\Models\Holiday;
 use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
-use Inertia\Response;
 
 class OrganizationController extends Controller
 {
     /**
      * Display a listing of the user's organizations.
      */
-    public function index(#[CurrentUser] User $user): Response
+    public function index(#[CurrentUser] User $user): SettingsOverlayResponse
     {
 
-        return Inertia::render('organizations/index', [
+        return new SettingsOverlayResponse('organizations/index', [
             'organizations' => $user->toUserOrganizations(includeCurrent: true),
         ]);
     }
@@ -51,11 +52,19 @@ class OrganizationController extends Controller
     /**
      * Show the organization edit page.
      */
-    public function edit(#[CurrentUser] User $user, Organization $organization): Response
+    public function edit(Request $request, #[CurrentUser] User $user, Organization $organization): SettingsOverlayResponse
     {
         Gate::authorize('view', $organization);
 
-        return Inertia::render('organizations/edit', [
+        $permissions = $user->toOrganizationPermissions($organization);
+        $section = $request->string('section', $request->boolean('invite') ? 'members' : 'general')->value();
+
+        abort_unless(in_array($section, ['general', 'time', 'members', 'holidays', 'manage'], true), 404);
+        abort_if(in_array($section, ['time', 'holidays'], true) && ! $permissions->canUpdateOrganization, 403);
+        abort_if($section === 'manage' && ! $permissions->canDeleteOrganization, 403);
+
+        return new SettingsOverlayResponse('organizations/edit', [
+            'section' => $section,
             'organization' => [
                 'id' => $organization->id,
                 'name' => $organization->name,
@@ -68,7 +77,7 @@ class OrganizationController extends Controller
                 'accent' => $organization->accent?->value,
                 'logo' => $organization->logoUrl(256),
             ],
-            'members' => $organization->members()->orderBy('name')->get()->map(function (User $member) use ($user, $organization) {
+            'members' => $section === 'members' ? $organization->members()->orderBy('name')->get()->map(function (User $member) use ($permissions) {
                 /** @var Membership $membership */
                 $membership = $member->getRelation('pivot');
 
@@ -79,11 +88,11 @@ class OrganizationController extends Controller
                     'avatar' => $member->avatarForMembership($membership),
                     'role' => $membership->role->value,
                     'role_label' => $membership->role->label(),
-                    'hourly_rate' => $user->can('viewRates', $organization) ? $membership->hourly_rate : null,
+                    'hourly_rate' => $permissions->canViewRates ? $membership->hourly_rate : null,
                     'is_deactivated' => $membership->isDeactivated(),
                 ];
-            }),
-            'invitations' => $organization->invitations()
+            }) : [],
+            'invitations' => $section === 'members' && ($permissions->canCreateInvitation || $permissions->canCancelInvitation) ? $organization->invitations()
                 ->whereNull('accepted_at')
                 ->get()
                 ->map(fn ($invitation) => [
@@ -92,9 +101,9 @@ class OrganizationController extends Controller
                     'role' => $invitation->role->value,
                     'role_label' => $invitation->role->label(),
                     'created_at' => $invitation->created_at?->toISOString(),
-                ]),
+                ]) : [],
             // Holidays from this year on, for those who may change the organization.
-            'holidays' => $user->can('update', $organization)
+            'holidays' => $section === 'holidays'
                 ? Holiday::query()->forOrganization($organization)
                     ->whereDate('date', '>=', now($organization->timezone)->startOfYear()->toDateString())
                     ->orderBy('date')
@@ -102,7 +111,7 @@ class OrganizationController extends Controller
                     ->map(fn (Holiday $holiday) => ['id' => $holiday->id, 'date' => $holiday->date->toDateString(), 'name' => $holiday->name])
                 : null,
             'holidayYears' => range((int) now($organization->timezone)->format('Y'), (int) now($organization->timezone)->format('Y') + 2),
-            'permissions' => $user->toOrganizationPermissions($organization),
+            'permissions' => $permissions,
             'availableRoles' => OrganizationRole::assignable(),
         ]);
     }
@@ -114,21 +123,28 @@ class OrganizationController extends Controller
     {
         $organization = $updateOrganization->handle($organization, $request->settings());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Organization updated.')]);
+        Inertia::flash('toast', $request->input('section') === 'accent'
+            ? ['type' => 'success', 'message' => __('Saved'), 'timeout' => 2400]
+            : ['type' => 'success', 'message' => __('Organization updated.')]);
 
-        return to_route('organizations.edit', ['organization' => $organization->slug]);
+        return to_route('organizations.edit', [
+            'organization' => $organization->slug,
+            ...($request->input('section') === 'time' ? ['section' => 'time'] : []),
+        ]);
     }
 
     /**
      * Switch the user's current organization.
      */
-    public function switch(#[CurrentUser] User $user, Organization $organization): RedirectResponse
+    public function switch(Request $request, #[CurrentUser] User $user, Organization $organization): RedirectResponse
     {
         abort_unless($user->belongsToOrganization($organization), 403);
 
         $user->switchOrganization($organization);
 
-        return back();
+        return $request->boolean('manage')
+            ? to_route('organizations.edit', ['organization' => $organization->slug])
+            : back();
     }
 
     /**
