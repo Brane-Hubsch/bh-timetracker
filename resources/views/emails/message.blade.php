@@ -29,7 +29,7 @@
             .email-divider { border-color: #28282c !important; }
             .email-button { background-color: #9b70ff !important; color: #0e0b19 !important; }
             .email-link { color: #9b70ff !important; }
-            .email-error { background-color: #352022 !important; }
+            .email-error { background-color: #351d20 !important; }
             .email-error-text { color: #eb7872 !important; }
         }
     </style>

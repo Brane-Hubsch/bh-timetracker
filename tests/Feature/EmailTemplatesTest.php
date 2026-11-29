@@ -5,6 +5,7 @@ use App\Enums\OrganizationRole;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\URL;
 use Spatie\Backup\Events\BackupHasFailed;
@@ -90,7 +91,9 @@ it('preserves the signed verification link and recipient language in both email 
 });
 
 it('sends branded backup alerts through the configured Spatie event listener', function (Closure $event, string $heading, string $label, string $detail) {
-    event($event());
+    Exceptions::fake();
+    $failure = $event();
+    event($failure);
 
     $mail = sentTimeReportMail();
 
@@ -99,6 +102,10 @@ it('sends branded backup alerts through the configured Spatie event listener', f
         ->and($mail->getHtmlBody())->toContain('lang="en"', 'email-error-text', $heading, $label, e($detail), 'Disk: unavailable-disk')
         ->and($mail->getHtmlBody())->not->toContain('class="email-link"')
         ->and($mail->getTextBody())->toContain($heading, $label, $detail, 'Environment: testing');
+
+    if ($failure instanceof CleanupHasFailed) {
+        Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception === $failure->exception);
+    }
 })->with([
     'backup failure' => [
         fn () => new BackupHasFailed(new RuntimeException('Could not reach <storage>.'), 'unavailable-disk', 'remote-backup'),

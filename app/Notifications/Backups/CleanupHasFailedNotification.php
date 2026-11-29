@@ -10,6 +10,9 @@ final class CleanupHasFailedNotification extends SpatieNotification
 {
     public function toMail(): MailMessage
     {
+        // Spatie's cleanup command logs the message, so report the exception before sending the alert.
+        report($this->event->exception);
+
         $brand = TimeReportMail::brand();
 
         return BackupAlertMail::make(

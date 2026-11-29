@@ -22,7 +22,7 @@ final class TimeReportMail extends MailMessage
             'language' => str_replace('_', '-', $locale),
             'heading' => $heading,
             'reason' => $reason,
-            'automaticNotice' => __('Sent automatically by :app.', ['app' => $brand], $locale),
+            'automaticNotice' => __('Automated message from :app.', ['app' => $brand], $locale),
             'linkHint' => __('Button not working? Copy the link into your browser.', [], $locale),
             'detailLabel' => $detailLabel,
             'details' => $details,
