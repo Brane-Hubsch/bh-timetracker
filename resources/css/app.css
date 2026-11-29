@@ -1902,11 +1902,21 @@
         box-shadow: none;
     }
 
-    :root:has(:is(.mobile-tab-bar, .mobile-detail-header)) #nprogress .bar {
-        top: var(--mobile-page-header-visible-height);
+    :root:has(:is(.mobile-tab-bar, .mobile-detail-header, .settings-tabs))
+        #nprogress
+        .bar {
+        top: var(
+            --mobile-settings-header-height,
+            var(--mobile-page-header-visible-height)
+        );
         overflow: clip;
         /* Inertia sets an inline transition for all properties. Only animate progress. */
         transition-property: transform !important;
+    }
+
+    :root:has(.settings-tabs) #nprogress {
+        /* Keep the bar above the settings overlay without popover support. */
+        z-index: calc(var(--z-index-overlay) + 1);
     }
 }
 
