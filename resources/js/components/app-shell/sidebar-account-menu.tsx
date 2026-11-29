@@ -86,7 +86,7 @@ export function SidebarAccountMenu() {
                                 size={16}
                                 fit="cover"
                                 className={cn(
-                                    'absolute top-6 left-[23px] rounded-sm',
+                                    'absolute top-6 left-[23px] rounded-[4px]',
                                     currentOrganization.logo && 'bg-white',
                                 )}
                             />
