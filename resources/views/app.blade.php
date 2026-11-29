@@ -110,5 +110,6 @@
         @include('splash')
         <x-inertia::app />
         <div class="mobile-status-bar-tint" aria-hidden="true"></div>
+        <div class="settings-status-bar-tint" aria-hidden="true"></div>
     </body>
 </html>
