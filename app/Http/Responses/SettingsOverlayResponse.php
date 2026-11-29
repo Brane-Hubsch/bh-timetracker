@@ -5,8 +5,11 @@ namespace App\Http\Responses;
 use App\Models\User;
 use App\Support\CurrentOrganization;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as ViewResponse;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\View;
 use Inertia\Inertia;
+use Inertia\Ssr\SsrState;
 use InertiaUI\Modal\Modal;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
@@ -50,6 +53,18 @@ class SettingsOverlayResponse extends Modal
             // response factory may outlive this request in a worker.
             Inertia::share('_inertiaui_modal', null);
         }
+    }
+
+    protected function toViewResponse(Request $request, ViewResponse $response, string $url): ViewResponse
+    {
+        $view = $response->getOriginalContent();
+        if ($view instanceof View && is_array($page = $view->getData()['page'] ?? null)) {
+            // Inertia's Blade components read the initial page from SsrState.
+            // The modal package only updates the view data when it sets the URL.
+            app(SsrState::class)->setPage([...$page, 'url' => $url]);
+        }
+
+        return parent::toViewResponse($request, $response, $url);
     }
 
     private function backgroundUrl(Request $request, string $url, string $organization): ?string

@@ -12,11 +12,16 @@ it('opens settings over the current workspace and defaults direct links to the c
     $calendar = route('time.index', $organization->slug, absolute: false);
     $clients = route('clients.index', $organization->slug, absolute: false);
 
-    $this->actingAs($owner)->get(route('profile.edit'))
+    $profile = $this->actingAs($owner)->get(route('profile.edit'))
         ->assertInertia(fn (Assert $page) => $page
             ->component('time/index')
             ->where('_inertiaui_modal.baseUrl', $calendar)
             ->where('_inertiaui_modal.component', 'settings/profile'));
+
+    $html = $profile->getContent();
+    expect(preg_match('#<script data-page="app" type="application/json">(.*?)</script>#s', $html, $match))->toBe(1);
+    expect(json_decode($match[1], true, flags: JSON_THROW_ON_ERROR)['url'])
+        ->toBe(route('profile.edit', absolute: false));
 
     $this->get(route('appearance.edit'), ['X-InertiaUI-Modal-Base-Url' => $clients.'?search=Studio'])
         ->assertInertia(fn (Assert $page) => $page
