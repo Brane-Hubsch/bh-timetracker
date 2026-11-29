@@ -284,6 +284,7 @@ export default function ProjectShow({
 
             <MobileDetailHeader
                 title={project.name}
+                leading={<ProjectDot color={project.color} size="compact" />}
                 subtitle={project.code ?? undefined}
                 fallback={index.url()}
                 isArchived={project.isArchived}
