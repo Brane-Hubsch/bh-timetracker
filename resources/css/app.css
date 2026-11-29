@@ -1962,6 +1962,8 @@
     }
 
     .settings-overlay-dialog.modal__dialog {
+        --settings-overlay-header-height: --spacing(20);
+
         display: flex;
         flex-direction: column;
         width: 100%;
@@ -1995,6 +1997,33 @@
     .settings-overlay-body:not([data-scrolled]) {
         --scroll-fade-top-color: #000;
         --scroll-fade-top-offset: 0px;
+    }
+
+    .settings-overlay-body {
+        padding-bottom: max(--spacing(4), env(safe-area-inset-bottom));
+
+        @variant md {
+            padding-bottom: --spacing(8);
+        }
+    }
+
+    .settings-overlay-content {
+        @apply grid max-w-3xl grid-cols-1 gap-6;
+    }
+
+    .settings-overlay-content:has(> .settings-panel-centered) {
+        @apply min-h-full max-w-none place-items-center;
+    }
+
+    .settings-overlay-body:has(
+        > .settings-overlay-content > .settings-panel-centered
+    ) {
+        @variant md {
+            /* Balance the header and top padding on the opposite edge of the panel. */
+            padding-bottom: calc(
+                var(--settings-overlay-header-height) + --spacing(1)
+            );
+        }
     }
 
     .settings-tabs {

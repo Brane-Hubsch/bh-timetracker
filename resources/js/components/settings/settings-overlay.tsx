@@ -478,7 +478,7 @@ export function SettingsOverlay({
                     )}
 
                     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
-                        <header className="hidden shrink-0 items-center justify-between gap-3 px-8 pt-7 pb-4 md:flex">
+                        <header className="hidden h-(--settings-overlay-header-height) shrink-0 items-center justify-between gap-3 px-8 pt-7 pb-4 md:flex">
                             <h2 className="text-2xl font-semibold tracking-tight">
                                 {t(
                                     displayedSearch
@@ -499,9 +499,9 @@ export function SettingsOverlay({
                                     currentTarget.scrollTop > 0,
                                 )
                             }
-                            className="settings-overlay-body scroll-fade-y min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-md:animate-none max-md:scrollbar-none max-md:mask-none md:px-8 md:pt-1 md:pb-8"
+                            className="settings-overlay-body scroll-fade-y min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 max-md:animate-none max-md:scrollbar-none max-md:mask-none md:px-8 md:pt-1"
                         >
-                            <div className="grid max-w-3xl grid-cols-1 gap-6 [&>*]:min-w-0">
+                            <div className="settings-overlay-content [&>*]:min-w-0">
                                 {displayedSearch ? (
                                     searchResults()
                                 ) : (
@@ -509,6 +509,7 @@ export function SettingsOverlay({
                                         fallback={
                                             <Spinner
                                                 aria-label={t('Loading…')}
+                                                className="settings-panel-centered"
                                             />
                                         }
                                     >
