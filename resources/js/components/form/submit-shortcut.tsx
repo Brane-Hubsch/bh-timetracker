@@ -1,8 +1,15 @@
 import { isMac } from '@/lib/shortcuts';
 
-/** The keys that save a dialog's form, for `aria-keyshortcuts`. */
-export function submitShortcut(): string {
-    return isMac() ? 'Meta+Enter' : 'Control+Enter';
+function labelShortcut(hint: HTMLSpanElement | null) {
+    const button = hint?.closest('button');
+    if (!button) return;
+
+    // React Aria does not forward aria-keyshortcuts from Button props.
+    button.setAttribute(
+        'aria-keyshortcuts',
+        isMac() ? 'Meta+Enter' : 'Control+Enter',
+    );
+    return () => button.removeAttribute('aria-keyshortcuts');
 }
 
 /**
@@ -14,6 +21,7 @@ export function SubmitShortcutHint() {
         <span
             aria-hidden="true"
             className="hidden rounded-[5px] bg-current/15 px-1.5 text-[11px]/4 font-medium md:inline-block"
+            ref={labelShortcut}
         >
             {isMac() ? '⌘↵' : 'Ctrl ↵'}
         </span>
