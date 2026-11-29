@@ -110,6 +110,11 @@ class OrganizationPolicy
             && $user->hasOrganizationPermission($organization, OrganizationPermission::ManageTeamTime);
     }
 
+    public function export(User $user, Organization $organization): bool
+    {
+        return $user->hasOrganizationPermission($organization, OrganizationPermission::ExportOrganization);
+    }
+
     /**
      * Determine whether the user can delete the model.
      */

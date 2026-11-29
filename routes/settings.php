@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Organizations\OrganizationController;
+use App\Http\Controllers\Organizations\OrganizationExportController;
 use App\Http\Controllers\Organizations\OrganizationHolidayController;
 use App\Http\Controllers\Organizations\OrganizationImportController;
 use App\Http\Controllers\Organizations\OrganizationInvitationController;
@@ -77,6 +78,14 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::get('settings/organizations/{organization}/import/{import}', [OrganizationImportController::class, 'show'])->whereUuid('import')->name('organizations.import.show');
         Route::post('settings/organizations/{organization}/import/{import}', [OrganizationImportController::class, 'import'])->whereUuid('import')->name('organizations.import.run');
         Route::delete('settings/organizations/{organization}/import/{import}', [OrganizationImportController::class, 'destroy'])->whereUuid('import')->name('organizations.import.destroy');
+
+        Route::prefix('settings/organizations/{organization}/export')->name('organizations.export.')
+            ->middleware(['can:export,organization', RequirePassword::class])
+            ->group(function () {
+                Route::get('/', [OrganizationExportController::class, 'show'])->name('show');
+                Route::post('/', [OrganizationExportController::class, 'store'])->middleware('throttle:6,1')->name('store');
+                Route::get('{export}', [OrganizationExportController::class, 'download'])->whereUuid('export')->name('download');
+            });
 
         Route::post('settings/organizations/{organization}/holidays', [OrganizationHolidayController::class, 'store'])->name('organizations.holidays.store');
         Route::post('settings/organizations/{organization}/holidays/swedish', [OrganizationHolidayController::class, 'swedish'])->name('organizations.holidays.swedish');

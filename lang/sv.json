@@ -961,5 +961,18 @@
     "… and :count more.": "… och :count till.",
     "← → to drive · Esc to stop": "← → kör · Esc slutar",
     "↑↓ to move, Enter to run, Esc to close": "↑↓ för att välja, Enter för att köra, Esc för att stänga",
-    "of :estimate": "av :estimate"
+    "of :estimate": "av :estimate",
+    "organization-settings.export": "Export",
+    "Organization data": "Organisationsdata",
+    "Export your organization’s history and settings in a ZIP file with JSON, a time entry CSV and uploaded organization images.": "Exportera hela organisationens historik och inställningar i en ZIP-fil med JSON, en CSV-fil med tidposter och uppladdade organisationsbilder.",
+    "The file may contain personal data and hourly rates.": "Filen kan innehålla personuppgifter och timpriser.",
+    "Preparing your export…": "Förbereder exporten…",
+    "You can leave this page and come back when the file is ready.": "Du kan lämna sidan och komma tillbaka när filen är klar.",
+    "Your export is ready": "Exporten är klar",
+    "Available to download until :date.": "Filen kan hämtas till :date.",
+    "The export failed. Please try again.": "Exporten misslyckades. Försök igen.",
+    "This export is no longer available. Create a new export to download it.": "Exporten är inte längre tillgänglig. Skapa en ny export för att ladda ner den.",
+    "Download ZIP": "Ladda ner ZIP",
+    "Create export": "Skapa export",
+    "Create a new export": "Skapa ny export"
 }

@@ -87,6 +87,12 @@ class ImageStorage
         return 'data:image/png;base64,'.base64_encode($image->toPng()->toString());
     }
 
+    /** @return resource|null */
+    public function largestStream(string $directory)
+    {
+        return $this->disk()->readStream($this->file($directory, PHP_INT_MAX));
+    }
+
     public function delete(?string $directory): void
     {
         if ($directory !== null && str_starts_with($directory, 'images/')) {

@@ -1,4 +1,5 @@
 import {
+    Archive,
     Building2,
     CalendarDays,
     Clock3,
@@ -20,6 +21,7 @@ import {
     edit as editOrganization,
     index as organizations,
 } from '@/routes/organizations';
+import { show as exportOrganization } from '@/routes/organizations/export';
 import { create as importOrganization } from '@/routes/organizations/import';
 import { edit as editProfile } from '@/routes/profile';
 import { edit as editSecurity } from '@/routes/security';
@@ -241,6 +243,22 @@ export function settingsCategories(
                   },
               ]
             : []),
+        ...(permissions?.canExportOrganization
+            ? [
+                  {
+                      id: 'export',
+                      label: 'organization-settings.export',
+                      href: exportOrganization.url(slug),
+                      icon: Archive,
+                      fields: [
+                          {
+                              label: 'Organization data',
+                              selector: '[data-setting="organization-export"]',
+                          },
+                      ],
+                  },
+              ]
+            : []),
         ...(permissions?.canDeleteOrganization
             ? [
                   {
@@ -258,10 +276,10 @@ export function settingsCategories(
         organization,
         categories,
         activeId:
-            page.component === 'organizations/import'
-                ? 'import'
-                : typeof page.props.section === 'string'
-                  ? page.props.section
-                  : 'general',
+            page.component === 'organizations/edit'
+                ? typeof page.props.section === 'string'
+                    ? page.props.section
+                    : 'general'
+                : page.component.split('/')[1],
     };
 }
