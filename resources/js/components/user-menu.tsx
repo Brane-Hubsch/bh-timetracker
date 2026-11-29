@@ -1,7 +1,7 @@
 import { Avatar, Button, Dropdown, Label, Separator } from '@heroui/react';
 import { router, usePage } from '@inertiajs/react';
 import { Keyboard, LogOut, Settings } from 'lucide-react';
-import { useInitials } from '@/hooks/use-initials';
+import { PersonAvatarFallback } from '@/components/person-avatar-fallback';
 import { useTranslation } from '@/lib/i18n';
 import { triggerShortcut } from '@/lib/shortcuts';
 import { logout } from '@/routes';
@@ -20,12 +20,10 @@ export function UserAvatar({
     user: Pick<User, 'name' | 'avatar'>;
     className?: string;
 }) {
-    const getInitials = useInitials();
-
     return (
         <Avatar size="sm" className={className}>
             {user.avatar && <Avatar.Image src={user.avatar} alt={user.name} />}
-            <Avatar.Fallback>{getInitials(user.name)}</Avatar.Fallback>
+            <PersonAvatarFallback name={user.name} />
         </Avatar>
     );
 }

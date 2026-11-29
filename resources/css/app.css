@@ -481,11 +481,16 @@
     );
 }
 
-/* The 32px avatar is clipped where the 20px rounded badge footprint overlaps it. */
+/* The cutout leaves a 1px gap around the 16px badge and its 4px corners. */
 .sidebar-account-avatar-cutout {
     clip-path: path(
-        'M16 0 C24.8366 0 32 7.16344 32 16 C32 16.6774 31.9567 17.3448 31.875 18 H25 C21.6863 18 19 20.6863 19 24 V31.7178 C18.0282 31.9021 17.0255 32 16 32 C7.16344 32 0 24.8366 0 16 C0 7.16344 7.16344 0 16 0 Z'
+        'M16 0 A16 16 0 0 1 31.199 21 H27 A5 5 0 0 0 22 26 V30.832 A16 16 0 1 1 16 0 Z'
     );
+}
+
+/* The visible capitals sit slightly above the center of their line box. */
+.sidebar-account-avatar-cutout .avatar__fallback > span {
+    translate: 0 1.5px;
 }
 
 .report-period-icon {

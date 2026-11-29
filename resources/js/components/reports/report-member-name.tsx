@@ -1,5 +1,5 @@
 import { Avatar } from '@heroui/react';
-import { useInitials } from '@/hooks/use-initials';
+import { PersonAvatarFallback } from '@/components/person-avatar-fallback';
 
 export function ReportMemberName({
     name,
@@ -10,8 +10,6 @@ export function ReportMemberName({
     avatar: string | null | undefined;
     size?: 'sm' | 'md';
 }) {
-    const getInitials = useInitials();
-
     return (
         <span className="flex min-w-0 items-center gap-2">
             <Avatar
@@ -28,11 +26,10 @@ export function ReportMemberName({
                         className="object-cover"
                     />
                 )}
-                <Avatar.Fallback
+                <PersonAvatarFallback
+                    name={name}
                     className={size === 'sm' ? 'text-[10px]' : undefined}
-                >
-                    {getInitials(name)}
-                </Avatar.Fallback>
+                />
             </Avatar>
             <span className="min-w-0 wrap-break-word">{name}</span>
         </span>

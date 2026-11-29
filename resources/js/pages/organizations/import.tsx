@@ -15,7 +15,7 @@ import { SelectField } from '@/components/form/select-field';
 import type { SelectOption } from '@/components/form/select-field';
 import Heading from '@/components/heading';
 import { ClockifyProjectPreview } from '@/components/organizations/clockify-project-preview';
-import { useInitials } from '@/hooks/use-initials';
+import { PersonAvatarFallback } from '@/components/person-avatar-fallback';
 import { formatDecimalHours } from '@/lib/format';
 import { useTranslation } from '@/lib/i18n';
 import {
@@ -875,7 +875,7 @@ function ImportRateRow({
     onChange: (value: string) => void;
 }) {
     const { t, tc, numberFormat } = useTranslation();
-    const getInitials = useInitials();
+
     const amount = numberForSubmit(value, numberFormat, 100);
     const isChanged = typeof amount === 'number' && amount !== rate.defaultRate;
 
@@ -883,7 +883,7 @@ function ImportRateRow({
         <li className="flex items-center gap-3 py-2" data-test="import-rate">
             <Avatar size="sm" className="shrink-0">
                 {rate.avatar && <Avatar.Image src={rate.avatar} alt="" />}
-                <Avatar.Fallback>{getInitials(rate.name)}</Avatar.Fallback>
+                <PersonAvatarFallback name={rate.name} />
             </Avatar>
             <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-medium">{rate.name}</p>

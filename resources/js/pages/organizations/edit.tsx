@@ -26,10 +26,10 @@ import { HolidayManager } from '@/components/organizations/holiday-manager';
 import type { OrganizationHoliday } from '@/components/organizations/holiday-manager';
 import { TimeZoneField } from '@/components/organizations/timezone-field';
 import InviteMemberModal from '@/components/invite-member-modal';
+import { PersonAvatarFallback } from '@/components/person-avatar-fallback';
 import { RateField } from '@/components/rate-field';
 import { AccentPicker } from '@/components/theme-pickers';
 import { useAppearance } from '@/hooks/use-appearance';
-import { useInitials } from '@/hooks/use-initials';
 import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import { useOverlayData } from '@/hooks/use-overlay-data';
 import { useTranslation } from '@/lib/i18n';
@@ -84,7 +84,6 @@ export default function OrganizationEdit({
     const { t, numberFormat } = useTranslation();
     const general = section === 'general';
     const people = section === 'members';
-    const getInitials = useInitials();
     const [isInviteOpen, setInviteOpen] = useState(false);
     const nameForm = useForm({ section: 'general', name: organization.name });
     const [nameEdit, setNameEdit] = useState<{
@@ -554,9 +553,9 @@ export default function OrganizationEdit({
                                                     alt={member.name}
                                                 />
                                             )}
-                                            <Avatar.Fallback>
-                                                {getInitials(member.name)}
-                                            </Avatar.Fallback>
+                                            <PersonAvatarFallback
+                                                name={member.name}
+                                            />
                                         </Avatar>
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2 truncate font-medium">

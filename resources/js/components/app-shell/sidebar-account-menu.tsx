@@ -74,7 +74,7 @@ export function SidebarAccountMenu() {
                         <UserAvatar
                             user={user}
                             className={cn(
-                                'absolute top-0.5 left-0 size-8',
+                                'absolute top-0.5 left-0 size-8 [--avatar-radius:9999px]',
                                 currentOrganization &&
                                     'sidebar-account-avatar-cutout',
                             )}
@@ -86,7 +86,7 @@ export function SidebarAccountMenu() {
                                 size={16}
                                 fit="cover"
                                 className={cn(
-                                    'absolute top-[22px] left-[21px] rounded-sm',
+                                    'absolute top-6 left-[23px] rounded-[4px]',
                                     currentOrganization.logo && 'bg-white',
                                 )}
                             />
