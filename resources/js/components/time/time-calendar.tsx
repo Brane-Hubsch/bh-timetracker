@@ -6,7 +6,7 @@ import classicTheme from '@fullcalendar/react/themes/classic';
 import timeGridPlugin from '@fullcalendar/react/timegrid';
 import '@fullcalendar/react/skeleton.css';
 import '@fullcalendar/react/themes/classic/theme.css';
-import { Button, Popover, Tooltip } from '@heroui/react';
+import { Button, Popover, ProgressBar, Tooltip } from '@heroui/react';
 import { Banknote, CalendarDays, CalendarOff } from 'lucide-react';
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -16,6 +16,7 @@ import { useMediaQuery } from '@/hooks/use-media-query';
 import { formatHours } from '@/lib/format';
 import { isAndroidTouch, vibrateLightly } from '@/lib/haptics';
 import { useTranslation } from '@/lib/i18n';
+import { formatNumber } from '@/lib/number-format';
 import {
     addDays,
     formatDate,
@@ -66,10 +67,88 @@ function appendResizeHapticSwitch(handle: Element) {
     handle.append(control);
 }
 
-function ExpectedWeekTimeHint({ duration }: { duration: string }) {
+function WeekReportingProgress({
+    weekNumber,
+    expectedSeconds,
+    reportedSeconds,
+}: {
+    weekNumber: number;
+    expectedSeconds: number;
+    reportedSeconds: number;
+}) {
+    const { t, numberFormat } = useTranslation();
+    const ratio = reportedSeconds / expectedSeconds;
+    const remaining = expectedSeconds - reportedSeconds;
+    const color =
+        remaining > 0 ? 'accent' : remaining < 0 ? 'warning' : 'success';
+    const difference = formatDuration(Math.abs(remaining));
+
+    return (
+        <div className="flex flex-col gap-2 text-xs tabular-nums">
+            <div className="flex items-baseline justify-between gap-2 text-sm font-medium">
+                <span>{t('Week :number', { number: weekNumber })}</span>
+                <span
+                    className={cn(
+                        color === 'accent' && 'text-accent',
+                        color === 'warning' &&
+                            'text-warning-soft-foreground dark:text-warning',
+                        color === 'success' &&
+                            'text-success-soft-foreground dark:text-success',
+                    )}
+                >
+                    {formatNumber(ratio, numberFormat, { style: 'percent' })}
+                </span>
+            </div>
+            <p className="text-muted">
+                {t(':reported of :expected reported', {
+                    reported: formatDuration(reportedSeconds),
+                    expected: formatDuration(expectedSeconds),
+                })}
+            </p>
+            <ProgressBar
+                aria-label={t('Reported time')}
+                aria-hidden="true"
+                size="sm"
+                color={color}
+                value={Math.min(ratio * 100, 100)}
+            >
+                <ProgressBar.Track className="h-1.5">
+                    <ProgressBar.Fill />
+                </ProgressBar.Track>
+            </ProgressBar>
+            <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1">
+                <span className="font-medium">
+                    {remaining === 0
+                        ? t('Schedule met')
+                        : t(remaining > 0 ? ':hours left' : ':hours over', {
+                              hours: difference,
+                          })}
+                </span>
+                <span className="text-muted">{t('Excl. holidays')}</span>
+            </div>
+        </div>
+    );
+}
+
+function ExpectedWeekTimeHint({
+    weekNumber,
+    expectedSeconds,
+    reportedSeconds,
+}: {
+    weekNumber?: number;
+    expectedSeconds: number;
+    reportedSeconds: number;
+}) {
     const { t } = useTranslation();
     const [isOpen, setIsOpen] = useState(false);
-    const title = t('Expected time: :duration', { duration });
+    const hasDesktopHover = useMediaQuery(
+        '(width >= 768px) and (hover: hover) and (pointer: fine)',
+    );
+    const showProgress =
+        hasDesktopHover && expectedSeconds > 0 && weekNumber !== undefined;
+    const title = t('Expected time: :duration', {
+        duration: formatDuration(expectedSeconds),
+    });
     const content = (
         <>
             <p aria-hidden="true" className="font-semibold">
@@ -81,23 +160,51 @@ function ExpectedWeekTimeHint({ duration }: { duration: string }) {
         </>
     );
 
-    return (
-        <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
-            <Tooltip delay={350} closeDelay={0} isDisabled={isOpen}>
+    const tooltip = (
+        <Tooltip
+            delay={350}
+            closeDelay={0}
+            isDisabled={!showProgress && isOpen}
+        >
+            {showProgress ? (
+                <Tooltip.Trigger
+                    aria-label={title}
+                    className="absolute inset-0 outline-none hover:bg-[color-mix(in_srgb,var(--foreground)_3.5%,transparent)] focus-visible:ring-2 focus-visible:ring-focus focus-visible:ring-inset"
+                />
+            ) : (
                 <Button
                     variant="ghost"
                     aria-label={title}
                     className="absolute inset-0 h-full w-full min-w-0 rounded-sm p-0 [--button-bg-hover:transparent] [--button-bg-pressed:transparent] focus-visible:ring-inset"
                 />
-                <Tooltip.Content
-                    placement="right"
-                    showArrow
-                    className="w-max max-w-[calc(100vw-5rem)] break-normal"
-                >
-                    <Tooltip.Arrow />
-                    {content}
-                </Tooltip.Content>
-            </Tooltip>
+            )}
+            <Tooltip.Content
+                placement="right"
+                showArrow
+                className={cn(
+                    'max-w-[calc(100vw-5rem)] break-normal',
+                    showProgress ? 'w-56 p-3' : 'w-max',
+                )}
+            >
+                <Tooltip.Arrow />
+                {showProgress ? (
+                    <WeekReportingProgress
+                        weekNumber={weekNumber}
+                        expectedSeconds={expectedSeconds}
+                        reportedSeconds={reportedSeconds}
+                    />
+                ) : (
+                    content
+                )}
+            </Tooltip.Content>
+        </Tooltip>
+    );
+
+    return showProgress ? (
+        tooltip
+    ) : (
+        <Popover isOpen={isOpen} onOpenChange={setIsOpen}>
+            {tooltip}
             <Popover.Content
                 placement="right"
                 className="w-max max-w-[calc(100vw-5rem)]"
@@ -154,6 +261,7 @@ type Props = {
     date: string;
     weekStartsOn: number;
     expectedWeekSeconds: number | null;
+    reportedWeekSeconds: number;
     timezone: string;
     entries: TimeEntry[];
     holidays: CalendarHoliday[];
@@ -261,6 +369,7 @@ export function TimeCalendar({
     date,
     weekStartsOn,
     expectedWeekSeconds,
+    reportedWeekSeconds,
     timezone,
     entries,
     holidays,
@@ -298,8 +407,10 @@ export function TimeCalendar({
     const [dayHeaders, setDayHeaders] = useState<
         { element: HTMLElement; day: string }[]
     >([]);
-    const [weekNumberHeader, setWeekNumberHeader] =
-        useState<HTMLElement | null>(null);
+    const [weekNumberHeader, setWeekNumberHeader] = useState<{
+        element: HTMLElement;
+        number?: number;
+    } | null>(null);
     const [absenceHeader, setAbsenceHeader] = useState<HTMLElement | null>(
         null,
     );
@@ -626,11 +737,14 @@ export function TimeCalendar({
                 weekNumberFormat={{ week: 'short' }}
                 weekNumberHeaderClass="time-calendar-week-number"
                 weekNumberHeaderDidMount={
-                    isPreview ? undefined : ({ el }) => setWeekNumberHeader(el)
+                    isPreview
+                        ? undefined
+                        : ({ el, num }) =>
+                              setWeekNumberHeader({ element: el, number: num })
                 }
                 weekNumberHeaderWillUnmount={({ el }) =>
                     setWeekNumberHeader((header) =>
-                        header === el ? null : header,
+                        header?.element === el ? null : header,
                     )
                 }
                 weekNumberHeaderContent={({ text }) => (
@@ -1277,10 +1391,14 @@ export function TimeCalendar({
             {/* FullCalendar marks custom week-number content as aria-hidden. */}
             {!isPreview &&
                 weekNumberHeader &&
-                expectedWeekDuration !== null &&
+                expectedWeekSeconds !== null &&
                 createPortal(
-                    <ExpectedWeekTimeHint duration={expectedWeekDuration} />,
-                    weekNumberHeader,
+                    <ExpectedWeekTimeHint
+                        weekNumber={weekNumberHeader.number}
+                        expectedSeconds={expectedWeekSeconds}
+                        reportedSeconds={reportedWeekSeconds}
+                    />,
+                    weekNumberHeader.element,
                 )}
             {dayLanes.map((lane) => {
                 const name = holidayByDate.get(lane.dataset.date ?? '');

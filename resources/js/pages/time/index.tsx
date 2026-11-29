@@ -622,6 +622,7 @@ export default function TimeIndex({
         date,
         weekStartsOn,
         expectedWeekSeconds,
+        reportedWeekSeconds: weekTotal,
         timezone,
         entries,
         holidays: calendarHolidays,
