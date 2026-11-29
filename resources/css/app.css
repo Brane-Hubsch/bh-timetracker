@@ -488,6 +488,11 @@
     );
 }
 
+/* The visible capitals sit slightly above the center of their line box. */
+.sidebar-account-avatar-cutout .avatar__fallback > span {
+    translate: 0 1.5px;
+}
+
 .report-period-icon {
     @apply block size-4 shrink-0 bg-current;
     mask: var(--report-period-icon) center no-repeat;
