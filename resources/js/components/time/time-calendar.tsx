@@ -52,6 +52,22 @@ const TOUCH_EVENT_DRAG_MIN_DISTANCE = 16;
 const HAPTIC_SWITCH_CLASS =
     'absolute inset-0 m-auto hidden size-11 max-w-full appearance-auto opacity-0 transition-none [direction:ltr]';
 
+function calendarEntryStripeColor(color: string): string {
+    const neutral = /^#([\da-f]{2})\1\1$/i.exec(color);
+
+    if (!neutral) {
+        return color;
+    }
+
+    const shade = Number.parseInt(neutral[1], 16);
+    // Keep dark neutrals distinct on the dark surface and soften white in both modes.
+    const light = Math.min(shade, Math.round(80 + shade * 0.26));
+    const liftedShadow = Math.min(146, Math.round(102 + shade * 0.4));
+    const dark = Math.min(229, Math.max(shade, liftedShadow));
+
+    return `light-dark(rgb(${light} ${light} ${light}), rgb(${dark} ${dark} ${dark}))`;
+}
+
 function appendResizeHapticSwitch(handle: Element) {
     const control = document.createElement('input');
     control.type = 'checkbox';
@@ -1122,7 +1138,8 @@ export function TimeCalendar({
                                     'time-calendar-selection-expanded',
                             )}
                             style={{
-                                borderLeftColor: color,
+                                borderLeftColor:
+                                    calendarEntryStripeColor(color),
                                 backgroundColor: `color-mix(in oklab, ${color} var(--time-calendar-entry-tint, 14%), var(--fc-classic-background))`,
                             }}
                         >
