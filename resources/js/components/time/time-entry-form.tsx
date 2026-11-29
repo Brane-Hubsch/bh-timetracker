@@ -138,8 +138,7 @@ export function TimeEntryForm({
     absence,
 }: Props) {
     const { t, numberFormat } = useTranslation();
-    const { auth, can, currentOrganization } = usePage().props;
-    const timerEnabled = currentOrganization?.timerEnabled ?? false;
+    const { auth, can, timerEnabled } = usePage().props;
     // The last opened draft: kept while the dialog animates out.
     const [source, setSource] = useState(draft);
     const [values, setValues] = useState<TimeEntryDraft | null>(draft);

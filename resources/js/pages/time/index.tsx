@@ -127,15 +127,13 @@ export default function TimeIndex({
     const { t, numberFormat } = useTranslation();
     const getInitials = useInitials();
     const {
-        props: { auth, can, currentOrganization, timer },
+        props: { auth, can, currentOrganization, timer, timerEnabled },
         url,
     } = usePage();
     const isMobile = useMediaQuery('(width < 768px)');
     const startOrganization =
-        currentOrganization?.timerEnabled &&
-        !timer &&
-        member.id === auth.user.id
-            ? currentOrganization.slug
+        timerEnabled && !timer && member.id === auth.user.id
+            ? currentOrganization?.slug
             : undefined;
     const onStartTimer = startOrganization
         ? () => startTimer(startOrganization)

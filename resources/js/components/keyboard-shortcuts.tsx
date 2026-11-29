@@ -5,6 +5,7 @@ import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { startTimer, stopTimer } from '@/components/time/running-timer';
 import { useTranslation } from '@/lib/i18n';
 import { shortcutFor, triggerShortcut, useShortcut } from '@/lib/shortcuts';
+import { edit as editProfile } from '@/routes/profile';
 import { index as timeIndex } from '@/routes/time';
 
 /** A key as shown in the shortcut lists. */
@@ -17,15 +18,17 @@ export function ShortcutKey({ children }: { children: string }) {
 }
 
 /**
- * Listens for single-key shortcuts across the app: N reports time, T starts or stops the timer and
- * ? shows the list; the calendar and reports also handle the arrows, I, L, V and D.
+ * Handles shortcuts across the app and lets the current page take actions it supports.
  */
 export function useKeyboardShortcuts() {
-    const { currentOrganization, timer } = usePage().props;
+    const {
+        component,
+        props: { currentOrganization, timer, timerEnabled },
+    } = usePage();
 
     useEffect(() => {
         const onKeyDown = (event: KeyboardEvent) => {
-            const action = shortcutFor(event);
+            const action = shortcutFor(event, isMac());
 
             if (!action) {
                 return;
@@ -38,7 +41,7 @@ export function useKeyboardShortcuts() {
 
                 if (timer) {
                     stopTimer(timer);
-                } else if (currentOrganization?.timerEnabled) {
+                } else if (currentOrganization && timerEnabled) {
                     startTimer(currentOrganization.slug);
                 }
 
@@ -47,6 +50,16 @@ export function useKeyboardShortcuts() {
 
             if (handled) {
                 event.preventDefault();
+
+                return;
+            }
+
+            if (action === 'settings') {
+                event.preventDefault();
+
+                if (component !== 'settings/profile') {
+                    router.visit(editProfile.url());
+                }
 
                 return;
             }
@@ -65,7 +78,7 @@ export function useKeyboardShortcuts() {
         window.addEventListener('keydown', onKeyDown);
 
         return () => window.removeEventListener('keydown', onKeyDown);
-    }, [currentOrganization, timer]);
+    }, [component, currentOrganization, timer, timerEnabled]);
 }
 
 /** The list of shortcuts, opened with "?", from ⌘K or the user menu. */
@@ -74,14 +87,23 @@ export function KeyboardShortcutsDialog() {
     const [isOpen, setOpen] = useState(false);
     useShortcut('help', () => setOpen(true));
 
-    const mod = isMac() ? '⌘' : 'Ctrl';
-    const groups: { title: string; rows: [string[], string][] }[] = [
+    const mac = isMac();
+    const mod = mac ? '⌘' : 'Ctrl';
+    const groups: {
+        title: string;
+        rows: [keys: string[], label: string, alternative?: string[]][];
+    }[] = [
         {
             title: t('Everywhere'),
             rows: [
                 [['N'], t('Report time')],
                 [['T'], t('Start or stop the timer')],
                 [[mod, 'K'], t('Search and commands')],
+                [
+                    [mod, ','],
+                    t('Open settings'),
+                    mac ? ['Ctrl', ','] : undefined,
+                ],
                 [['?'], t('Show keyboard shortcuts')],
             ],
         },
@@ -116,7 +138,7 @@ export function KeyboardShortcutsDialog() {
                             {group.title}
                         </h3>
                         <dl className="grid gap-2">
-                            {group.rows.map(([keys, label]) => (
+                            {group.rows.map(([keys, label, alternative]) => (
                                 <div
                                     key={label}
                                     className="flex items-center justify-between gap-4 text-sm"
@@ -128,6 +150,18 @@ export function KeyboardShortcutsDialog() {
                                                 <ShortcutKey>{key}</ShortcutKey>
                                             </Fragment>
                                         ))}
+                                        {alternative && (
+                                            <>
+                                                <span className="self-center px-0.5 text-xs text-muted">
+                                                    {t('or')}
+                                                </span>
+                                                {alternative.map((key) => (
+                                                    <ShortcutKey key={key}>
+                                                        {key}
+                                                    </ShortcutKey>
+                                                ))}
+                                            </>
+                                        )}
                                     </dd>
                                 </div>
                             ))}

@@ -134,8 +134,9 @@ class OrganizationTest extends TestCase
             'week_starts_on' => 7,
             'timezone' => 'Europe/Helsinki',
             'workday_seconds' => 27000,
-            'timer_enabled' => false,
+            'timer_enabled' => true,
         ]);
+        $this->assertTrue($user->fresh()->timer_enabled);
     }
 
     public function test_organization_settings_are_validated()

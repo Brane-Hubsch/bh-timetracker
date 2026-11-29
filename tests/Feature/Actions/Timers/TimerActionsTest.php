@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Settings\UpdateTimerPreference;
 use App\Actions\Timers\DiscardTimer;
 use App\Actions\Timers\StartTimer;
 use App\Actions\Timers\StopTimer;
@@ -94,9 +95,9 @@ it('rejects starts in the future, more than 24 hours ago, and projects the membe
     'other organization' => fn () => ['projectId' => Project::factory()->create()->id],
 ]);
 
-it('does not start when the organization turned the timer off, but a running one can still be stopped', function () {
+it('does not start when the user turned the timer off, but a running one can still be stopped', function () {
     $timer = ($this->start)($this->member);
-    $this->organization->update(['timer_enabled' => false]);
+    app(UpdateTimerPreference::class)->handle($this->member, false);
 
     expect(fn () => ($this->start)($this->member))->toThrow(ValidationException::class);
 

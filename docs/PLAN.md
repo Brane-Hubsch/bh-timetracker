@@ -770,7 +770,8 @@ Beställt i efterhand, i samma omgång som ⌘↵. Enkla tangenter för det man 
 
 - **Överallt:** N rapporterar tid (öppnar dialogen i kalendern, från andra sidor går den dit), T startar timern eller stoppar den som går, ⌘K söker och ? visar listan över kortkommandon.
 - **Kalender och rapporter:** ← och → stegar till föregående eller nästa period (vecka eller dag i kalendern, samma längd i rapporterna), I går till idag eller motsvarande period som innehåller idag. L, V och D byter vy i kalendern (lista, vecka, dag).
-- **Regler:** tangenterna gäller inte när man skriver i ett fält, när en dialog eller meny är öppen (toasts räknas inte) eller med ⌘/Ctrl/Alt nedtryckt. Pilarna lämnas åt komponenter som själva använder dem (listor, menyer, rutnät). ? läses som tecken, så den fungerar på svenskt tangentbord (Shift + +).
+- **Inställningar:** ⌘+, på Mac och Ctrl+, på PC öppnar personliga inställningar. Ctrl+, fungerar också på Mac när webbläsaren använder ⌘+, för sina egna inställningar.
+- **Regler:** enbokstavskommandon pausas i inmatningsfält och när ⌘, Ctrl eller Alt hålls ned. Öppna dialoger har företräde för kortkommandon. Pilarna lämnas åt komponenter som själva använder dem (listor, menyer, rutnät). ? läses som tecken, så den fungerar på svenskt tangentbord (Shift + +).
 - **Hittbarhet:** listan öppnas med ?, från användarmenyn ("Kortkommandon") och från ⌘K. ⌘K visar tangenten bredvid kommandon som har en.
 - **Kod:** `@/lib/shortcuts` (tangenter och `useShortcut`, som sidorna använder för sina egna åtgärder) och `components/keyboard-shortcuts.tsx` (den globala lyssnaren och listan). Designen finns i Figma på sidan "Kortkommandon".
 
@@ -779,7 +780,7 @@ Beställt i efterhand, i samma omgång som ⌘↵. Enkla tangenter för det man 
 Beställt i efterhand. Utöver att fylla i tider i efterhand kan man starta och stoppa en timer. Designen finns i Figma på sidan "Timer (förslag)".
 
 - **Data:** `running_timers` (organisation, användare, projekt som kan vara tomt, beskrivning, debiterbart, taggnamn, starttid), högst en per person i någon av ens organisationer (`RunningTimer::runningFor`). Den hålls skild från `time_entries`, som alltid har en sluttid, så rapporter, export och priser påverkas inte förrän timern stoppas.
-- **Inställning:** `organizations.timer_enabled` ("Tillåt timer" i organisationsinställningarna), på som standard. Avstängd går det inte att starta nya timers, varken i webben eller via MCP, men en timer som redan går kan stoppas eller slängas.
+- **Inställning:** `users.timer_enabled` ("Använd timer" under Inställningar → Profil) gäller i alla användarens organisationer. Befintliga konton får en startinställning från sin senast valda aktiva organisation. Standardvärdet är på. Med reglaget avstängt spärras nya timerstarter i webben och via MCP. En pågående timer går fortfarande att stoppa eller slänga.
 - **Actions** (`app/Actions/Timers`, gemensamma regler i `ValidatesTimers`):
   - `StartTimer`: projektet är valfritt vid start. Starttiden får inte ligga i framtiden eller mer än 24 h bakåt. En timer som redan går sparas först och slutar där den nya börjar, som när man byter uppgift. Saknar den projekt måste den stoppas eller slängas först.
   - `UpdateTimer` ändrar projekt, beskrivning, taggar, debiterbart och starttid.
@@ -794,7 +795,7 @@ Beställt i efterhand. Utöver att fylla i tider i efterhand kan man starta och 
   - Sidomenyns plusknapp öppnar rapportdialogen ovanpå den aktuella sidan. När timern startas eller en rapport sparas behålls sidan och dess filter.
 - **MCP:**
   - `start_timer`, `stop_timer` (kan ange projekt och sluttid) och `discard_timer` (destruktiv).
-  - `get_context` visar en pågående timer och `timer_enabled`.
+  - `get_context` visar den pågående timern och `user.timer_enabled`. Det tidigare fältet `organization.timer_enabled` returnerar samma personliga värde för befintliga klienter.
 
 ### Talformat i profilen
 
@@ -810,6 +811,21 @@ CSV använder decimaltecknet utan gruppering och XLSX innehåller numeriska cell
 ### Tillägg efter Fas 6: inställningar för sidomenyn
 
 I **Inställningar → Sidomeny** går det att visa eller dölja Sök, de menylänkar som är tillgängliga för den aktuella organisationen och genvägen Lägg till. Reglaget Lägg till styr plusknappen i sidomenyn. Menylänkarna kan ordnas om med mus, pekskärm och tangentbord. Synlighet och ordning gäller direkt i sidomenyn på desktop och i mobilens bottennavigering och Mer-panel. Båda sparas på användarkontot, gemensamt för webbläsare, enheter och organisationer. Om kontot saknar en sparad inställning importeras den från den aktiva organisationens lokala inställningar när den först hittas. En pågående timer kan alltid öppnas och stoppas från sidomenyn.
+
+### Förslag till inställningar i överlägg
+
+[Design i TimeReport](https://www.figma.com/design/KpKv5XyY4IdFjW63GlbyRi/TimeReport?node-id=854-2338).
+Kontomenyn öppnar **Inställningar** med Profil, Säkerhet, Utseende, Sidomeny och AI-kopplingar.
+**Organisationsinställningar** öppnas separat och visar namnet på organisationen samt Allmänt,
+Tid och debitering, Medlemmar och inbjudningar, Helgdagar, Import och Hantera organisation
+enligt befintlig behörighet. Organisationsväljaren länkar även till översikten över organisationer.
+
+- **Desktop.** Stor centrerad dialog över arbetsvyn, med sök och kategorier till vänster. Som startvärden används Pladders gränser. Dialogen fyller fönstret under 1008 px bredd eller 688 px höjd. På fönster som rymmer två kolumner finns sidomenyn kvar i helskärm.
+- **Mobil.** Kant i kant med horisontellt rullbara kategoriflikar i toppbaren. Den valda fliken namnger innehållet. Sökikonen öppnar ett bottenark med sökfält och träffar. Appens bottennavigation döljs medan något av överläggen är öppet.
+- **Sök.** Indexera översatta kategorier, fältnamn och relevanta sökord för det öppna överlägget. Filtrera med samma behörigheter som kategorierna. En träff öppnar rätt kategori och visar det matchande fältet. På mobil stängs sökarket när en träff väljs.
+- **Genomförande.** Montera en gemensam HeroUI-dialog i `AppLayout` och behåll arbetsvyn monterad. Låt en typad frågeparameter på arbetsvyn ange överlägg och kategori. Hämta paneldata med en avgränsad Inertia-partiell uppdatering och bevara sidans tillstånd och rullning. Befintliga inställningslänkar ska fortsätta öppna sina kategorier, med en behörig arbetsvy bakom vid direktbesök. Anslut kontomenyn, Mer, ⌘K och ⌘+, / Ctrl+, till samma öppningsfunktion.
+- **Formulär.** Återanvänd befintliga formulär, actions och behörigheter. Låt sparning och validering återvända till samma kategori. Dela formuläret för organisationsuppgifter i uppdateringar av de fält som skickats så att Allmänt och Tid och debitering kan sparas oberoende. Behåll passkey-bekräftelse, förhandsvisning och steg i Clockify-importen samt bekräftelser för borttagning.
+- **Acceptans.** Verifiera storleksbyte med osparade fält, bakåt/framåt och direktlänk, fokus när en dialog stängs, sök inom respektive överlägg samt att bottennavigationen döljs för båda på mobil. Bekräfta även att ägare, admin och medlem får rätt kategorier och att en annan organisation aldrig läses eller ändras via överlägget.
 
 ### Tillägg efter Fas 6: uppdatering när man kommer tillbaka (2026-11-24)
 

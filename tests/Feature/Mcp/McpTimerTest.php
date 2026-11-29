@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Settings\UpdateTimerPreference;
 use App\Enums\OrganizationRole;
 use App\Enums\TimeEntrySource;
 use App\Mcp\Servers\TimetrackerServer;
@@ -41,6 +42,7 @@ it('starts a timer, shows it in the context and stops it as an entry', function 
         ->tool(GetContextTool::class)
         ->assertStructuredContentPaths([
             'timer.project.name' => 'Webbshop',
+            'user.timer_enabled' => true,
             'organization.timer_enabled' => true,
         ]);
 
@@ -90,7 +92,9 @@ it('discards the timer, and refuses when none runs or the timer is turned off', 
     TimetrackerServer::actingAs($this->member)->tool(StopTimerTool::class)->assertHasErrors(['No timer is running.']);
     TimetrackerServer::actingAs($this->member)->tool(DiscardTimerTool::class)->assertHasErrors(['No timer is running.']);
 
-    $this->organization->update(['timer_enabled' => false]);
+    app(UpdateTimerPreference::class)->handle($this->member, false);
+    TimetrackerServer::actingAs($this->member)->tool(GetContextTool::class)
+        ->assertStructuredContentPath('user.timer_enabled', false);
     TimetrackerServer::actingAs($this->member)->tool(StartTimerTool::class)->assertHasErrors();
     expect(RunningTimer::query()->count())->toBe(0)
         ->and(TimeEntry::query()->count())->toBe(0);

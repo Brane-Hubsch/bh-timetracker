@@ -39,7 +39,7 @@ export function SidebarTimeActions({
     isDisabled: boolean;
 }) {
     const { t } = useTranslation();
-    const { auth } = usePage().props;
+    const { auth, timerEnabled } = usePage().props;
     const { id: userId, timezone } = auth.user;
     const storageKey = plusDurationStorageKey(userId, organization.id);
     const [options, setOptions] = useState<ReportOptions | null>(null);
@@ -95,7 +95,7 @@ export function SidebarTimeActions({
                 testId="sidebar-time-actions"
                 isDisabled={isDisabled}
                 onStartTimer={
-                    organization.timerEnabled
+                    timerEnabled
                         ? () => startTimer(organization.slug)
                         : undefined
                 }

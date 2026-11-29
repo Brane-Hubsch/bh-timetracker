@@ -308,7 +308,8 @@ function CommandPalette({
  */
 function useCommandSections(isOpen: boolean, query: string): Section[] {
     const { t } = useTranslation();
-    const { currentOrganization, organizations, can, timer } = usePage().props;
+    const { currentOrganization, organizations, can, timer, timerEnabled } =
+        usePage().props;
     const { updateAppearance } = useAppearance();
     const switchOrganization = useSwitchOrganization();
     const [data, setData] = useState<PaletteData | null>(null);
@@ -354,7 +355,7 @@ function useCommandSections(isOpen: boolean, query: string): Section[] {
                     shortcut: 'N',
                     perform: go(time({ new: 1 })),
                 },
-                // A running timer can always be stopped, even where the timer is turned off.
+                // A running timer can always be stopped after turning off the preference.
                 ...(timer
                     ? [
                           {
@@ -366,7 +367,7 @@ function useCommandSections(isOpen: boolean, query: string): Section[] {
                               perform: () => stopTimer(timer),
                           },
                       ]
-                    : currentOrganization?.timerEnabled
+                    : timerEnabled
                       ? [
                             {
                                 id: 'start-timer',

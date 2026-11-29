@@ -65,7 +65,6 @@ class OrganizationController extends Controller
                 'weekStartsOn' => $organization->week_starts_on,
                 'timezone' => $organization->timezone,
                 'workdayHours' => $organization->workday_seconds / 3600,
-                'timerEnabled' => $organization->timer_enabled,
                 'accent' => $organization->accent?->value,
                 'logo' => $organization->logoUrl(256),
             ],

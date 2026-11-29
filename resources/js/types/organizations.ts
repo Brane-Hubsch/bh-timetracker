@@ -8,8 +8,6 @@ export type Organization = {
     roleLabel?: string;
     isCurrent?: boolean;
     hasTeam?: boolean;
-    /** Whether members may use the timer. */
-    timerEnabled?: boolean;
     /** Logo URL (128 px), or null without a logo. */
     logo?: string | null;
 };
@@ -23,7 +21,6 @@ export type OrganizationSettings = Organization & {
     timezone: string;
     /** Hours a full absence day counts as. */
     workdayHours: number;
-    timerEnabled: boolean;
     /** Brand accent for members without their own; null is the default violet. */
     accent: import('@/lib/theme').AccentName | null;
     /** Logo URL in preview size (256 px), or null without a logo. */
