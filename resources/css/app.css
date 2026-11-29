@@ -2002,7 +2002,7 @@
     }
 
     .settings-overlay-content:has(> .settings-panel-centered) {
-        @apply min-h-full max-w-none content-center justify-items-center;
+        @apply min-h-full max-w-none place-items-center;
     }
 
     .settings-overlay-body:has(
