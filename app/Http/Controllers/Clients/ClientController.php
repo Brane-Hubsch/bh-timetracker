@@ -108,6 +108,7 @@ class ClientController extends Controller
                 'notes' => $client->notes,
                 'website' => $client->website,
                 'logo' => $client->logoUrl(256),
+                'logoSmall' => $client->logoUrl(64),
                 'isArchived' => $client->isArchived(),
             ],
             'projects' => $client->projects()

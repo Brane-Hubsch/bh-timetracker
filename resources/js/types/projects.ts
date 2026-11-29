@@ -24,6 +24,8 @@ export type ClientDetails = {
     notes: string | null;
     /** Logo URL (256 px), or null without a logo. */
     logo: string | null;
+    /** Logo URL (64 px), or null without a logo. */
+    logoSmall: string | null;
     isArchived: boolean;
 };
 
