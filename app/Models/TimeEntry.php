@@ -32,6 +32,7 @@ use Illuminate\Support\Carbon;
  * @property bool $is_billable
  * @property int|null $hourly_rate Snapshot, minor currency unit (öre)
  * @property TimeEntrySource $source
+ * @property string|null $import_reference
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  * @property Carbon|null $deleted_at
@@ -42,7 +43,7 @@ use Illuminate\Support\Carbon;
  */
 #[Fillable([
     'organization_id', 'user_id', 'project_id', 'description', 'started_at', 'ended_at',
-    'duration_seconds', 'is_billable', 'hourly_rate', 'source',
+    'duration_seconds', 'is_billable', 'hourly_rate', 'source', 'import_reference',
 ])]
 class TimeEntry extends Model
 {

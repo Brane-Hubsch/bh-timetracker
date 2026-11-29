@@ -25,6 +25,7 @@ readonly class TimeEntryData
          * @var array<int, string>|null
          */
         public ?array $tags = null,
+        public ?string $importReference = null,
     ) {
         //
     }

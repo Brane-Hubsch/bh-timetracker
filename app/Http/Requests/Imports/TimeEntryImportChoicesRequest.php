@@ -2,16 +2,16 @@
 
 namespace App\Http\Requests\Imports;
 
-use App\Services\Imports\ClockifyImportPlan;
+use App\Services\Imports\TimeEntryImportPlan;
 use Illuminate\Foundation\Http\FormRequest;
 
 /**
- * The choices made in the import preview: which member each Clockify user's time goes to (or
+ * The choices made in the import preview: which member each person's imported time goes to (or
  * "skip"), whether new projects are billable, the hourly rate per member and project, whether rows
  * that were already imported are updated and which project rows without one go to. Sent as lists,
- * since emails and project keys contain characters that don't work as input names.
+ * since source member and project keys contain characters that don't work as input names.
  */
-class ClockifyImportChoicesRequest extends FormRequest
+class TimeEntryImportChoicesRequest extends FormRequest
 {
     /**
      * @return array<string, array<int, mixed>>
@@ -20,7 +20,8 @@ class ClockifyImportChoicesRequest extends FormRequest
     {
         return [
             'members' => ['nullable', 'array', 'max:500'],
-            'members.*.email' => ['required', 'string', 'max:255'],
+            'members.*.key' => ['required_without:members.*.email', 'string', 'max:255'],
+            'members.*.email' => ['required_without:members.*.key', 'string', 'max:255'],
             'members.*.member' => ['nullable', 'string', 'max:20'],
             'projects' => ['nullable', 'array', 'max:2000'],
             'projects.*.key' => ['required', 'string', 'max:600'],
@@ -35,8 +36,8 @@ class ClockifyImportChoicesRequest extends FormRequest
     }
 
     /**
-     * Email => member id, or null to skip that user. Users not listed match on email. A negative id
-     * is a pending invitation (ClockifyImportPlan::invitationMemberId()).
+     * Source member key => member id, or null to skip that user. A negative id
+     * is a pending invitation (TimeEntryImportPlan::invitationMemberId()).
      *
      * @return array<string, int|null>
      */
@@ -45,12 +46,14 @@ class ClockifyImportChoicesRequest extends FormRequest
         $map = [];
 
         foreach ((array) $this->input('members', []) as $choice) {
-            if (! is_array($choice) || ! is_string($choice['email'] ?? null)) {
+            $key = is_array($choice) ? ($choice['key'] ?? $choice['email'] ?? null) : null;
+
+            if (! is_string($key)) {
                 continue;
             }
 
             $member = $choice['member'] ?? null;
-            $map[mb_strtolower($choice['email'])] = is_string($member) && preg_match('/^-?\d+$/', $member) === 1 ? (int) $member : null;
+            $map[mb_strtolower($key)] = is_string($member) && preg_match('/^-?\d+$/', $member) === 1 ? (int) $member : null;
         }
 
         return $map;
@@ -75,7 +78,7 @@ class ClockifyImportChoicesRequest extends FormRequest
     }
 
     /**
-     * Hourly rate in minor units per ClockifyImportPlan::rateKey(); null uses the rate order.
+     * Hourly rate in minor units per TimeEntryImportPlan::rateKey(); null uses the rate order.
      *
      * @return array<string, int|null>
      */
@@ -89,14 +92,14 @@ class ClockifyImportChoicesRequest extends FormRequest
             }
 
             $rate = $choice['rate'] ?? null;
-            $rates[ClockifyImportPlan::rateKey($choice['project'], (int) $choice['member'])] = is_numeric($rate) ? (int) $rate : null;
+            $rates[TimeEntryImportPlan::rateKey($choice['project'], (int) $choice['member'])] = is_numeric($rate) ? (int) $rate : null;
         }
 
         return $rates;
     }
 
     /**
-     * The project rows without a project go to; null skips them. ClockifyImportPlan only uses a
+     * The project rows without a project go to; null skips them. TimeEntryImportPlan only uses a
      * project of the organization.
      */
     public function projectForRowsWithoutProject(): ?int

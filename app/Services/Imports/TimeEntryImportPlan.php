@@ -2,7 +2,7 @@
 
 namespace App\Services\Imports;
 
-use App\Data\ClockifyRow;
+use App\Data\TimeEntryImportRow;
 use App\Enums\OrganizationRole;
 use App\Enums\ProjectVisibility;
 use App\Enums\TimeEntrySource;
@@ -17,12 +17,12 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
 /**
- * What an import of a Clockify export into an organization would do: how its users map to members,
+ * What an import of a time entry CSV into an organization would do: how its users map to members,
  * which clients and projects exist or would be created, and which rows are imported or skipped
- * (and why). The preview shows it; ImportClockifyEntries carries it out.
+ * (and why). The preview shows it; ImportTimeEntries carries it out.
  *
  * Times in the file are read in the importing user's time zone. Projects match on client and
- * project name (case-insensitive); users match active members on email unless mapped by hand.
+ * project name (case-insensitive); users match on email or a unique name if no email was exported.
  * People with a pending invitation can get time too (they match on the invited email): they are
  * planned with invitationMemberId() as a stand-in id, and the import adds them as members first.
  *
@@ -30,16 +30,16 @@ use Illuminate\Support\Collection;
  * are skipped unless a project is chosen for them.
  *
  * Rows longer than 24 hours (e.g. a week's time logged as one entry) are split at midnight in the
- * importer's time zone, keeping Clockify's start and end, since an entry is at most 24 hours.
+ * importer's time zone, keeping the original start and end, since an entry is at most 24 hours.
  *
  * Every member with time on a project gets an hourly rate: the one chosen in the preview, else the
  * one the rate order gives. Rows that an earlier import already created are listed separately, so
  * their rate and billable setting can be updated instead of importing them again.
  */
-final class ClockifyImportPlan
+final class TimeEntryImportPlan
 {
     /**
-     * @var array<int, array{email: string, name: string, entries: int, seconds: int, memberId: int|null, matched: bool}>
+     * @var array<int, array{key: string, email: string|null, sourceUserId: string|null, name: string, entries: int, seconds: int, memberId: int|null, matched: bool}>
      */
     public array $members = [];
 
@@ -65,19 +65,22 @@ final class ClockifyImportPlan
     public array $skipped = [];
 
     /**
-     * @var array<int, array{row: ClockifyRow, userId: int, projectKey: string, startedAt: CarbonImmutable, endedAt: CarbonImmutable}>
+     * @var array<int, array{row: TimeEntryImportRow, userId: int, projectKey: string, startedAt: CarbonImmutable, endedAt: CarbonImmutable, reference: string|null}>
      */
     public array $entries = [];
 
     /**
-     * Rows an earlier import created (same member, project and times), which can be updated.
+     * Rows an earlier import created, which can be updated.
      *
-     * @var array<int, array{entryId: int, row: ClockifyRow, userId: int, projectKey: string, seconds: int}>
+     * @var array<int, array{entryId: int, row: TimeEntryImportRow, userId: int, projectKey: string, seconds: int}>
      */
     public array $alreadyImported = [];
 
     /** Rows longer than 24 hours, split at midnight into one entry per day. */
     public int $splitRows = 0;
+
+    /** Rows with a date and duration but no clock time. */
+    public int $dateOnlyRows = 0;
 
     /** Rows without a project: skipped, or put on the project chosen for them. */
     public int $rowsWithoutProject = 0;
@@ -95,7 +98,7 @@ final class ClockifyImportPlan
     public ?string $to = null;
 
     /**
-     * @param  array<string, int|null>  $memberMap  email => member id (null skips the user); missing emails match on email
+     * @param  array<string, int|null>  $memberMap  source member key => member id (null skips the user)
      * @param  array<string, bool>  $billableByProject  project key => billable, for new projects
      * @param  array<string, int|null>  $chosenRates  rateKey() => hourly rate in minor units (null uses the rate order)
      * @param  int|null  $projectForRowsWithoutProject  an existing project that rows without a project go to (null skips them)
@@ -103,7 +106,7 @@ final class ClockifyImportPlan
     public function __construct(
         public readonly Organization $organization,
         public readonly User $importer,
-        public readonly ClockifyCsv $csv,
+        public readonly TimeEntryImportCsv $csv,
         array $memberMap = [],
         array $billableByProject = [],
         array $chosenRates = [],
@@ -201,6 +204,7 @@ final class ClockifyImportPlan
         // Base collections: an Eloquent collection would merge on the models' ids.
         $membersByEmail = $activeMembers->keyBy(fn (User $user) => mb_strtolower($user->email))->toBase();
         $membersById = $activeMembers->keyBy('id')->toBase();
+        $membersByName = $activeMembers->toBase()->groupBy(fn (User $user) => self::normalize($user->name));
 
         // Invited people who aren't members yet, as unsaved users with a stand-in id.
         $invitationsByEmail = [];
@@ -232,29 +236,44 @@ final class ClockifyImportPlan
         // Rows without a project go to the chosen project, if any.
         $fallback = $this->projectForRowsWithoutProject === null ? null
             : Project::query()->forOrganization($this->organization)->with('client')->find($this->projectForRowsWithoutProject);
-        $projectOf = fn (ClockifyRow $row): ?array => $row->project !== null
+        $projectOf = fn (TimeEntryImportRow $row): ?array => $row->project !== null
             ? ['client' => $row->client, 'name' => $row->project]
             : ($fallback === null ? null : ['client' => $fallback->client?->name, 'name' => $fallback->name]);
+
+        $keysByName = [];
+
+        foreach ($this->csv->rows as $row) {
+            $keysByName[self::normalize($row->userName)][$row->memberKey()] = true;
+        }
 
         // Users and projects in the file, in order of appearance.
         $members = [];
         $projects = [];
 
         foreach ($this->csv->rows as $row) {
-            if (! isset($members[$row->email])) {
-                $mapped = array_key_exists($row->email, $memberMap) ? $memberMap[$row->email] : $membersByEmail->get($row->email)?->id;
+            $memberKey = $row->memberKey();
 
-                $members[$row->email] = [
+            if (! isset($members[$memberKey])) {
+                $name = self::normalize($row->userName);
+                $nameMatches = $membersByName->get($name, collect());
+                $matched = $row->email !== null
+                    ? $membersByEmail->get($row->email)
+                    : (count($keysByName[$name]) === 1 && $nameMatches->count() === 1 ? $nameMatches->first() : null);
+                $mapped = array_key_exists($memberKey, $memberMap) ? $memberMap[$memberKey] : $matched?->id;
+
+                $members[$memberKey] = [
+                    'key' => $memberKey,
                     'email' => $row->email,
+                    'sourceUserId' => $row->sourceUserId,
                     'name' => $row->userName,
                     'entries' => 0,
                     'seconds' => 0,
                     'memberId' => $mapped !== null && $membersById->has($mapped) ? $mapped : null,
-                    'matched' => $membersByEmail->has($row->email),
+                    'matched' => $matched !== null,
                 ];
 
                 // An invited person's account gets the name from the file.
-                $memberId = $members[$row->email]['memberId'];
+                $memberId = $members[$memberKey]['memberId'];
 
                 if ($memberId !== null && isset($this->invitations[$memberId]) && $this->invitations[$memberId]['name'] === mb_strtolower(trim($this->invitations[$memberId]['invitation']->email))) {
                     $this->invitations[$memberId]['name'] = $row->userName;
@@ -286,15 +305,33 @@ final class ClockifyImportPlan
             }
         }
 
-        $existingKeys = $this->existingEntryKeys($timezone);
+        $candidates = [];
         $seen = [];
         $accessible = [];
+        $occurrences = [];
+        $extraSegments = 0;
 
         foreach ($this->csv->rows as $row) {
             $startedAt = CarbonImmutable::parse($row->start, $timezone);
             $endedAt = CarbonImmutable::parse($row->end, $timezone);
-            $seconds = max(0, (int) $startedAt->diffInSeconds($endedAt, false));
-            $member = &$members[$row->email];
+            $fingerprint = null;
+            $occurrence = 0;
+            $memberKey = $row->memberKey();
+
+            if ($row->durationSeconds !== null) {
+                $this->dateOnlyRows++;
+                $fingerprint = hash('sha256', json_encode([
+                    $memberKey, $row->start, $row->durationSeconds, self::normalize($row->client ?? ''),
+                    self::normalize($row->project ?? ''), $row->task, $row->description,
+                ], JSON_THROW_ON_ERROR | JSON_INVALID_UTF8_SUBSTITUTE));
+                $occurrence = $occurrences[$fingerprint] = ($occurrences[$fingerprint] ?? 0) + 1;
+                if ($row->durationSeconds <= TimeEntry::MAX_DURATION_SECONDS * TimeEntryCsvReader::MAX_ROWS) {
+                    $endedAt = $startedAt->addSeconds($row->durationSeconds);
+                }
+            }
+
+            $seconds = $row->durationSeconds ?? max(0, (int) $startedAt->diffInSeconds($endedAt, false));
+            $member = &$members[$memberKey];
             $member['entries']++;
             $member['seconds'] += $seconds;
 
@@ -320,6 +357,14 @@ final class ClockifyImportPlan
             $project['seconds'] += $seconds;
             $skip = fn (string $reason) => $this->skip($row->line, $date, $row->userName, $reference['name'], $reason);
 
+            // Bound the number of segments a file can generate as well as its number of rows.
+            if ($seconds > TimeEntry::MAX_DURATION_SECONDS
+                && $seconds > TimeEntry::MAX_DURATION_SECONDS * (TimeEntryCsvReader::MAX_ROWS - $extraSegments + 1)) {
+                $skip(__('The entry spans too many days to import.'));
+
+                continue;
+            }
+
             if ($endedAt->lessThanOrEqualTo($startedAt)) {
                 $skip(__('The end time must be after the start time.'));
 
@@ -327,7 +372,9 @@ final class ClockifyImportPlan
             }
 
             if ($member['memberId'] === null) {
-                $skip(__('No member chosen for :email.', ['email' => $row->email]));
+                $skip($row->email === null
+                    ? __('No member chosen for :name.', ['name' => $row->userName])
+                    : __('No member chosen for :email.', ['email' => $row->email]));
 
                 continue;
             }
@@ -350,12 +397,21 @@ final class ClockifyImportPlan
             $segments = $seconds > TimeEntry::MAX_DURATION_SECONDS ? self::splitAtMidnight($startedAt, $endedAt) : [[$startedAt, $endedAt]];
 
             if (count($segments) > 1) {
+                if ($extraSegments + count($segments) - 1 > TimeEntryCsvReader::MAX_ROWS) {
+                    $skip(__('The entry spans too many days to import.'));
+
+                    continue;
+                }
+
+                $extraSegments += count($segments) - 1;
                 $this->splitRows++;
             }
 
-            foreach ($segments as [$segmentStart, $segmentEnd]) {
-                $times = $segmentStart->utc()->toIso8601String().'|'.$segmentEnd->utc()->toIso8601String();
-                $entryKey = $userId.'|'.$key.'|'.$times;
+            foreach ($segments as $index => [$segmentStart, $segmentEnd]) {
+                // Count identical source rows separately, keeping the same references on reimport.
+                $reference = $fingerprint === null ? null : hash('sha256', "harvest|{$fingerprint}|{$occurrence}|{$index}");
+                $identity = self::entryIdentity($segmentStart, $segmentEnd, $reference);
+                $entryKey = $userId.'|'.$key.'|'.$identity;
 
                 if (isset($seen[$entryKey])) {
                     $skip(__('The entry appears twice in the file.'));
@@ -365,31 +421,41 @@ final class ClockifyImportPlan
 
                 $seen[$entryKey] = true;
 
-                $existing = $project['projectId'] === null ? null : ($existingKeys[$userId.'|'.$project['projectId'].'|'.$times] ?? null);
-
-                if ($existing !== null && $existing['imported']) {
-                    $this->alreadyImported[] = ['entryId' => $existing['id'], 'row' => $row, 'userId' => $userId, 'projectKey' => $key, 'seconds' => (int) $segmentStart->diffInSeconds($segmentEnd)];
-
-                    continue;
-                }
-
-                if ($existing !== null) {
-                    $skip(__('The entry already exists.'));
-
-                    continue;
-                }
-
-                $this->entries[] = [
+                $candidates[] = [
                     'row' => $row,
                     'userId' => $userId,
                     'projectKey' => $key,
                     'startedAt' => $segmentStart,
                     'endedAt' => $segmentEnd,
+                    'reference' => $reference,
                 ];
             }
         }
 
         unset($member, $project);
+
+        $existingKeys = $this->existingEntryKeys($candidates);
+
+        foreach ($candidates as $entry) {
+            $project = $projects[$entry['projectKey']];
+            $identity = self::entryIdentity($entry['startedAt'], $entry['endedAt'], $entry['reference']);
+            $existing = $project['projectId'] === null ? null : ($existingKeys[$entry['userId'].'|'.$project['projectId'].'|'.$identity] ?? null);
+            $row = $entry['row'];
+
+            if ($existing === null) {
+                $this->entries[] = $entry;
+            } elseif ($existing['imported']) {
+                $this->alreadyImported[] = [
+                    'entryId' => $existing['id'],
+                    'row' => $row,
+                    'userId' => $entry['userId'],
+                    'projectKey' => $entry['projectKey'],
+                    'seconds' => (int) $entry['startedAt']->diffInSeconds($entry['endedAt']),
+                ];
+            } else {
+                $this->skip($row->line, substr($row->start, 0, 10), $row->userName, $project['name'], __('The entry already exists.'));
+            }
+        }
 
         // Only clients of projects that will be created and receive time.
         $usedKeys = array_flip(array_map(fn (array $entry) => $entry['projectKey'], $this->entries));
@@ -550,38 +616,53 @@ final class ClockifyImportPlan
         return collect($projects);
     }
 
+    private static function entryIdentity(CarbonImmutable $start, CarbonImmutable $end, ?string $reference): string
+    {
+        return $reference ?? $start->utc()->toIso8601String().'|'.$end->utc()->toIso8601String();
+    }
+
     /**
-     * Existing entries in the file's period by "user|project|start|end" (UTC), to recognize rows that
-     * are already there when the same export is imported twice. An entry from an import wins over
-     * one reported in the app at the same time.
+     * Clocked entries match by timestamps. Duration-only entries have a source reference since
+     * several distinct entries can have the same synthesized interval.
      *
+     * @param  array<int, array{row: TimeEntryImportRow, userId: int, projectKey: string, startedAt: CarbonImmutable, endedAt: CarbonImmutable, reference: string|null}>  $candidates
      * @return array<string, array{id: int, imported: bool}>
      */
-    private function existingEntryKeys(string $timezone): array
+    private function existingEntryKeys(array $candidates): array
     {
-        $starts = array_map(fn (ClockifyRow $row) => CarbonImmutable::parse($row->start, $timezone)->utc(), $this->csv->rows);
-        // Parts of a split row start as late as the row ends.
-        $ends = array_map(fn (ClockifyRow $row) => CarbonImmutable::parse($row->end, $timezone)->utc(), $this->csv->rows);
+        $keys = [];
+        $columns = ['id', 'user_id', 'project_id', 'started_at', 'ended_at', 'source', 'import_reference'];
+        $query = TimeEntry::query()->forOrganization($this->organization)->orderBy('id');
 
-        if ($starts === []) {
-            return [];
+        $remember = function (TimeEntry $entry) use (&$keys): void {
+            $identity = self::entryIdentity($entry->started_at, $entry->ended_at, $entry->import_reference);
+            $key = $entry->user_id.'|'.$entry->project_id.'|'.$identity;
+            $imported = $entry->source === TimeEntrySource::Import;
+
+            if (! isset($keys[$key]) || ($imported && ! $keys[$key]['imported'])) {
+                $keys[$key] = ['id' => $entry->id, 'imported' => $imported];
+            }
+        };
+
+        $starts = [];
+        $references = [];
+
+        foreach ($candidates as $entry) {
+            if ($entry['reference'] === null) {
+                $starts[] = $entry['startedAt']->utc();
+            } else {
+                $references[] = $entry['reference'];
+            }
         }
 
-        $keys = [];
+        if ($starts !== []) {
+            (clone $query)->whereNull('import_reference')->whereBetween('started_at', [min($starts), max($starts)])
+                ->get($columns)->each($remember);
+        }
 
-        TimeEntry::query()
-            ->forOrganization($this->organization)
-            ->whereBetween('started_at', [min($starts), max([...$starts, ...$ends])])
-            ->orderBy('id')
-            ->get(['id', 'user_id', 'project_id', 'started_at', 'ended_at', 'source'])
-            ->each(function (TimeEntry $entry) use (&$keys) {
-                $key = $entry->user_id.'|'.$entry->project_id.'|'.$entry->started_at->utc()->toIso8601String().'|'.$entry->ended_at->utc()->toIso8601String();
-                $imported = $entry->source === TimeEntrySource::Import;
-
-                if (! isset($keys[$key]) || ($imported && ! $keys[$key]['imported'])) {
-                    $keys[$key] = ['id' => $entry->id, 'imported' => $imported];
-                }
-            });
+        foreach (array_chunk($references, 500) as $chunk) {
+            (clone $query)->whereIn('import_reference', $chunk)->get($columns)->each($remember);
+        }
 
         return $keys;
     }

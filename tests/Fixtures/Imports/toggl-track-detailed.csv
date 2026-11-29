@@ -1,0 +1,3 @@
+User,Email,Client,Project,Task,Description,Billable,Start date,Start time,End date,End time,Duration,Tags,Amount (SEK)
+Mira Example,MIRA@EXAMPLE.COM,Example Studio,Webbshop,Utveckling,"Byggde ""kassan"", steg 1",Yes,2026-11-04,23:30:05,2026-11-05,00:15:10,00:45:05,"Möte, Release",225.00
+Mira Example,mira@example.com,,Intern,,0,No,2026-11-05,09:00:00,2026-11-05,09:15:09,15:09 min,,

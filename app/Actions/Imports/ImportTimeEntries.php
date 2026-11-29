@@ -16,12 +16,12 @@ use App\Models\Organization;
 use App\Models\Project;
 use App\Models\TimeEntry;
 use App\Models\User;
-use App\Services\Imports\ClockifyCsv;
-use App\Services\Imports\ClockifyImportPlan;
+use App\Services\Imports\TimeEntryImportCsv;
+use App\Services\Imports\TimeEntryImportPlan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-class ImportClockifyEntries
+class ImportTimeEntries
 {
     public function __construct(
         private readonly CreateClient $createClient,
@@ -35,7 +35,7 @@ class ImportClockifyEntries
     }
 
     /**
-     * Import a Clockify export into the organization: create the missing clients and projects, save
+     * Import a supported time entry CSV into the organization: create the missing clients and projects, save
      * the hourly rates chosen in the preview as the members' rates on those projects, then create
      * every importable entry through CreateTimeEntry (same rules as the web app, source "import"), so
      * the entries get the chosen rates from the rate order. With $updateExisting, rows an earlier
@@ -43,23 +43,25 @@ class ImportClockifyEntries
      * invitation who get time are added as members first (AddInvitedMember).
      * Rows the plan skips, or that fail validation, are reported instead of stopping the import.
      *
-     * @param  array<string, int|null>  $memberMap  email => member id (or ClockifyImportPlan::invitationMemberId()), null skips the user
+     * @param  array<string, int|null>  $memberMap  source member key => member id (or TimeEntryImportPlan::invitationMemberId()), null skips the user
      * @param  array<string, bool>  $billableByProject  project key => billable, for new projects
-     * @param  array<string, int|null>  $rates  ClockifyImportPlan::rateKey() => hourly rate in minor units
+     * @param  array<string, int|null>  $rates  TimeEntryImportPlan::rateKey() => hourly rate in minor units
      * @param  int|null  $projectForRowsWithoutProject  an existing project for rows without a project (null skips them)
      * @return array{created: int, updated: int, seconds: int, clientsCreated: int, projectsCreated: int, from: string|null, to: string|null, skipped: array<int, array{line: int, date: string|null, user: string|null, project: string|null, reason: string}>}
      *
      * @throws ValidationException
      */
-    public function handle(Organization $organization, User $importer, ClockifyCsv $csv, array $memberMap, array $billableByProject, array $rates = [], bool $updateExisting = false, ?int $projectForRowsWithoutProject = null): array
+    public function handle(Organization $organization, User $importer, TimeEntryImportCsv $csv, array $memberMap, array $billableByProject, array $rates = [], bool $updateExisting = false, ?int $projectForRowsWithoutProject = null): array
     {
-        $plan = new ClockifyImportPlan($organization, $importer, $csv, $memberMap, $billableByProject, $rates, $projectForRowsWithoutProject);
+        return DB::transaction(function () use ($organization, $importer, $csv, $memberMap, $billableByProject, $rates, $projectForRowsWithoutProject, $updateExisting) {
+            // Rebuild under the organization lock so concurrent imports see previously committed entries.
+            Organization::query()->lockForUpdate()->findOrFail($organization->id);
+            $plan = new TimeEntryImportPlan($organization, $importer, $csv, $memberMap, $billableByProject, $rates, $projectForRowsWithoutProject);
 
-        if ($plan->entries === [] && (! $updateExisting || $plan->alreadyImported === [])) {
-            throw ValidationException::withMessages(['import' => __('There is nothing to import.')]);
-        }
+            if ($plan->entries === [] && (! $updateExisting || $plan->alreadyImported === [])) {
+                throw ValidationException::withMessages(['import' => __('There is nothing to import.')]);
+            }
 
-        return DB::transaction(function () use ($organization, $importer, $csv, $memberMap, $billableByProject, $rates, $plan, $updateExisting) {
             $plan = $this->addInvitedMembers($organization, $importer, $csv, $memberMap, $billableByProject, $rates, $plan);
             $projectIds = $this->projects($organization, $plan);
             $this->saveRates($organization, $plan, $projectIds);
@@ -81,6 +83,7 @@ class ImportClockifyEntries
                         isBillable: $row->billable,
                         source: TimeEntrySource::Import,
                         tags: $row->tags === [] ? null : $row->tags,
+                        importReference: $entry['reference'],
                     ));
 
                     $created++;
@@ -121,7 +124,7 @@ class ImportClockifyEntries
      * @param  array<string, bool>  $billableByProject
      * @param  array<string, int|null>  $rates
      */
-    private function addInvitedMembers(Organization $organization, User $importer, ClockifyCsv $csv, array $memberMap, array $billableByProject, array $rates, ClockifyImportPlan $plan): ClockifyImportPlan
+    private function addInvitedMembers(Organization $organization, User $importer, TimeEntryImportCsv $csv, array $memberMap, array $billableByProject, array $rates, TimeEntryImportPlan $plan): TimeEntryImportPlan
     {
         $userIds = [];
 
@@ -139,10 +142,10 @@ class ImportClockifyEntries
         foreach ($rates as $rateKey => $rate) {
             $separator = (int) strrpos($rateKey, '|');
             $memberId = (int) substr($rateKey, $separator + 1);
-            $remappedRates[isset($userIds[$memberId]) ? ClockifyImportPlan::rateKey(substr($rateKey, 0, $separator), $userIds[$memberId]) : $rateKey] = $rate;
+            $remappedRates[isset($userIds[$memberId]) ? TimeEntryImportPlan::rateKey(substr($rateKey, 0, $separator), $userIds[$memberId]) : $rateKey] = $rate;
         }
 
-        return new ClockifyImportPlan($organization, $importer, $csv, $memberMap, $billableByProject, $remappedRates, $plan->projectForRowsWithoutProject);
+        return new TimeEntryImportPlan($organization, $importer, $csv, $memberMap, $billableByProject, $remappedRates, $plan->projectForRowsWithoutProject);
     }
 
     /**
@@ -150,7 +153,7 @@ class ImportClockifyEntries
      *
      * @param  array<string, int>  $projectIds
      */
-    private function saveRates(Organization $organization, ClockifyImportPlan $plan, array $projectIds): void
+    private function saveRates(Organization $organization, TimeEntryImportPlan $plan, array $projectIds): void
     {
         $changed = array_filter($plan->changedRates(), fn (array $rate) => isset($projectIds[$rate['projectKey']]));
 
@@ -175,7 +178,7 @@ class ImportClockifyEntries
      * Give entries an earlier import created the current rate and billable setting. Only entries with
      * source "import" are listed by the plan, so time reported in the app is never changed.
      */
-    private function updateExisting(Organization $organization, ClockifyImportPlan $plan): int
+    private function updateExisting(Organization $organization, TimeEntryImportPlan $plan): int
     {
         $entries = TimeEntry::query()
             ->forOrganization($organization)
@@ -201,16 +204,16 @@ class ImportClockifyEntries
      *
      * @return array<string, int>
      */
-    private function projects(Organization $organization, ClockifyImportPlan $plan): array
+    private function projects(Organization $organization, TimeEntryImportPlan $plan): array
     {
         // Projects of already imported rows exist; they are listed so their rates can be saved.
         $usedKeys = array_flip(array_map(fn (array $entry) => $entry['projectKey'], [...$plan->entries, ...$plan->alreadyImported]));
         $clientIds = Client::query()->forOrganization($organization)->get()
-            ->mapWithKeys(fn (Client $client) => [ClockifyImportPlan::normalize($client->name) => $client->id])
+            ->mapWithKeys(fn (Client $client) => [TimeEntryImportPlan::normalize($client->name) => $client->id])
             ->all();
 
         foreach ($plan->newClients as $name) {
-            $clientIds[ClockifyImportPlan::normalize($name)] = $this->createClient->handle($organization, ['name' => $name])->id;
+            $clientIds[TimeEntryImportPlan::normalize($name)] = $this->createClient->handle($organization, ['name' => $name])->id;
         }
 
         $colorIndex = Project::query()->forOrganization($organization)->count();
@@ -229,7 +232,7 @@ class ImportClockifyEntries
 
             $projectIds[$project['key']] = $this->saveProject->handle($organization, [
                 'name' => $project['name'],
-                'client_id' => $project['client'] === null ? null : $clientIds[ClockifyImportPlan::normalize($project['client'])],
+                'client_id' => $project['client'] === null ? null : $clientIds[TimeEntryImportPlan::normalize($project['client'])],
                 'code' => null,
                 'color' => Project::COLORS[$colorIndex++ % count(Project::COLORS)],
                 'is_billable' => $project['billable'],
