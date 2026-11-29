@@ -36,8 +36,18 @@ export function InstallPrompt() {
     const { t } = useTranslation();
     const descriptionId = useId();
     const [isOpen, setIsOpen] = useState(false);
-    const [showInstructions, setShowInstructions] = useState(false);
+    const [instructions, setInstructions] = useState<
+        'safari' | 'browser' | null
+    >(null);
     const [isInstalling, setIsInstalling] = useState(false);
+    const showSafariGuide = instructions === 'safari';
+
+    const focusGuideHeading = useCallback(
+        (heading: HTMLHeadingElement | null) => {
+            heading?.focus();
+        },
+        [],
+    );
 
     const dismiss = useCallback(() => {
         deferReminder();
@@ -64,7 +74,7 @@ export function InstallPrompt() {
                 Date.now() >= nextPromptAt()
             ) {
                 deferReminder();
-                setShowInstructions(false);
+                setInstructions(null);
                 setIsOpen(true);
             }
         };
@@ -91,6 +101,15 @@ export function InstallPrompt() {
     }, [dismiss]);
 
     async function install() {
+        if (
+            /iPhone;.*Version\/[\d.]+ Mobile\/\S+ Safari\/[\d.]+$/i.test(
+                navigator.userAgent,
+            )
+        ) {
+            setInstructions('safari');
+            return;
+        }
+
         const nativePrompt = window.pwaInstallPrompt;
 
         if (nativePrompt) {
@@ -108,7 +127,7 @@ export function InstallPrompt() {
             }
         }
 
-        setShowInstructions(true);
+        setInstructions('browser');
     }
 
     return (
@@ -129,36 +148,77 @@ export function InstallPrompt() {
                     <Drawer.Handle className="pb-4" />
                     <Drawer.Body className="grid animate-none content-start justify-items-center gap-4 mask-none py-0">
                         <div className="grid w-full justify-items-center gap-3">
-                            <div
-                                className="relative size-[72px]"
-                                aria-hidden="true"
-                            >
-                                <img
-                                    src={installIconFace}
-                                    width={72}
-                                    height={72}
-                                    alt=""
-                                />
-                                <img
-                                    src={installIconHand}
-                                    width={72}
-                                    height={72}
-                                    alt=""
-                                    className="absolute inset-0 origin-[50%_57.8125%] motion-safe:animate-install-clock-hand"
-                                />
-                            </div>
+                            {!showSafariGuide && (
+                                <div
+                                    className="relative size-[72px]"
+                                    aria-hidden="true"
+                                >
+                                    <img
+                                        src={installIconFace}
+                                        width={72}
+                                        height={72}
+                                        alt=""
+                                    />
+                                    <img
+                                        src={installIconHand}
+                                        width={72}
+                                        height={72}
+                                        alt=""
+                                        className="absolute inset-0 origin-[50%_57.8125%] motion-safe:animate-install-clock-hand"
+                                    />
+                                </div>
+                            )}
                             <div className="w-full space-y-1">
-                                <Drawer.Heading className="text-2xl leading-8 font-semibold wrap-anywhere">
-                                    {t('Install :app', { app: name })}
+                                <Drawer.Heading
+                                    ref={
+                                        showSafariGuide
+                                            ? focusGuideHeading
+                                            : undefined
+                                    }
+                                    tabIndex={showSafariGuide ? -1 : undefined}
+                                    className="text-2xl leading-8 font-semibold wrap-anywhere"
+                                >
+                                    {showSafariGuide
+                                        ? t('Add to Home Screen')
+                                        : t('Install :app', { app: name })}
                                 </Drawer.Heading>
                                 <p id={descriptionId} className="text-base">
-                                    {t(
-                                        'Open the app directly from your home screen.',
-                                    )}
+                                    {showSafariGuide
+                                        ? t("Continue in Safari's share menu.")
+                                        : t(
+                                              'Open the app directly from your home screen.',
+                                          )}
                                 </p>
                             </div>
                         </div>
-                        {showInstructions && (
+                        {showSafariGuide && (
+                            <div className="w-full rounded-xl bg-surface-secondary px-3 py-2 text-start text-base text-foreground">
+                                <ol className="list-decimal space-y-2 ps-6">
+                                    <li>
+                                        {t(
+                                            'Touch and hold the address bar and choose Share. If the Share button is already visible, tap it directly.',
+                                        )}
+                                    </li>
+                                    <li>
+                                        {t(
+                                            'Tap View More if it appears in the share menu.',
+                                        )}
+                                    </li>
+                                    <li>{t('Choose Add to Home Screen.')}</li>
+                                    <li>
+                                        {t(
+                                            'Make sure Open as Web App is on if the switch appears.',
+                                        )}
+                                    </li>
+                                    <li>
+                                        {t(
+                                            'Tap Add. The app icon will appear on your Home Screen.',
+                                        )}
+                                    </li>
+                                </ol>
+                            </div>
+                        )}
+                        {instructions === 'browser' && (
                             <p
                                 role="status"
                                 className="w-full rounded-xl bg-surface-secondary px-3 py-2 text-base text-foreground"
@@ -174,23 +234,27 @@ export function InstallPrompt() {
                         )}
                     </Drawer.Body>
                     <Drawer.Footer className="mt-4 flex-col max-md:px-0">
-                        <Button
-                            size="lg"
-                            variant="ghost"
-                            fullWidth
-                            className="min-h-11"
-                            onPress={dismiss}
-                        >
-                            {t('Remind me later')}
-                        </Button>
+                        {!showSafariGuide && (
+                            <Button
+                                size="lg"
+                                variant="ghost"
+                                fullWidth
+                                className="min-h-11"
+                                onPress={dismiss}
+                            >
+                                {t('Remind me later')}
+                            </Button>
+                        )}
                         <Button
                             size="lg"
                             fullWidth
                             className="min-h-11"
                             isPending={isInstalling}
-                            onPress={install}
+                            onPress={showSafariGuide ? dismiss : install}
                         >
-                            {t('Add to Home Screen')}
+                            {showSafariGuide
+                                ? t('Close')
+                                : t('Add to Home Screen')}
                         </Button>
                     </Drawer.Footer>
                 </Drawer.Dialog>
