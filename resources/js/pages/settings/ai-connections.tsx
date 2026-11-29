@@ -162,7 +162,7 @@ export default function AiConnections({ mcpUrl, connections }: Props) {
                     </p>
                 ) : (
                     <ul
-                        className="divide-y divide-separator rounded-2xl bg-surface shadow-surface"
+                        className="divide-y divide-separator rounded-2xl bg-surface shadow-surface dark:divide-field-border"
                         data-test="ai-connections"
                     >
                         {connections.map((connection) => (

@@ -19,7 +19,9 @@ export function NumberFormatSettings() {
         number_format: numberFormat.preference,
     });
     const [groupingCleared, setGroupingCleared] = useState(false);
-    const draft = form.data.number_format;
+    const draft = form.processing
+        ? form.data.number_format
+        : numberFormat.preference;
     const { decimal, grouping } =
         draft ?? localeNumberFormat(numberFormat.locale);
     const preview = { locale: numberFormat.locale, preference: draft };
@@ -44,13 +46,18 @@ export function NumberFormatSettings() {
         ],
     ];
 
-    const changeDecimal = (next: DecimalSeparator) => {
-        setGroupingCleared(next === grouping);
-        form.setData('number_format', {
-            decimal: next,
-            grouping: next === grouping ? 'none' : grouping,
-        });
+    const save = (
+        preference: NumberFormatPreference | null,
+        clearedGrouping = false,
+    ) => {
+        if (form.processing) return;
+
         form.clearErrors();
+        form.setData('number_format', preference);
+        form.submit(update(), {
+            preserveScroll: true,
+            onSuccess: () => setGroupingCleared(clearedGrouping),
+        });
     };
 
     return (
@@ -67,17 +74,7 @@ export function NumberFormatSettings() {
                 )}
             />
 
-            <form
-                className="grid gap-4 rounded-2xl border border-separator bg-surface p-4"
-                onSubmit={(event) => {
-                    event.preventDefault();
-                    if (!form.isDirty || form.processing) return;
-                    form.submit(update(), {
-                        preserveScroll: true,
-                        onSuccess: () => setGroupingCleared(false),
-                    });
-                }}
-            >
+            <div className="grid gap-4 rounded-2xl border border-separator bg-surface p-4">
                 <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
                     <SelectField
                         name="decimal"
@@ -87,9 +84,17 @@ export function NumberFormatSettings() {
                             value,
                             label: labels[value],
                         }))}
-                        onChange={(value) =>
-                            changeDecimal(value as DecimalSeparator)
-                        }
+                        onChange={(value) => {
+                            const next = value as DecimalSeparator;
+                            const conflicts = next === grouping;
+                            save(
+                                {
+                                    decimal: next,
+                                    grouping: conflicts ? 'none' : grouping,
+                                },
+                                conflicts,
+                            );
+                        }}
                         error={form.errors['number_format.decimal']}
                         isDisabled={form.processing}
                     />
@@ -112,14 +117,12 @@ export function NumberFormatSettings() {
                                 )}
                             </div>
                         )}
-                        onChange={(value) => {
-                            setGroupingCleared(false);
-                            form.setData('number_format', {
+                        onChange={(value) =>
+                            save({
                                 decimal,
                                 grouping: value as GroupingSeparator,
-                            });
-                            form.clearErrors();
-                        }}
+                            })
+                        }
                         error={form.errors['number_format.grouping']}
                         description={
                             groupingCleared
@@ -138,7 +141,7 @@ export function NumberFormatSettings() {
                 )}
 
                 <div
-                    className="grid gap-3 rounded-xl border border-separator p-4"
+                    className="grid gap-3 rounded-xl border border-separator bg-background p-4"
                     aria-live="polite"
                 >
                     <p className="text-sm font-medium">{t('Preview')}</p>
@@ -154,39 +157,24 @@ export function NumberFormatSettings() {
                     </dl>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2">
+                {numberFormat.preference ? (
                     <Button
-                        type="submit"
-                        isPending={form.processing}
-                        isDisabled={!form.isDirty}
+                        type="button"
+                        variant="ghost"
+                        className="justify-self-start"
+                        isDisabled={form.processing}
+                        onPress={() => save(null)}
                     >
-                        {t('Save number format')}
+                        {t('Restore the language format')}
                     </Button>
-                    {draft && (
-                        <Button
-                            type="button"
-                            variant="ghost"
-                            isDisabled={form.processing}
-                            onPress={() => {
-                                setGroupingCleared(false);
-                                form.setData('number_format', null);
-                                form.clearErrors();
-                            }}
-                        >
-                            {t('Restore the language format')}
-                        </Button>
-                    )}
-                </div>
-                {(form.isDirty || !draft) && (
+                ) : (
                     <p className="text-xs text-muted">
-                        {form.isDirty
-                            ? t('The change takes effect when you save.')
-                            : t(
-                                  'By default, the number format follows the app language.',
-                              )}
+                        {t(
+                            'By default, the number format follows the app language.',
+                        )}
                     </p>
                 )}
-            </form>
+            </div>
         </section>
     );
 }

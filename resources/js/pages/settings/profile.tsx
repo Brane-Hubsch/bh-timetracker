@@ -1,5 +1,5 @@
 import { Button } from '@heroui/react';
-import { Form, Head, Link, router, usePage } from '@inertiajs/react';
+import { Head, Link, router, useForm, usePage } from '@inertiajs/react';
 import { useState } from 'react';
 import ProfileController from '@/actions/App/Http/Controllers/Settings/ProfileController';
 import DeleteUser from '@/components/delete-user';
@@ -30,6 +30,21 @@ export default function Profile({
     const { auth } = usePage().props;
     const { errors } = usePage<{ errors: Record<string, string> }>().props;
     const [isUploading, setUploading] = useState(false);
+    const account = useForm({ name: auth.user.name, email: auth.user.email });
+    const accountFields = (
+        [
+            { name: 'name', label: t('Name'), autoComplete: 'name' },
+            {
+                name: 'email',
+                label: t('Email address'),
+                autoComplete: 'username',
+            },
+        ] as const
+    ).map((field) => ({
+        ...field,
+        changed:
+            account.data[field.name].trim() !== auth.user[field.name].trim(),
+    }));
 
     const visit = {
         preserveScroll: true,
@@ -76,69 +91,83 @@ export default function Profile({
             <section className="grid gap-3">
                 <Heading variant="small" title={t('Account details')} />
 
-                <Form
-                    {...ProfileController.update.form()}
-                    options={{ preserveScroll: true }}
+                <form
                     className="grid gap-4 rounded-2xl border border-separator bg-surface p-4"
+                    onSubmit={(event) => {
+                        event.preventDefault();
+                        if (
+                            account.processing ||
+                            !accountFields.some((field) => field.changed)
+                        )
+                            return;
+
+                        account.submit(ProfileController.update(), {
+                            preserveScroll: true,
+                            onSuccess: ({ props }) => {
+                                const { name, email } = props.auth.user;
+                                account.setData({ name, email });
+                                account.setDefaults({ name, email });
+                            },
+                        });
+                    }}
                 >
-                    {({ processing, errors }) => (
-                        <>
-                            <div className="grid gap-4 lg:grid-cols-2">
+                    <div className="grid gap-4 lg:grid-cols-2">
+                        {accountFields.map(
+                            ({ name, label, autoComplete, changed }) => (
                                 <TextInputField
-                                    name="name"
-                                    label={t('Name')}
-                                    defaultValue={auth.user.name}
-                                    error={errors.name}
+                                    key={name}
+                                    name={name}
+                                    type={name === 'email' ? 'email' : 'text'}
+                                    label={label}
+                                    value={account.data[name]}
+                                    onChange={(value) => {
+                                        account.setData(name, value);
+                                        account.clearErrors(name);
+                                    }}
+                                    error={account.errors[name]}
                                     isRequired
-                                    autoComplete="name"
+                                    isReadOnly={account.processing}
+                                    autoComplete={autoComplete}
+                                    suffix={
+                                        changed ? (
+                                            <Button
+                                                type="submit"
+                                                variant="ghost"
+                                                size="sm"
+                                                isPending={account.processing}
+                                                className="min-w-0 px-3 text-accent"
+                                                data-test="update-profile-button"
+                                            >
+                                                {t('Save')}
+                                            </Button>
+                                        ) : null
+                                    }
                                 />
-                                <TextInputField
-                                    name="email"
-                                    type="email"
-                                    label={t('Email address')}
-                                    defaultValue={auth.user.email}
-                                    error={errors.email}
-                                    isRequired
-                                    autoComplete="username"
-                                />
-                            </div>
+                            ),
+                        )}
+                    </div>
 
-                            {mustVerifyEmail &&
-                                auth.user.email_verified_at === null && (
-                                    <p className="text-sm text-muted">
-                                        {t('Your email address is unverified.')}{' '}
-                                        <Link
-                                            href={send()}
-                                            as="button"
-                                            className="text-foreground underline underline-offset-4"
-                                        >
-                                            {t(
-                                                'Resend the verification email.',
-                                            )}
-                                        </Link>
-                                        {status ===
-                                            'verification-link-sent' && (
-                                            <span className="mt-2 block font-medium text-success">
-                                                {t(
-                                                    'A new verification link has been sent to your email address.',
-                                                )}
-                                            </span>
-                                        )}
-                                    </p>
-                                )}
-
-                            <div className="flex justify-end">
-                                <Button
-                                    type="submit"
-                                    isPending={processing}
-                                    data-test="update-profile-button"
+                    {mustVerifyEmail &&
+                        auth.user.email_verified_at === null && (
+                            <p className="text-sm text-muted">
+                                {t('Your email address is unverified.')}{' '}
+                                <Link
+                                    href={send()}
+                                    as="button"
+                                    className="text-foreground underline underline-offset-4"
                                 >
-                                    {t('Save')}
-                                </Button>
-                            </div>
-                        </>
-                    )}
-                </Form>
+                                    {t('Resend the verification email.')}
+                                </Link>
+                                {status === 'verification-link-sent' && (
+                                    <span className="mt-2 block font-medium text-success">
+                                        {t(
+                                            'A new verification link has been sent to your email address.',
+                                        )}
+                                    </span>
+                                )}
+                            </p>
+                        )}
+                </form>
             </section>
 
             <TimerPreference />

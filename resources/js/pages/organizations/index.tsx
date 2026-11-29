@@ -1,4 +1,4 @@
-import { Button, Chip } from '@heroui/react';
+import { Button, Chip, Tooltip } from '@heroui/react';
 import { Head, router } from '@inertiajs/react';
 import { LogOut, Plus } from 'lucide-react';
 import { useState } from 'react';
@@ -98,16 +98,24 @@ export default function OrganizationsIndex({ organizations }: Props) {
 
                         <div className="flex shrink-0 items-center gap-2">
                             {organization.role !== 'owner' && (
-                                <Button
-                                    isIconOnly
-                                    variant="ghost"
-                                    size="sm"
-                                    aria-label={t('Leave organization')}
-                                    onPress={() => setLeaving(organization)}
-                                    data-test="organization-leave-button"
-                                >
-                                    <LogOut className="size-4" />
-                                </Button>
+                                <Tooltip delay={350}>
+                                    <Button
+                                        isIconOnly
+                                        variant="ghost"
+                                        size="sm"
+                                        aria-label={t('Leave organization')}
+                                        onPress={() => setLeaving(organization)}
+                                        data-test="organization-leave-button"
+                                    >
+                                        <LogOut
+                                            aria-hidden="true"
+                                            className="size-4"
+                                        />
+                                    </Button>
+                                    <Tooltip.Content placement="top">
+                                        {t('Leave organization')}
+                                    </Tooltip.Content>
+                                </Tooltip>
                             )}
                             <Button
                                 variant="secondary"

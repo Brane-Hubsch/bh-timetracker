@@ -14,10 +14,34 @@ function passkeyFor(User $user, string $name = 'MacBook')
     ]);
 }
 
-it('requires a recent confirmation to show the security page', function () {
+it('shows confirmation inside settings without exposing passkeys when confirmation has expired', function () {
     $user = User::factory()->create();
+    passkeyFor($user);
 
-    $this->actingAs($user)->get(route('security.edit'))->assertRedirect(route('password.confirm'));
+    $this->actingAs($user)
+        ->withSession(['auth.password_confirmed_at' => now()->subSeconds(config('auth.password_timeout') + 1)->timestamp])
+        ->get(route('security.edit'))
+        ->assertSessionHas('url.intended', route('security.edit'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('_inertiaui_modal.component', 'settings/security')
+            ->where('_inertiaui_modal.props.confirmation.hasPasskeys', true)
+            ->missing('_inertiaui_modal.props.passkeys'));
+});
+
+it('opens the security settings after confirming access', function () {
+    $user = User::factory()->create();
+    passkeyFor($user, 'Mine');
+    $this->actingAs($user)->get(route('security.edit'));
+
+    $this->from(route('security.edit'))
+        ->post(route('password.confirm.store'), ['password' => 'password'])
+        ->assertRedirect(route('security.edit'));
+
+    $this->get(route('security.edit'))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('_inertiaui_modal.component', 'settings/security')
+            ->missing('_inertiaui_modal.props.confirmation')
+            ->where('_inertiaui_modal.props.passkeys.0.name', 'Mine'));
 });
 
 it('lists the user\'s own passkeys only', function () {

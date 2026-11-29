@@ -2,6 +2,7 @@ import {
     Description,
     FieldError,
     Input,
+    InputGroup,
     Label,
     TextField,
 } from '@heroui/react';
@@ -13,6 +14,7 @@ type TextInputFieldProps = {
     /** Server-side validation message (e.g. from Inertia's `errors`). */
     error?: string;
     description?: ReactNode;
+    suffix?: ReactNode;
     type?: 'text' | 'email' | 'password' | 'search' | 'tel' | 'url' | 'date';
     defaultValue?: string;
     value?: string;
@@ -35,6 +37,7 @@ export function TextInputField({
     label,
     error,
     description,
+    suffix,
     type = 'text',
     defaultValue,
     value,
@@ -60,7 +63,18 @@ export function TextInputField({
             className={className ?? 'w-full'}
         >
             <Label>{label}</Label>
-            <Input {...inputProps} />
+            {suffix !== undefined ? (
+                <InputGroup fullWidth>
+                    <InputGroup.Input {...inputProps} />
+                    {suffix && (
+                        <InputGroup.Suffix className="border-0 py-0 ps-0 pe-1">
+                            {suffix}
+                        </InputGroup.Suffix>
+                    )}
+                </InputGroup>
+            ) : (
+                <Input {...inputProps} />
+            )}
             {description && <Description>{description}</Description>}
             <FieldError>{error}</FieldError>
         </TextField>

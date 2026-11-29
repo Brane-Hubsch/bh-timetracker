@@ -1,23 +1,46 @@
 import { Head } from '@inertiajs/react';
+import { AccessConfirmationMethods } from '@/components/auth/access-confirmation-methods';
+import type { AccessConfirmationProps } from '@/components/auth/access-confirmation-methods';
+import Heading from '@/components/heading';
 import ManagePasskeys from '@/components/manage-passkeys';
 import { useTranslation } from '@/lib/i18n';
 import { edit } from '@/routes/security';
 import type { Passkey } from '@/types/auth';
 
-export default function Security({ passkeys }: { passkeys: Passkey[] }) {
+type Props =
+    | { confirmation: AccessConfirmationProps; passkeys?: never }
+    | { confirmation?: never; passkeys: Passkey[] };
+
+export default function Security({ confirmation, passkeys }: Props) {
     const { t } = useTranslation();
 
     return (
         <>
             <Head title={t('Security')} />
 
-            <ManagePasskeys passkeys={passkeys} />
+            {confirmation ? (
+                <section
+                    className="grid max-w-sm gap-4 rounded-2xl border border-separator bg-surface p-4 dark:[&_.separator]:bg-field-border"
+                    data-test="security-confirmation"
+                >
+                    <Heading
+                        variant="small"
+                        title={t('Confirm it is you')}
+                        description={t('This action needs a recent sign-in.')}
+                    />
+                    <AccessConfirmationMethods {...confirmation} />
+                </section>
+            ) : (
+                <>
+                    <ManagePasskeys passkeys={passkeys} />
 
-            <p className="text-sm text-muted">
-                {t(
-                    'Lost all your passkeys? You can always sign in with an email link and add a new one.',
-                )}
-            </p>
+                    <p className="text-sm text-muted">
+                        {t(
+                            'Lost all your passkeys? You can always sign in with an email link and add a new one.',
+                        )}
+                    </p>
+                </>
+            )}
         </>
     );
 }

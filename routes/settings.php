@@ -15,6 +15,7 @@ use App\Http\Controllers\Settings\SecurityController;
 use App\Http\Controllers\Settings\SidebarOrderController;
 use App\Http\Controllers\Settings\SidebarVisibilityController;
 use App\Http\Controllers\Settings\TimerPreferenceController;
+use App\Http\Middleware\ConfirmSecurityAccess;
 use App\Http\Middleware\EnsureOrganizationMembership;
 use App\Http\Responses\SettingsOverlayResponse;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -37,7 +38,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('profile.destroy');
 
     Route::get('settings/security', [SecurityController::class, 'edit'])
-        ->middleware(RequirePassword::class)
+        ->middleware(ConfirmSecurityAccess::class)
         ->name('security.edit');
 
     Route::patch('settings/passkeys/{passkey}', [SecurityController::class, 'rename'])
