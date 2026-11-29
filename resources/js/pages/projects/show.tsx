@@ -284,9 +284,7 @@ export default function ProjectShow({
 
             <MobileDetailHeader
                 title={project.name}
-                subtitle={[t('Project'), project.code]
-                    .filter(Boolean)
-                    .join(' · ')}
+                subtitle={project.code ?? undefined}
                 fallback={index.url()}
                 isArchived={project.isArchived}
                 actions={

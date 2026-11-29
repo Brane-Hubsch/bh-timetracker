@@ -81,7 +81,6 @@ export default function ClientShow({
 
             <MobileDetailHeader
                 title={client.name}
-                subtitle={t('Client')}
                 fallback={index.url()}
                 isArchived={client.isArchived}
                 actions={{
