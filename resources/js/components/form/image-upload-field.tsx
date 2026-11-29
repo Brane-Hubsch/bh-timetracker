@@ -3,7 +3,7 @@ import { Upload } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { FileTrigger } from 'react-aria-components';
 import { LogoImage } from '@/components/logo-image';
-import { useInitials } from '@/hooks/use-initials';
+import { PersonAvatarFallback } from '@/components/person-avatar-fallback';
 import { useTranslation } from '@/lib/i18n';
 
 type Props = {
@@ -52,7 +52,6 @@ export function ImageUploadField({
     'data-test': dataTest,
 }: Props) {
     const { t } = useTranslation();
-    const getInitials = useInitials();
 
     return (
         <div className="grid gap-2" data-test={dataTest}>
@@ -66,7 +65,7 @@ export function ImageUploadField({
                                 className="object-cover"
                             />
                         )}
-                        <Avatar.Fallback>{getInitials(name)}</Avatar.Fallback>
+                        <PersonAvatarFallback name={name} />
                     </Avatar>
                 ) : (
                     <LogoImage src={src} name={name} size={64} fit={fit} />

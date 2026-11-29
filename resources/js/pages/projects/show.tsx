@@ -10,11 +10,11 @@ import { SelectField } from '@/components/form/select-field';
 import Heading from '@/components/heading';
 import { EstimateProgress } from '@/components/estimate-progress';
 import { EstimatePaceStats } from '@/components/projects/estimate-pace';
+import { PersonAvatarFallback } from '@/components/person-avatar-fallback';
 import { ProjectDot } from '@/components/project-dot';
 import { ProjectFormDrawer } from '@/components/projects/project-form-drawer';
 import { RateField } from '@/components/rate-field';
 import { DetailBillingStats } from '@/components/reports/detail-billing-stats';
-import { useInitials } from '@/hooks/use-initials';
 import { useIsDesktop } from '@/hooks/use-media-query';
 import { TimelineChart } from '@/components/reports/timeline-chart';
 import { formatDecimalHours, formatHours, formatMoney } from '@/lib/format';
@@ -104,7 +104,7 @@ export default function ProjectShow({
     const { t, numberFormat } = useTranslation();
     const { errors } = usePage().props;
     const isDesktop = useIsDesktop();
-    const getInitials = useInitials();
+
     const [newMemberId, setNewMemberId] = useState('');
     const [newMemberRate, setNewMemberRate] = useState('');
     const [isEditOpen, setEditOpen] = useState(false);
@@ -480,9 +480,9 @@ export default function ProjectShow({
                                                 alt={member.name}
                                             />
                                         )}
-                                        <Avatar.Fallback>
-                                            {getInitials(member.name)}
-                                        </Avatar.Fallback>
+                                        <PersonAvatarFallback
+                                            name={member.name}
+                                        />
                                     </Avatar>
                                     <div className="min-w-0">
                                         <div className="truncate font-medium">

@@ -23,13 +23,13 @@ import {
 import { TagInput } from '@/components/form/tag-input';
 import { TimeInputField } from '@/components/form/time-input-field';
 import { HapticButton } from '@/components/haptic-button';
+import { PersonAvatarFallback } from '@/components/person-avatar-fallback';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { ABSENCE_FORM_ID, AbsenceForm } from '@/components/time/absence-dialog';
 import type { AbsenceOptions } from '@/components/time/absence-dialog';
 import { ProjectPicker } from '@/components/time/project-picker';
 import { TimeScrubLabel } from '@/components/time/time-scrub-label';
 import { useFormErrors } from '@/hooks/use-form-errors';
-import { useInitials } from '@/hooks/use-initials';
 import { useTranslation } from '@/lib/i18n';
 import { formatNumber } from '@/lib/number-format';
 import {
@@ -102,8 +102,6 @@ function MemberAvatar({
     title?: string;
     className?: string;
 }) {
-    const getInitials = useInitials();
-
     return (
         <Avatar
             size="sm"
@@ -114,9 +112,13 @@ function MemberAvatar({
             title={title}
         >
             {src && <Avatar.Image src={src} alt="" className="object-cover" />}
-            <Avatar.Fallback>
-                {name ? getInitials(name) : <UserRound className="size-4" />}
-            </Avatar.Fallback>
+            {name ? (
+                <PersonAvatarFallback name={name} />
+            ) : (
+                <Avatar.Fallback>
+                    <UserRound className="size-4" />
+                </Avatar.Fallback>
+            )}
         </Avatar>
     );
 }

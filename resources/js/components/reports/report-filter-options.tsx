@@ -1,9 +1,9 @@
 import { Avatar } from '@heroui/react';
 import type { ReactNode } from 'react';
 import { LogoImage } from '@/components/logo-image';
+import { PersonAvatarFallback } from '@/components/person-avatar-fallback';
 import { ProjectDot } from '@/components/project-dot';
 import type { FilterOption } from '@/components/reports/filter-chip';
-import { useInitials } from '@/hooks/use-initials';
 import { useTranslation } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import type { ReportFilterValues, ReportOptions } from '@/types';
@@ -55,7 +55,7 @@ export function MemberAvatar({
     src: string | null;
     size: 'xs' | 'sm' | 'md' | 'list';
 }) {
-    const getInitials = useInitials();
+    const compact = size === 'sm' || size === 'xs';
 
     return (
         <Avatar
@@ -64,7 +64,6 @@ export function MemberAvatar({
             color="accent"
             className={cn(
                 'shrink-0 rounded-full',
-                // The soft colour is translucent: an opaque base keeps overlapping avatars apart.
                 size === 'sm'
                     ? 'size-5 bg-background ring-2 ring-background'
                     : { xs: 'size-4', md: 'size-7', list: 'size-6' }[size],
@@ -72,18 +71,15 @@ export function MemberAvatar({
             aria-hidden="true"
         >
             {src && <Avatar.Image src={src} alt="" className="object-cover" />}
-            <Avatar.Fallback
+            <PersonAvatarFallback
+                name={name}
+                singleInitial={compact}
                 className={
-                    size === 'sm' || size === 'xs'
+                    compact
                         ? 'text-[9px] leading-none font-semibold'
-                        : 'text-[11px]'
+                        : 'text-[11px] font-semibold'
                 }
-            >
-                {/* The small, overlapping avatars only have room for one letter. */}
-                {size === 'sm' || size === 'xs'
-                    ? getInitials(name).slice(0, 1)
-                    : getInitials(name)}
-            </Avatar.Fallback>
+            />
         </Avatar>
     );
 }

@@ -28,8 +28,8 @@ import {
     TimeEntryForm,
     draftFromEntry,
 } from '@/components/time/time-entry-form';
+import { PersonAvatarFallback } from '@/components/person-avatar-fallback';
 import { TimeEntryList } from '@/components/time/time-entry-list';
-import { useInitials } from '@/hooks/use-initials';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import { useShortcut } from '@/lib/shortcuts';
@@ -125,7 +125,7 @@ export default function TimeIndex({
     previousPeriodEntries,
 }: Props) {
     const { t, numberFormat } = useTranslation();
-    const getInitials = useInitials();
+
     const {
         props: { auth, can, currentOrganization, timer },
         url,
@@ -553,7 +553,7 @@ export default function TimeIndex({
                                 className="object-cover"
                             />
                         )}
-                        <Avatar.Fallback>{getInitials(label)}</Avatar.Fallback>
+                        <PersonAvatarFallback name={label} />
                     </Avatar>
                     <span
                         className={cn(
