@@ -79,7 +79,7 @@ export function ThemePicker({
                         key={theme.id}
                         id={theme.id}
                         aria-label={t(theme.label)}
-                        className="group h-auto w-full min-w-0 flex-col items-stretch gap-2.5 rounded-2xl border border-separator bg-surface p-2 pb-3 text-start whitespace-normal transition-colors data-[selected=true]:border-accent data-[selected=true]:ring-1 data-[selected=true]:ring-accent dark:not-data-[selected=true]:border-muted/65"
+                        className="group h-auto w-full min-w-0 flex-col items-stretch gap-2.5 rounded-2xl border border-separator bg-surface p-2 pb-3 text-start whitespace-normal transition-colors data-[selected=true]:border-accent data-[selected=true]:ring-1 data-[selected=true]:ring-accent dark:not-data-[selected=true]:border-muted/58"
                     >
                         <span
                             aria-hidden="true"
