@@ -1373,12 +1373,14 @@
     .drawer__body,
     .modal__body--scroll-inside {
         --scroll-fade-size: 1.5rem;
+        --scroll-fade-top-color: transparent;
+        --scroll-fade-top-offset: var(--scroll-fade-top);
 
         @supports (animation-timeline: scroll(self)) {
             mask-image: linear-gradient(
                 to bottom,
-                transparent,
-                #000 var(--scroll-fade-top),
+                var(--scroll-fade-top-color),
+                #000 var(--scroll-fade-top-offset),
                 #000 calc(100% - var(--scroll-fade-bottom)),
                 transparent
             );
@@ -1963,6 +1965,11 @@
 
     .dark .settings-overlay-body {
         --surface: var(--surface-secondary);
+    }
+
+    .settings-overlay-body:not([data-scrolled]) {
+        --scroll-fade-top-color: #000;
+        --scroll-fade-top-offset: 0px;
     }
 
     .settings-tabs {

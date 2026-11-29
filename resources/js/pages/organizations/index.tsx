@@ -63,7 +63,7 @@ export default function OrganizationsIndex({ organizations }: Props) {
                 </Button>
             </div>
 
-            <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface">
+            <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface dark:divide-field-border">
                 {organizations.map((organization) => (
                     <li
                         key={organization.id}

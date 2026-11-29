@@ -212,8 +212,11 @@ export function SettingsOverlay({
     }, [activeId, desktop]);
 
     useLayoutEffect(() => {
-        if (body.current) body.current.scrollTop = 0;
-    }, [activeId]);
+        if (!open || !body.current) return;
+
+        body.current.scrollTop = 0;
+        body.current.removeAttribute('data-scrolled');
+    }, [activeId, displayedSearch, open]);
 
     const close = () => {
         if (!page.baseUrl) {
@@ -431,6 +434,12 @@ export function SettingsOverlay({
                         </header>
                         <div
                             ref={body}
+                            onScroll={({ currentTarget }) =>
+                                currentTarget.toggleAttribute(
+                                    'data-scrolled',
+                                    currentTarget.scrollTop > 0,
+                                )
+                            }
                             className="settings-overlay-body scroll-fade-y min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-8 md:pt-1 md:pb-8"
                         >
                             <div className="grid max-w-3xl gap-6">
