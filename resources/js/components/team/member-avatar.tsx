@@ -1,5 +1,5 @@
 import { Avatar } from '@heroui/react';
-import { useInitials } from '@/hooks/use-initials';
+import { PersonAvatarFallback } from '@/components/person-avatar-fallback';
 import { cn } from '@/lib/utils';
 
 export function MemberAvatar({
@@ -13,8 +13,6 @@ export function MemberAvatar({
     large?: boolean;
     className?: string;
 }) {
-    const getInitials = useInitials();
-
     return (
         <Avatar
             className={cn(
@@ -26,9 +24,7 @@ export function MemberAvatar({
             {avatar && (
                 <Avatar.Image src={avatar} alt="" className="object-cover" />
             )}
-            <Avatar.Fallback className="max-md:bg-accent-soft max-md:text-accent-soft-foreground">
-                {getInitials(name)}
-            </Avatar.Fallback>
+            <PersonAvatarFallback name={name} />
         </Avatar>
     );
 }

@@ -25,9 +25,9 @@ import Heading from '@/components/heading';
 import { HolidayManager } from '@/components/organizations/holiday-manager';
 import type { OrganizationHoliday } from '@/components/organizations/holiday-manager';
 import InviteMemberModal from '@/components/invite-member-modal';
+import { PersonAvatarFallback } from '@/components/person-avatar-fallback';
 import { RateField } from '@/components/rate-field';
 import { AccentPicker } from '@/components/theme-pickers';
-import { useInitials } from '@/hooks/use-initials';
 import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import { useOverlayData } from '@/hooks/use-overlay-data';
 import { useTranslation } from '@/lib/i18n';
@@ -78,7 +78,7 @@ export default function OrganizationEdit({
     holidayYears,
 }: Props) {
     const { t, numberFormat } = useTranslation();
-    const getInitials = useInitials();
+
     const [isInviteOpen, setInviteOpen] = useState(false);
     const [timerEnabled, setTimerEnabled] = useState(organization.timerEnabled);
     const [accent, setAccent] = useState<AccentName | null>(
@@ -417,9 +417,7 @@ export default function OrganizationEdit({
                                             alt={member.name}
                                         />
                                     )}
-                                    <Avatar.Fallback>
-                                        {getInitials(member.name)}
-                                    </Avatar.Fallback>
+                                    <PersonAvatarFallback name={member.name} />
                                 </Avatar>
                                 <div className="min-w-0">
                                     <div className="flex items-center gap-2 truncate font-medium">
