@@ -255,17 +255,11 @@ export function TimeEntryList({
                                     {isMobile ? (
                                         <MobileTimeEntryRow
                                             entry={entry}
-                                            emptyDescription={t(
-                                                'No description',
-                                            )}
                                             onPress={() => onEdit(entry)}
                                         />
                                     ) : (
                                         <DesktopTimeEntryRow
                                             entry={entry}
-                                            emptyDescription={t(
-                                                'No description',
-                                            )}
                                             onPress={() => onEdit(entry)}
                                         />
                                     )}
@@ -322,14 +316,13 @@ export function TimeEntryList({
 
 function DesktopTimeEntryRow({
     entry,
-    emptyDescription,
     onPress,
 }: {
     entry: TimeEntry;
-    emptyDescription: string;
     onPress: () => void;
 }) {
     const { project, description, tags, start, end, durationSeconds } = entry;
+    const hasDescription = Boolean(description?.trim());
 
     return (
         <button
@@ -353,30 +346,27 @@ function DesktopTimeEntryRow({
             <span className="col-start-3 row-start-1 text-right text-sm font-medium tabular-nums">
                 {formatDuration(durationSeconds)}
             </span>
-            <span className="col-start-2 row-start-2 flex items-start gap-2">
-                <span
-                    className={cn(
-                        'min-w-0 truncate text-sm/5',
-                        description
-                            ? 'text-muted'
-                            : 'text-muted/85 dark:text-muted/80',
+            {(hasDescription || tags.length > 0) && (
+                <span className="col-start-2 row-start-2 flex items-start gap-2">
+                    {hasDescription && (
+                        <span className="min-w-0 truncate text-sm/5 text-muted">
+                            {description}
+                        </span>
                     )}
-                >
-                    {description || emptyDescription}
+                    {tags.length > 0 && (
+                        <span className="flex max-w-[60%] shrink-0 flex-wrap gap-1">
+                            {tags.map((tag) => (
+                                <span
+                                    key={tag}
+                                    className="max-w-full truncate rounded-full bg-default px-2 py-0.5 text-xs text-default-foreground"
+                                >
+                                    {tag}
+                                </span>
+                            ))}
+                        </span>
+                    )}
                 </span>
-                {tags.length > 0 && (
-                    <span className="flex max-w-[60%] shrink-0 flex-wrap gap-1">
-                        {tags.map((tag) => (
-                            <span
-                                key={tag}
-                                className="max-w-full truncate rounded-full bg-default px-2 py-0.5 text-xs text-default-foreground"
-                            >
-                                {tag}
-                            </span>
-                        ))}
-                    </span>
-                )}
-            </span>
+            )}
             <span className="col-start-3 row-start-2 text-right text-sm text-muted tabular-nums">
                 {timeOf(start)} – {timeOf(end)}
             </span>

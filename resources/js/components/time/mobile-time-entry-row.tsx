@@ -10,7 +10,6 @@ export const mobileTimeEntryDivider =
 
 export function MobileTimeEntryRow({
     entry,
-    emptyDescription,
     member,
     amount,
     onPress,
@@ -19,7 +18,6 @@ export function MobileTimeEntryRow({
         TimeEntry,
         'project' | 'durationSeconds' | 'description' | 'tags' | 'start' | 'end'
     >;
-    emptyDescription?: string;
     member?: { name: string; avatar: ReactNode };
     amount?: ReactNode;
     onPress?: () => void;
@@ -48,14 +46,9 @@ export function MobileTimeEntryRow({
                         {formatDuration(entry.durationSeconds)}
                     </span>
                 </span>
-                {(entry.description || emptyDescription) && (
-                    <span
-                        className={cn(
-                            'line-clamp-2 text-sm',
-                            !entry.description && 'text-muted',
-                        )}
-                    >
-                        {entry.description || emptyDescription}
+                {entry.description?.trim() && (
+                    <span className="line-clamp-2 text-sm">
+                        {entry.description}
                     </span>
                 )}
                 <TimeEntryTags tags={entry.tags} mobile />
