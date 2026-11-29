@@ -3,6 +3,7 @@
 namespace App\Notifications\Auth;
 
 use App\Models\User;
+use App\Support\Mail\TimeReportMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -27,13 +28,21 @@ class MagicLinkNotification extends Notification implements ShouldQueue
 
     public function toMail(object $notifiable): MailMessage
     {
-        return (new MailMessage)
-            ->subject(__('Your sign-in link for :app', ['app' => config()->string('app.name')]))
-            ->greeting(__('Hi :name,', ['name' => $notifiable instanceof User ? $notifiable->name : '']))
-            ->line(__('Use the button below to sign in. The link works once and expires in :minutes minutes.', [
-                'minutes' => $this->lifetimeMinutes,
-            ]))
+        $brand = TimeReportMail::brand();
+        $body = $notifiable instanceof User
+            ? __('Hi :name! Open the link to continue to :app.', ['name' => $notifiable->name, 'app' => $brand])
+            : __('Open the link to continue to :app.', ['app' => $brand]);
+
+        return (new TimeReportMail(
+            __('Your sign-in link'),
+            __('A sign-in link was created for this address. If you did not request the link, you can ignore this email.'),
+        ))
+            ->subject(__('Your sign-in link for :app', ['app' => $brand]))
+            ->line($body)
             ->action(__('Sign in'), $this->url)
-            ->line(__('If you did not ask for this email, you can ignore it.'));
+            ->line(trans_choice(
+                'The link can be used once and is valid for :count minute.|The link can be used once and is valid for :count minutes.',
+                $this->lifetimeMinutes,
+            ));
     }
 }

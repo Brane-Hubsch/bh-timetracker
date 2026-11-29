@@ -3,6 +3,7 @@
 namespace App\Notifications\Organizations;
 
 use App\Models\OrganizationInvitation as OrganizationInvitationModel;
+use App\Support\Mail\TimeReportMail;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
@@ -38,17 +39,31 @@ class OrganizationInvitation extends Notification implements ShouldQueue
         $organization = $this->invitation->organization;
         $inviter = $this->invitation->inviter;
 
-        return (new MailMessage)
-            ->subject(__("You've been invited to join :organizationName", ['organizationName' => $organization->name]))
-            ->line(__(':inviterName has invited you to join the :organizationName organization.', [
+        $message = (new TimeReportMail(
+            __('You are invited to :organizationName', ['organizationName' => $organization->name]),
+            __(':inviterName invited this address to :organizationName. If you were not expecting the invitation, you can ignore this email.', [
                 'inviterName' => $inviter->name,
                 'organizationName' => $organization->name,
+            ]),
+        ))
+            ->subject(__("You've been invited to join :organizationName", ['organizationName' => $organization->name]))
+            ->line(__(':inviterName has invited you to join :organizationName in :app. You can create an account when you open the invitation.', [
+                'inviterName' => $inviter->name,
+                'organizationName' => $organization->name,
+                'app' => TimeReportMail::brand(),
             ]))
-            ->line(__('Open the invitation to join. New to :app? You can create your account from there.', ['app' => config()->string('app.name')]))
-            ->action(
-                __('Open invitation'),
-                route('invitations.show', $this->invitation->code),
-            );
+            ->action(__('Open invitation'), route('invitations.show', $this->invitation->code));
+
+        if ($this->invitation->expires_at !== null) {
+            $expiresAt = $this->invitation->expires_at;
+            $days = $this->invitation->created_at?->diffInDays($expiresAt);
+
+            $message->line($days !== null && $days >= 1 && $days === floor($days)
+                ? trans_choice('The invitation is valid for :count day.|The invitation is valid for :count days.', (int) $days)
+                : __('The invitation expires at :date UTC.', ['date' => $expiresAt->copy()->utc()->format('Y-m-d H:i')]));
+        }
+
+        return $message;
     }
 
     /**

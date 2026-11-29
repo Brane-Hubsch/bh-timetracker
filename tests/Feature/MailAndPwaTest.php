@@ -17,9 +17,9 @@ it('sends Swedish, branded sign-in emails', function () {
     expect($html)->toContain('Hej Maja Medlem!')
         ->toContain('Logga in')
         ->toContain('15 minuter')
-        ->toContain('Hälsningar,')
-        ->toContain('#7c3aed')
-        ->toContain('icon-192.png')
+        ->toContain('Skickat automatiskt från')
+        ->toContain('#7e41ed')
+        ->toContain('email-logo.png')
         ->not->toContain('Laravel');
 });
 
@@ -33,8 +33,8 @@ it('sends Swedish invitation emails', function () {
 
     $html = (string) (new OrganizationInvitationNotification($invitation))->toMail(new AnonymousNotifiable)->render();
 
-    expect($html)->toContain('Hej!')
-        ->toContain('Olivia Ägare har bjudit in dig till organisationen Demo AB.')
+    expect($html)->toContain('Du är inbjuden till Demo AB')
+        ->toContain('Olivia Ägare har bjudit in dig att gå med i Demo AB')
         ->toContain(route('invitations.show', $invitation->code));
 });
 

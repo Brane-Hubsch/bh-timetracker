@@ -1,5 +1,7 @@
 <?php
 
+use App\Notifications\Backups\BackupHasFailedNotification;
+use App\Notifications\Backups\UnhealthyBackupWasFoundNotification;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\File;
@@ -7,8 +9,6 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 use Spatie\Backup\Config\Config;
-use Spatie\Backup\Notifications\Notifications\BackupHasFailedNotification;
-use Spatie\Backup\Notifications\Notifications\UnhealthyBackupWasFoundNotification;
 
 use function Pest\Laravel\artisan;
 use function Pest\Laravel\travelTo;

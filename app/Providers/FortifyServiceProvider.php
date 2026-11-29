@@ -7,9 +7,12 @@ use App\Http\Responses\PasskeyLoginResponse;
 use App\Http\Responses\VerifyEmailResponse;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
+use App\Support\Mail\TimeReportMail;
 use App\Support\SignInOptions;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
@@ -83,6 +86,14 @@ class FortifyServiceProvider extends ServiceProvider
         Fortify::verifyEmailView(fn (Request $request) => Inertia::render('auth/verify-email', [
             'status' => $request->session()->get('status'),
         ]));
+
+        VerifyEmail::toMailUsing(fn (mixed $notifiable, string $url): MailMessage => (new TimeReportMail(
+            __('Confirm your email address'),
+            __('You received this email to confirm your email address. If you did not request confirmation, you can ignore this email.'),
+        ))
+            ->subject(__('Confirm your email address'))
+            ->line(__('Confirm that this address belongs to you so you can use it in :app.', ['app' => TimeReportMail::brand()]))
+            ->action(__('Confirm email address'), $url));
 
         Fortify::confirmPasswordView(fn (Request $request) => Inertia::render('auth/confirm-access', [
             'status' => $request->session()->get('status'),
