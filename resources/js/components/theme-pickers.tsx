@@ -1,6 +1,8 @@
 import { ToggleButton, ToggleButtonGroup } from '@heroui/react';
 import type { Key } from '@heroui/react';
 import { Building2 } from 'lucide-react';
+import type { ComponentProps } from 'react';
+import { CustomColorSwatch } from '@/components/custom-color-picker';
 import { SegmentedControl } from '@/components/segmented-control';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useTranslation } from '@/lib/i18n';
@@ -155,6 +157,7 @@ export function AccentPicker({
     value,
     onChange,
     organizationAccent,
+    customColor,
     'aria-label': ariaLabel,
     'aria-describedby': describedBy,
     'data-test': dataTest,
@@ -163,6 +166,7 @@ export function AccentPicker({
     value: AccentColor | null;
     onChange: (accent: AccentName | null) => void;
     organizationAccent?: AccentColor;
+    customColor: ComponentProps<typeof CustomColorSwatch>;
     isDisabled?: boolean;
     'aria-label': string;
     'aria-describedby'?: string;
@@ -172,7 +176,7 @@ export function AccentPicker({
     const accentColor = useAccentColor();
     const selected = value ?? (organizationAccent ? ORGANIZATION : 'violet');
     const swatchClass =
-        'size-10 min-w-0 rounded-full border-2 border-transparent bg-transparent p-[3px] transition-colors data-[selected=true]:border-accent';
+        'size-10 min-w-0 shrink-0 rounded-full border-2 border-transparent bg-transparent p-[3px] transition-colors data-[selected=true]:border-accent';
 
     return (
         <ToggleButtonGroup
@@ -193,42 +197,36 @@ export function AccentPicker({
                 }
             }}
             isDetached
-            isDisabled={isDisabled}
             className="flex flex-wrap items-center gap-2"
             data-test={dataTest}
         >
             {organizationAccent && (
-                <>
-                    <ToggleButton
-                        id={ORGANIZATION}
-                        isIconOnly
-                        aria-label={t("Organization's colour (:color)", {
-                            color: t(accentLabel(organizationAccent)),
-                        })}
-                        className={swatchClass}
-                    >
-                        <span
-                            aria-hidden="true"
-                            className="grid size-full place-items-center rounded-full text-white dark:text-black/80"
-                            style={{
-                                backgroundColor:
-                                    accentColor(organizationAccent),
-                            }}
-                        >
-                            <Building2 className="size-4" />
-                        </span>
-                    </ToggleButton>
+                <ToggleButton
+                    id={ORGANIZATION}
+                    isIconOnly
+                    isDisabled={isDisabled}
+                    aria-label={t("Organization's colour (:color)", {
+                        color: t(accentLabel(organizationAccent)),
+                    })}
+                    className={swatchClass}
+                >
                     <span
                         aria-hidden="true"
-                        className="mx-1 h-6 w-px bg-separator"
-                    />
-                </>
+                        className="grid size-full place-items-center rounded-full text-white dark:text-black/80"
+                        style={{
+                            backgroundColor: accentColor(organizationAccent),
+                        }}
+                    >
+                        <Building2 className="size-4" />
+                    </span>
+                </ToggleButton>
             )}
             {ACCENTS.map((accent) => (
                 <ToggleButton
                     key={accent.id}
                     id={accent.id}
                     isIconOnly
+                    isDisabled={isDisabled}
                     aria-label={t(accent.label)}
                     className={swatchClass}
                 >
@@ -239,6 +237,7 @@ export function AccentPicker({
                     />
                 </ToggleButton>
             ))}
+            <CustomColorSwatch {...customColor} className={swatchClass} />
         </ToggleButtonGroup>
     );
 }

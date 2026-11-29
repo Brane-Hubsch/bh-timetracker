@@ -1,9 +1,17 @@
-import { Button, Dropdown, Label } from '@heroui/react';
-import { Form, router } from '@inertiajs/react';
-import { EllipsisVertical, Plus, Trash2 } from 'lucide-react';
+import { Button, Drawer, Dropdown, Label } from '@heroui/react';
+import { router, useForm } from '@inertiajs/react';
+import { EllipsisVertical, Plus, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
+import type { FormEvent } from 'react';
+import { DatePickerField } from '@/components/form/date-picker-field';
 import { SelectField } from '@/components/form/select-field';
 import { TextInputField } from '@/components/form/text-input-field';
+import {
+    SideDrawer,
+    SideDrawerBody,
+    SideDrawerFooter,
+    sideDrawerFormClass,
+} from '@/components/side-drawer';
 import { useTranslation } from '@/lib/i18n';
 import { formatDate } from '@/lib/time';
 import { destroy, store, swedish } from '@/routes/organizations/holidays';
@@ -31,9 +39,21 @@ export function HolidayManager({ organizationSlug, holidays, years }: Props) {
     const { t, tc, intlLocale } = useTranslation();
     const [year, setYear] = useState(String(years[1] ?? years[0]));
     const [isFilling, setFilling] = useState(false);
+    const [isAdding, setIsAdding] = useState(false);
+    const holidayForm = useForm({ date: '', name: '' });
     const byYear = Object.entries(
         Object.groupBy(holidays, (holiday) => holiday.date.slice(0, 4)),
     );
+
+    const addHoliday = (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (holidayForm.processing) return;
+
+        holidayForm.post(store.url({ organization: organizationSlug }), {
+            preserveScroll: true,
+            onSuccess: () => setIsAdding(false),
+        });
+    };
 
     return (
         <section
@@ -47,45 +67,18 @@ export function HolidayManager({ organizationSlug, holidays, years }: Props) {
                 )}
             </p>
 
-            <div className="grid gap-3">
-                <Form
-                    {...store.form({ organization: organizationSlug })}
-                    options={{ preserveScroll: true }}
-                    resetOnSuccess
-                    className="flex flex-wrap items-center gap-2"
+            <div className="flex flex-wrap items-center gap-3">
+                <Button
+                    isDisabled={holidayForm.processing}
+                    onPress={() => {
+                        holidayForm.resetAndClearErrors();
+                        setIsAdding(true);
+                    }}
+                    data-test="add-holiday-button"
                 >
-                    {({ errors, processing }) => (
-                        <>
-                            <TextInputField
-                                name="date"
-                                type="date"
-                                label={
-                                    <span className="sr-only">{t('Date')}</span>
-                                }
-                                error={errors.date}
-                                className="w-40"
-                                data-test="holiday-date"
-                            />
-                            <TextInputField
-                                name="name"
-                                label={
-                                    <span className="sr-only">{t('Name')}</span>
-                                }
-                                placeholder={t('Name, e.g. Kick-off')}
-                                error={errors.name}
-                                className="w-full min-w-0 sm:w-60"
-                                data-test="holiday-name"
-                            />
-                            <Button
-                                type="submit"
-                                isPending={processing}
-                                data-test="add-holiday-button"
-                            >
-                                {t('Add')}
-                            </Button>
-                        </>
-                    )}
-                </Form>
+                    <Plus className="size-4" aria-hidden />
+                    {t('Add')}
+                </Button>
 
                 <div className="flex flex-wrap items-center gap-2">
                     <SelectField
@@ -97,7 +90,7 @@ export function HolidayManager({ organizationSlug, holidays, years }: Props) {
                             value: String(option),
                             label: String(option),
                         }))}
-                        className="w-28"
+                        className="w-24 sm:w-28"
                     />
                     <Button
                         variant="secondary"
@@ -201,6 +194,57 @@ export function HolidayManager({ organizationSlug, holidays, years }: Props) {
                     {t('No holidays yet.')}
                 </p>
             )}
+
+            <SideDrawer
+                isOpen={isAdding}
+                onOpenChange={setIsAdding}
+                title={t('Add holiday')}
+                headerActions={
+                    <Drawer.CloseTrigger
+                        className="static shrink-0 md:hidden"
+                        aria-label={t('Close')}
+                    >
+                        <X className="size-4" aria-hidden />
+                    </Drawer.CloseTrigger>
+                }
+            >
+                <form className={sideDrawerFormClass} onSubmit={addHoliday}>
+                    <SideDrawerBody>
+                        <DatePickerField
+                            label={t('Date')}
+                            value={holidayForm.data.date}
+                            onChange={(date) =>
+                                holidayForm.setData('date', date)
+                            }
+                            error={holidayForm.errors.date}
+                            isRequired
+                            data-test="holiday-date"
+                        />
+                        <TextInputField
+                            name="name"
+                            label={t('Name')}
+                            placeholder={t('Name, e.g. Kick-off')}
+                            value={holidayForm.data.name}
+                            onChange={(name) =>
+                                holidayForm.setData('name', name)
+                            }
+                            error={holidayForm.errors.name}
+                            isRequired
+                            data-test="holiday-name"
+                        />
+                    </SideDrawerBody>
+                    <SideDrawerFooter>
+                        <Button
+                            type="submit"
+                            className="max-md:w-full"
+                            isPending={holidayForm.processing}
+                            data-test="save-holiday-button"
+                        >
+                            {t('Add')}
+                        </Button>
+                    </SideDrawerFooter>
+                </form>
+            </SideDrawer>
         </section>
     );
 }

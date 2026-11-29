@@ -1,6 +1,6 @@
 // Observe the HeroUI surfaces themselves, including overlays rendered into portals.
 const overlaySelector = [
-    '[data-slot="modal-dialog"]',
+    '[data-slot="modal-dialog"]:not(.settings-overlay-dialog)',
     '[data-slot="alert-dialog-dialog"]',
     '[data-slot="drawer-dialog"]',
     '[data-slot="sheet-dialog"]',

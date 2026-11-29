@@ -14,10 +14,7 @@ import { EllipsisVertical, Mail, UserPlus, X } from 'lucide-react';
 import { useId, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import DeleteOrganizationModal from '@/components/delete-organization-modal';
-import {
-    CustomColorPanel,
-    CustomColorSwatch,
-} from '@/components/custom-color-picker';
+import { CustomColorPanel } from '@/components/custom-color-picker';
 import { ImageUploadField } from '@/components/form/image-upload-field';
 import { NumberInputField } from '@/components/form/number-input-field';
 import { SelectField } from '@/components/form/select-field';
@@ -309,35 +306,31 @@ export default function OrganizationEdit({
                                     'Accent colour for everyone in the organization who has not chosen their own under Appearance.',
                                 )}
                             </Description>
-                            <div className="flex items-start gap-2">
-                                <AccentPicker
-                                    aria-label={t('Brand colour')}
-                                    aria-describedby={accentDescriptionId}
-                                    value={accent ?? 'violet'}
-                                    onChange={(value) => {
-                                        setCustomExpanded(false);
-                                        saveAccent(value);
-                                    }}
-                                    isDisabled={
-                                        nameForm.processing ||
-                                        pendingAccent !== null
-                                    }
-                                    data-test="organization-accent"
-                                />
-                                <CustomColorSwatch
-                                    value={accentColor}
-                                    panelId={customPanelId}
-                                    isSelected={isCustomAccent(accent)}
-                                    isExpanded={customExpanded}
-                                    isDisabled={nameForm.processing}
-                                    className="size-10 shrink-0 rounded-full p-[3px] data-[selected=true]:border-accent"
-                                    onPress={() =>
+                            <AccentPicker
+                                aria-label={t('Brand colour')}
+                                aria-describedby={accentDescriptionId}
+                                value={accent ?? 'violet'}
+                                onChange={(value) => {
+                                    setCustomExpanded(false);
+                                    saveAccent(value);
+                                }}
+                                isDisabled={
+                                    nameForm.processing ||
+                                    pendingAccent !== null
+                                }
+                                data-test="organization-accent"
+                                customColor={{
+                                    value: accentColor,
+                                    panelId: customPanelId,
+                                    isSelected: isCustomAccent(accent),
+                                    isExpanded: customExpanded,
+                                    isDisabled: nameForm.processing,
+                                    onPress: () =>
                                         setCustomExpanded(
                                             (expanded) => !expanded,
-                                        )
-                                    }
-                                />
-                            </div>
+                                        ),
+                                }}
+                            />
                             {customExpanded && (
                                 <CustomColorPanel
                                     id={customPanelId}

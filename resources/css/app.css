@@ -1940,7 +1940,9 @@
 
 @layer components {
     .settings-overlay-backdrop {
-        backdrop-filter: blur(2px);
+        @variant md {
+            backdrop-filter: blur(2px);
+        }
     }
 
     .settings-overlay-container.modal__container {
@@ -1970,6 +1972,14 @@
 
     .dark .settings-overlay-body {
         --surface: var(--surface-secondary);
+    }
+
+    @media (width < 48rem) {
+        .settings-overlay-backdrop.modal__backdrop,
+        .settings-overlay-container.modal__container {
+            /* Keep the screen in place while a nested sheet follows the keyboard. */
+            height: 100dvh;
+        }
     }
 
     .settings-overlay-body:not([data-scrolled]) {
@@ -2003,7 +2013,22 @@
     }
 }
 
-.settings-overlay-close:is(.modal__close-trigger, .drawer__close-trigger) {
+@media (width < 48rem) {
+    :root:has(.settings-overlay-backdrop.modal__backdrop) {
+        --status-bar-surface: var(--background);
+
+        &.dark {
+            --status-bar-surface: var(--surface);
+        }
+
+        &,
+        & body {
+            background-color: var(--status-bar-surface);
+        }
+    }
+}
+
+.settings-overlay-close.modal__close-trigger {
     border-radius: 50%;
     background-color: transparent;
 
@@ -2015,5 +2040,33 @@
 @media (width < 1008px), (height < 688px) {
     .settings-overlay-container.modal__container {
         --overlay-exit-scale: 1;
+    }
+}
+
+@media (width < 48rem) and (prefers-reduced-motion: no-preference) {
+    .settings-overlay-backdrop.modal__backdrop:is(
+            [data-entering],
+            [data-exiting]
+        ) {
+        animation: none;
+    }
+
+    .settings-overlay-container.modal__container[data-placement='bottom'] {
+        &[data-entering='true'] {
+            animation: timereport-settings-enter 250ms var(--ease-out-soft);
+        }
+
+        &[data-exiting='true'] {
+            --drawer-exit-translate: 0 100%;
+
+            animation: timereport-drawer-exit 250ms
+                cubic-bezier(1, 0, 0.68, 0.28);
+        }
+    }
+}
+
+@keyframes timereport-settings-enter {
+    from {
+        translate: 0 100%;
     }
 }

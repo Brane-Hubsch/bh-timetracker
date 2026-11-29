@@ -10,6 +10,7 @@ import {
     useState,
 } from 'react';
 import type { ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { BottomSheetBackdrop } from '@/components/bottom-sheet-backdrop';
 import { LogoImage } from '@/components/logo-image';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -168,6 +169,7 @@ export function SettingsOverlay({
     }
     const body = useRef<HTMLDivElement>(null);
     const navigation = useRef<HTMLElement>(null);
+    const searchInput = useRef<HTMLInputElement>(null);
     const displayedSearch = desktop && query.trim() !== '';
     const normalize = (value: string) =>
         value
@@ -246,6 +248,12 @@ export function SettingsOverlay({
         setSearchOpen(false);
     };
 
+    const openSearch = () => {
+        // iOS needs the input focused during the tap to show the keyboard.
+        flushSync(() => setSearchOpen(true));
+        searchInput.current?.focus({ preventScroll: true });
+    };
+
     const selectResult = (result: (typeof results)[number]) => {
         clearSearch();
         if (result.selector) {
@@ -262,6 +270,7 @@ export function SettingsOverlay({
     const searchField = (autoFocus = false) => (
         <SearchField
             aria-label={t('Search settings')}
+            autoFocus={autoFocus}
             value={query}
             onChange={setQuery}
             onSubmit={() => {
@@ -272,7 +281,8 @@ export function SettingsOverlay({
                 <SearchField.SearchIcon />
                 <SearchField.Input
                     placeholder={t('Search settings')}
-                    autoFocus={autoFocus}
+                    ref={autoFocus ? searchInput : undefined}
+                    enterKeyHint="search"
                 />
                 <SearchField.ClearButton />
             </SearchField.Group>
@@ -342,10 +352,14 @@ export function SettingsOverlay({
         <Modal.Backdrop
             isOpen={open}
             onOpenChange={(isOpen) => open && !isOpen && close()}
+            variant={desktop ? 'opaque' : 'transparent'}
             isDismissable={floating}
             className="settings-overlay-backdrop"
         >
-            <Modal.Container className="settings-overlay-container">
+            <Modal.Container
+                className="settings-overlay-container"
+                placement={desktop ? 'auto' : 'bottom'}
+            >
                 <Modal.Dialog
                     className="settings-overlay-dialog"
                     data-test="settings-overlay"
@@ -354,10 +368,18 @@ export function SettingsOverlay({
                         {t(title)}
                     </Modal.Heading>
 
-                    <header className="border-b border-separator bg-surface pt-[env(safe-area-inset-top)] md:hidden dark:border-field-border">
-                        <div className="flex min-h-13 items-center gap-2 px-4">
+                    <header className="shrink-0 border-b border-separator pt-[env(safe-area-inset-top)] md:hidden dark:border-field-border">
+                        <div className="flex min-h-13 items-center gap-1 px-4 py-1">
+                            {organization && (
+                                <LogoImage
+                                    src={organization.logo}
+                                    name={organization.name}
+                                    size={28}
+                                    fit="cover"
+                                />
+                            )}
                             <div className="min-w-0 flex-1">
-                                <div className="truncate text-base font-semibold">
+                                <div className="text-[19px]/[24px] font-semibold wrap-anywhere">
                                     {t(title)}
                                 </div>
                                 {organization && (
@@ -370,9 +392,9 @@ export function SettingsOverlay({
                                 <Button
                                     isIconOnly
                                     variant="ghost"
-                                    className="size-11"
+                                    className="size-9 shrink-0"
                                     aria-label={t('Search settings')}
-                                    onPress={() => setSearchOpen(true)}
+                                    onPress={openSearch}
                                 >
                                     <Search
                                         aria-hidden="true"
@@ -381,9 +403,11 @@ export function SettingsOverlay({
                                 </Button>
                             )}
                             <Modal.CloseTrigger
-                                className="settings-overlay-close static size-11"
+                                className="static size-9 shrink-0"
                                 aria-label={t('Close')}
-                            />
+                            >
+                                <X className="size-4" aria-hidden />
+                            </Modal.CloseTrigger>
                         </div>
                         {categories.length > 1 && (
                             <nav
@@ -449,9 +473,9 @@ export function SettingsOverlay({
                                     currentTarget.scrollTop > 0,
                                 )
                             }
-                            className="settings-overlay-body scroll-fade-y min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-8 md:pt-1 md:pb-8"
+                            className="settings-overlay-body scroll-fade-y min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-md:scrollbar-none md:px-8 md:pt-1 md:pb-8"
                         >
-                            <div className="grid max-w-3xl gap-6">
+                            <div className="grid max-w-3xl grid-cols-1 gap-6 [&>*]:min-w-0">
                                 {displayedSearch ? (
                                     searchResults()
                                 ) : (
@@ -505,10 +529,10 @@ export function SettingsOverlay({
                                         {t('Search settings')}
                                     </Drawer.Heading>
                                     <Drawer.CloseTrigger
-                                        className="settings-overlay-close static"
+                                        className="static shrink-0"
                                         aria-label={t('Close')}
                                     >
-                                        <X className="size-4" />
+                                        <X className="size-4" aria-hidden />
                                     </Drawer.CloseTrigger>
                                 </Drawer.Header>
                                 <Drawer.Body className="grid content-start gap-3">
