@@ -241,13 +241,13 @@ export default function OrganizationEdit({
                                                 data-test="organization-name-input"
                                             />
                                         ) : (
-                                            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] sm:gap-6">
+                                            <div className="grid gap-4">
                                                 <div
                                                     role="group"
                                                     aria-label={t('Billing')}
-                                                    className="grid min-w-0 content-start gap-3"
+                                                    className="grid min-w-0 items-start gap-3 sm:grid-cols-2 sm:gap-x-4"
                                                 >
-                                                    <h3 className="text-sm font-semibold">
+                                                    <h3 className="text-sm font-semibold sm:col-span-2">
                                                         {t('Billing')}
                                                     </h3>
                                                     <div
@@ -291,14 +291,14 @@ export default function OrganizationEdit({
                                                 </div>
                                                 <div
                                                     aria-hidden="true"
-                                                    className="h-px bg-separator sm:h-auto dark:bg-field-border"
+                                                    className="h-px bg-separator dark:bg-field-border"
                                                 />
                                                 <div
                                                     role="group"
                                                     aria-label={t('Time')}
-                                                    className="grid min-w-0 content-start gap-3"
+                                                    className="grid min-w-0 items-start gap-3 sm:grid-cols-2 sm:gap-x-4"
                                                 >
-                                                    <h3 className="text-sm font-semibold">
+                                                    <h3 className="text-sm font-semibold sm:col-span-2">
                                                         {t('Time')}
                                                     </h3>
                                                     <NumberInputField
