@@ -123,7 +123,7 @@ describe('organization logos', function () {
 });
 
 describe('client logos', function () {
-    it('creates a client with a logo and shows it in the list', function () {
+    it('creates a client with a logo and serves it in the list and detail sizes', function () {
         $this->actingAs($this->owner)
             ->post(route('clients.store', $this->organization->slug), ['name' => 'Nordic', 'logo' => photo('logo.png')])
             ->assertRedirect();
@@ -133,6 +133,11 @@ describe('client logos', function () {
 
         $this->get(route('clients.index', $this->organization->slug))
             ->assertInertia(fn (Assert $page) => $page->where('clients.1.logo', fn (string $url) => str_ends_with($url, '/128.webp')));
+
+        $this->get(route('clients.show', [$this->organization->slug, $client->slug]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('client.logo', fn (string $url) => str_ends_with($url, '/256.webp'))
+                ->where('client.logoSmall', fn (string $url) => str_ends_with($url, '/64.webp')));
     });
 
     it('replaces, keeps or removes the logo when the client is saved', function () {

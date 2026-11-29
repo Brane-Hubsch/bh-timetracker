@@ -138,7 +138,7 @@ All åtkomst scopas till **aktiv organisation**. Ingen query mot tenant-data uta
 - Lista med sök och filter (kund, debitering, aktiva/arkiverade), skapa/redigera/arkivera. På mobil ligger filtren i ett bottenark. Valda filter visas i den fasta rubrikraden, där ägare och administratörer också kan skapa projekt med en rund plusknapp.
 - Fält: namn, kund (valfri), kod, färg, debiterbart, timpris, **estimat i timmar**, synlighet, start/slut (valfritt), medlemmar (+ ev. pris per medlem).
 - Projektsida: förbrukat vs estimat (progress, varning vid 80 % och 100 %), tid per medlem, tid per vecka, debiterbart belopp.
-- På mobil visar kund- och projektdetaljer namnet i det fasta toppfältet, med en tillbakapil till föregående appvy. Tabbaren är dold på detaljsidorna. Vid direktlänk går pilen till respektive lista. Webbläsarens vanliga bakåt- och framåtnavigering gäller även här.
+- På mobil visar det fasta toppfältet kundens logga (eller initial) eller projektets färgprick före namnet, med en tillbakapil till föregående appvy. Tabbaren är dold på detaljsidorna. Vid direktlänk går pilen till respektive lista. Webbläsarens vanliga bakåt- och framåtnavigering gäller även här.
 
 ### 4.5 Tidrapportering
 

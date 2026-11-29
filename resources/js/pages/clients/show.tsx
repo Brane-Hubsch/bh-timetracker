@@ -81,6 +81,13 @@ export default function ClientShow({
 
             <MobileDetailHeader
                 title={client.name}
+                leading={
+                    <LogoImage
+                        src={client.logoSmall}
+                        name={client.name}
+                        size={24}
+                    />
+                }
                 fallback={index.url()}
                 isArchived={client.isArchived}
                 actions={{

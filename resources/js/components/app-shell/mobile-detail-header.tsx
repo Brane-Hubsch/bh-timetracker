@@ -6,12 +6,14 @@ import {
     Ellipsis,
     Pencil,
 } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { MobilePageHeader } from '@/components/app-shell/mobile-page-header';
 import { goBackFromDetail } from '@/lib/detail-navigation';
 import { useTranslation } from '@/lib/i18n';
 
 type Props = {
     title: string;
+    leading?: ReactNode;
     subtitle?: string;
     fallback: string;
     isArchived: boolean;
@@ -25,6 +27,7 @@ type Props = {
 
 export function MobileDetailHeader({
     title,
+    leading,
     subtitle,
     fallback,
     isArchived,
@@ -47,11 +50,22 @@ export function MobileDetailHeader({
             >
                 <ArrowLeft aria-hidden="true" className="size-5" />
             </Button>
-            <div className="min-w-0 flex-1 py-0.5">
-                <h1 className="truncate text-lg/6 font-semibold">{title}</h1>
-                {details && (
-                    <p className="truncate text-xs/5 text-muted">{details}</p>
+            <div className="flex min-w-0 flex-1 items-start gap-2 py-0.5">
+                {leading && (
+                    <span className="flex h-6 shrink-0 items-center">
+                        {leading}
+                    </span>
                 )}
+                <div className="min-w-0 flex-1">
+                    <h1 className="truncate text-lg/6 font-semibold">
+                        {title}
+                    </h1>
+                    {details && (
+                        <p className="truncate text-xs/5 text-muted">
+                            {details}
+                        </p>
+                    )}
+                </div>
             </div>
             {actions && (
                 <Dropdown>
