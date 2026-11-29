@@ -27,6 +27,7 @@ dataset('abilities', [
     'inviteMember' => ['inviteMember', true, true, false, false],
     'cancelInvitation' => ['cancelInvitation', true, true, false, false],
     'import' => ['import', true, true, false, false],
+    'export' => ['export', true, false, false, false],
     'leave' => ['leave', false, true, true, false],
 ]);
 

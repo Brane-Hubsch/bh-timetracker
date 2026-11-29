@@ -631,6 +631,21 @@ Beställt i efterhand (import från Clockify stod under "Senare"). Ägare och ad
   - `OrganizationImportController`.
   - `OrganizationPolicy::import`.
 
+
+### Organisationsdata för arkivering och systembyte (2026-11-29)
+
+Under **Organisationsinställningar → Export** kan en ägare beställa en ZIP för hela organisationens
+sparade verksamhetsdata. Arkivet innehåller UTF-8-JSON med stabila referenser mellan filer, en
+detaljerad tids-CSV för kalkylblad, uppladdade organisationsbilder samt ett versionsmärkt manifest
+och en filbeskrivning. Arkiverade kunder och projekt och inaktiva medlemskap ingår. Rader som
+raderats och kontouppgifter som passkeys, användarinställningar och inbjudningskoder utelämnas.
+
+Köarbetaren skapar filen i privat lagring. Beställaren måste fortfarande vara ägare och nyligen ha
+bekräftat sin inloggning för att ladda ner den. Nedladdningen loggas och är tillgänglig i 24 timmar
+efter att filen blir klar. Schemaläggaren rensar sedan filen och exportposten. Den här exporten är
+avsedd för organisationens systembyte eller arkivering. En begäran om en enskild persons uppgifter
+hanteras via organisationens integritetsprocess.
+
 ### Tillägg efter Fas 6: profilbilder och loggor (2026-11-19)
 
 Beställt i efterhand. Designen finns i Figma-filen TimeReport på sidan "Bilder · Profil, organisation och kund", med komponenterna `TimeReport / Bilduppladdning` och `TimeReport / Logga`.

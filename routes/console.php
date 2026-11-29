@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Exports\PruneOrganizationExports;
 use App\Models\MagicLink;
 use App\Models\OrganizationInvitation;
 use Illuminate\Support\Facades\Schedule;
@@ -12,6 +13,9 @@ Schedule::call(function () {
 })->daily()->description('Delete expired organization invitations');
 
 Schedule::command('model:prune', ['--model' => [MagicLink::class]])->daily()->description('Prune expired magic sign-in links');
+
+Schedule::call(fn () => app(PruneOrganizationExports::class)->handle())
+    ->hourly()->name('prune-organization-exports')->onOneServer()->withoutOverlapping();
 
 Schedule::command('passport:purge')->daily()->description('Purge revoked and expired OAuth tokens (MCP clients)');
 

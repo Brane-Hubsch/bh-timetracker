@@ -6,6 +6,7 @@ enum OrganizationPermission: string
 {
     case UpdateOrganization = 'organization:update';
     case DeleteOrganization = 'organization:delete';
+    case ExportOrganization = 'organization:export';
 
     case AddMember = 'member:add';
     case UpdateMember = 'member:update';

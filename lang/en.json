@@ -50,5 +50,6 @@
     "Sort": "Sort",
     "Switch organization": "Switch organization",
     "Type time": "Type time",
-    "Use :time": "Use :time"
+    "Use :time": "Use :time",
+    "organization-settings.export": "Export"
 }

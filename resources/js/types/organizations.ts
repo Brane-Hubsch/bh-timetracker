@@ -64,6 +64,7 @@ export type DashboardInvitation = {
 export type OrganizationPermissions = {
     canUpdateOrganization: boolean;
     canDeleteOrganization: boolean;
+    canExportOrganization: boolean;
     canAddMember: boolean;
     canUpdateMember: boolean;
     canRemoveMember: boolean;

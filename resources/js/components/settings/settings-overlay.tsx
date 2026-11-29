@@ -29,6 +29,7 @@ const panels = {
     ),
     'organizations/index': lazy(() => import('@/pages/organizations/index')),
     'organizations/edit': lazy(() => import('@/pages/organizations/edit')),
+    'organizations/export': lazy(() => import('@/pages/organizations/export')),
     'organizations/import': lazy(() => import('@/pages/organizations/import')),
 };
 
@@ -75,6 +76,14 @@ function SettingsPanel({ page }: { page: SettingsModalPage }) {
         }
         case 'organizations/edit': {
             const Panel = panels['organizations/edit'];
+            return (
+                <Panel
+                    {...(page.props as React.ComponentProps<typeof Panel>)}
+                />
+            );
+        }
+        case 'organizations/export': {
+            const Panel = panels['organizations/export'];
             return (
                 <Panel
                     {...(page.props as React.ComponentProps<typeof Panel>)}
