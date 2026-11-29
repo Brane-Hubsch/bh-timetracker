@@ -29,13 +29,15 @@ class StartTimer
      */
     public function handle(Organization $organization, User $user, TimerData $data, TimeEntrySource $source = TimeEntrySource::Web): RunningTimer
     {
-        if (! $organization->timer_enabled) {
-            throw ValidationException::withMessages(['timer' => __('The timer is turned off in this organization.')]);
-        }
-
-        $this->validateTimer($organization, $user, $data);
-
         return DB::transaction(function () use ($organization, $user, $data, $source) {
+            // Serialize starts with other starts and preference updates by the same account.
+            $account = User::query()->lockForUpdate()->findOrFail($user->id);
+            if (! $account->timer_enabled) {
+                throw ValidationException::withMessages(['timer' => __('The timer is turned off in your settings.')]);
+            }
+
+            $this->validateTimer($organization, $user, $data);
+
             $running = RunningTimer::query()->withoutGlobalScope(OrganizationScope::class)->with('organization')
                 ->where('user_id', $user->id)->lockForUpdate()->first();
 

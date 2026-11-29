@@ -16,10 +16,7 @@ import { useCallback, useRef, useState } from 'react';
 import { DatePickerField } from '@/components/form/date-picker-field';
 import { DurationInputField } from '@/components/form/duration-input-field';
 import { FieldPair } from '@/components/form/field-pair';
-import {
-    SUBMIT_SHORTCUT,
-    SubmitShortcutHint,
-} from '@/components/form/submit-shortcut';
+import { SubmitShortcutHint } from '@/components/form/submit-shortcut';
 import { TagInput } from '@/components/form/tag-input';
 import { TimeInputField } from '@/components/form/time-input-field';
 import { HapticButton } from '@/components/haptic-button';
@@ -140,8 +137,7 @@ export function TimeEntryForm({
     absence,
 }: Props) {
     const { t, numberFormat } = useTranslation();
-    const { auth, can, currentOrganization } = usePage().props;
-    const timerEnabled = currentOrganization?.timerEnabled ?? false;
+    const { auth, can, timerEnabled } = usePage().props;
     // The last opened draft: kept while the dialog animates out.
     const [source, setSource] = useState(draft);
     const [values, setValues] = useState<TimeEntryDraft | null>(draft);
@@ -748,7 +744,6 @@ export function TimeEntryForm({
                                 <Button
                                     onPress={stopTimerFromForm}
                                     isPending={processing}
-                                    aria-keyshortcuts={SUBMIT_SHORTCUT}
                                     data-test="timer-stop"
                                 >
                                     {t('Stop')}
@@ -764,7 +759,6 @@ export function TimeEntryForm({
                                     type="submit"
                                     form={isAbsence ? ABSENCE_FORM_ID : FORM_ID}
                                     isPending={processing}
-                                    aria-keyshortcuts={SUBMIT_SHORTCUT}
                                     data-test={
                                         isAbsence
                                             ? 'absence-save'

@@ -10,7 +10,11 @@ const options = [
     { value: 'system', icon: Monitor, label: 'System' },
 ] as const;
 
-export default function AppearanceTabs() {
+export default function AppearanceTabs({
+    onChange,
+}: {
+    onChange?: () => void;
+}) {
     const { t } = useTranslation();
     const { appearance, updateAppearance } = useAppearance();
 
@@ -23,8 +27,9 @@ export default function AppearanceTabs() {
             onSelectionChange={(keys) => {
                 const [value] = [...keys];
 
-                if (value) {
+                if (value && value !== appearance) {
                     updateAppearance(value as Appearance);
+                    onChange?.();
                 }
             }}
         >

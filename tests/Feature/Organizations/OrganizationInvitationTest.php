@@ -31,7 +31,7 @@ class OrganizationInvitationTest extends TestCase
                 'role' => OrganizationRole::Member->value,
             ]);
 
-        $response->assertRedirect(route('organizations.edit', $organization));
+        $response->assertRedirect(route('organizations.edit', ['organization' => $organization, 'section' => 'members']));
 
         $this->assertDatabaseHas('organization_invitations', [
             'organization_id' => $organization->id,
@@ -97,7 +97,7 @@ class OrganizationInvitationTest extends TestCase
                 'role' => OrganizationRole::Member->value,
             ]);
 
-        $response->assertRedirect(route('organizations.edit', $organization));
+        $response->assertRedirect(route('organizations.edit', ['organization' => $organization, 'section' => 'members']));
     }
 
     public function test_existing_organization_members_cannot_be_invited()
@@ -180,7 +180,7 @@ class OrganizationInvitationTest extends TestCase
             ->actingAs($owner)
             ->delete(route('organizations.invitations.destroy', [$organization, $invitation]));
 
-        $response->assertRedirect(route('organizations.edit', $organization));
+        $response->assertRedirect(route('organizations.edit', ['organization' => $organization, 'section' => 'members']));
 
         $this->assertDatabaseMissing('organization_invitations', [
             'id' => $invitation->id,

@@ -1,14 +1,13 @@
-import { Button, Chip, buttonVariants } from '@heroui/react';
-import { Head, Link, router } from '@inertiajs/react';
+import { Button, Chip } from '@heroui/react';
+import { Head, router } from '@inertiajs/react';
 import { LogOut, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import CreateOrganizationModal from '@/components/create-organization-modal';
-import Heading from '@/components/heading';
 import { LogoImage } from '@/components/logo-image';
 import { useOverlayData } from '@/hooks/use-overlay-data';
 import { useTranslation } from '@/lib/i18n';
-import { edit, index, leave } from '@/routes/organizations';
+import { index, leave, switchMethod } from '@/routes/organizations';
 import type { Organization } from '@/types';
 
 type Props = {
@@ -21,6 +20,16 @@ export default function OrganizationsIndex({ organizations }: Props) {
     const [leaving, setLeaving] = useState<Organization | null>(null);
     const leaveTarget = useOverlayData(leaving);
     const [isProcessing, setProcessing] = useState(false);
+    const [opening, setOpening] = useState<number | null>(null);
+
+    const openOrganizationSettings = (organization: Organization) => {
+        router.visit(switchMethod(organization.slug), {
+            data: { manage: true },
+            replace: true,
+            onStart: () => setOpening(organization.id),
+            onFinish: () => setOpening(null),
+        });
+    };
 
     const leaveOrganization = () => {
         if (!leaving) {
@@ -40,23 +49,21 @@ export default function OrganizationsIndex({ organizations }: Props) {
         <>
             <Head title={t('Organizations')} />
 
-            <Heading
-                variant="small"
-                title={t('Organizations')}
-                description={t('The organizations you belong to.')}
-                actions={
-                    <Button
-                        variant="secondary"
-                        onPress={() => setCreateOpen(true)}
-                        data-test="organizations-new-organization-button"
-                    >
-                        <Plus className="size-4" />
-                        {t('New organization')}
-                    </Button>
-                }
-            />
+            <div className="flex flex-wrap items-start justify-between gap-4">
+                <p className="text-sm text-muted">
+                    {t('The organizations you belong to.')}
+                </p>
+                <Button
+                    variant="secondary"
+                    onPress={() => setCreateOpen(true)}
+                    data-test="organizations-new-organization-button"
+                >
+                    <Plus className="size-4" />
+                    {t('New organization')}
+                </Button>
+            </div>
 
-            <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface">
+            <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface dark:divide-field-border">
                 {organizations.map((organization) => (
                     <li
                         key={organization.id}
@@ -102,18 +109,23 @@ export default function OrganizationsIndex({ organizations }: Props) {
                                     <LogOut className="size-4" />
                                 </Button>
                             )}
-                            <Link
-                                href={edit(organization.slug)}
-                                className={buttonVariants({
-                                    variant: 'secondary',
-                                    size: 'sm',
-                                })}
+                            <Button
+                                variant="secondary"
+                                size="sm"
+                                isPending={opening === organization.id}
+                                isDisabled={
+                                    opening !== null &&
+                                    opening !== organization.id
+                                }
+                                onPress={() =>
+                                    openOrganizationSettings(organization)
+                                }
                                 data-test="organization-edit-button"
                             >
                                 {organization.role === 'member'
                                     ? t('View')
                                     : t('Manage')}
-                            </Link>
+                            </Button>
                         </div>
                     </li>
                 ))}

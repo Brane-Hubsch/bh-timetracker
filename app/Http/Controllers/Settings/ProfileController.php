@@ -6,6 +6,7 @@ use App\Actions\Auth\DeleteAccount;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileDeleteRequest;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
+use App\Http\Responses\SettingsOverlayResponse;
 use App\Models\User;
 use App\Services\Images\ImageStorage;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -14,16 +15,15 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
-use Inertia\Response;
 
 class ProfileController extends Controller
 {
     /**
      * Show the user's profile settings page.
      */
-    public function edit(Request $request, #[CurrentUser] User $user, ImageStorage $images): Response
+    public function edit(Request $request, #[CurrentUser] User $user, ImageStorage $images): SettingsOverlayResponse
     {
-        return Inertia::render('settings/profile', [
+        return new SettingsOverlayResponse('settings/profile', [
             'mustVerifyEmail' => $request->user() instanceof MustVerifyEmail,
             // The uploaded picture in preview size, and the one shown without it (from Google).
             'avatar' => [

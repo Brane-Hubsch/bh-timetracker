@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Settings\UpdateTimerPreference;
 use App\Enums\OrganizationRole;
 use App\Models\Project;
 use App\Models\RunningTimer;
@@ -39,7 +40,7 @@ it('starts a timer from a local start time and shares it with every page', funct
             ->where('timer.tags', ['Möte'])
             ->where('timer.start', '2026-11-25T10:00')
             ->where('timer.organization.slug', $this->slug)
-            ->where('currentOrganization.timerEnabled', true));
+            ->where('timerEnabled', true));
 
     $this->actingAs($this->owner)->get(route('time.index', $this->slug))
         ->assertInertia(fn (Assert $page) => $page->where('timer', null));
@@ -93,12 +94,12 @@ it('updates and discards the running timer', function () {
     $this->post(route('timer.stop', $this->slug))->assertNotFound();
 });
 
-it('refuses to start when the organization turned the timer off', function () {
-    $this->organization->update(['timer_enabled' => false]);
+it('refuses to start when the user turned the timer off', function () {
+    app(UpdateTimerPreference::class)->handle($this->member, false);
 
     $this->actingAs($this->member)->post(route('timer.start', $this->slug))->assertSessionHasErrors('timer');
     $this->get(route('time.index', $this->slug))
-        ->assertInertia(fn (Assert $page) => $page->where('currentOrganization.timerEnabled', false));
+        ->assertInertia(fn (Assert $page) => $page->where('timerEnabled', false));
 });
 
 it('rejects projects of other organizations', function () {

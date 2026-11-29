@@ -54,7 +54,7 @@ export function useFlashToast(): void {
                 success: (message: string) =>
                     toast.success(message, {
                         ...options,
-                        timeout: SUCCESS_TOAST_TIMEOUT,
+                        timeout: data.timeout ?? SUCCESS_TOAST_TIMEOUT,
                     }),
                 info: (message: string) => toast.info(message, options),
                 warning: (message: string) => toast.warning(message, options),

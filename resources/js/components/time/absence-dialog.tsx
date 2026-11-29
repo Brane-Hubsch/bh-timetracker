@@ -9,10 +9,7 @@ import { DurationInputField } from '@/components/form/duration-input-field';
 import { FieldPair } from '@/components/form/field-pair';
 import { SelectField } from '@/components/form/select-field';
 import { ShortcutRow } from '@/components/form/shortcut-row';
-import {
-    SUBMIT_SHORTCUT,
-    SubmitShortcutHint,
-} from '@/components/form/submit-shortcut';
+import { SubmitShortcutHint } from '@/components/form/submit-shortcut';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { SegmentedControl } from '@/components/segmented-control';
 import { ScrubLabel, TimeScrubLabel } from '@/components/time/time-scrub-label';
@@ -173,7 +170,6 @@ function AbsenceDialogFooter({
                 <HapticButton
                     type="submit"
                     form={FORM_ID}
-                    aria-keyshortcuts={SUBMIT_SHORTCUT}
                     data-test="absence-save"
                 >
                     {t('Save')}

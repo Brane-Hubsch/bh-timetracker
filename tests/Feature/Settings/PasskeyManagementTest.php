@@ -29,9 +29,9 @@ it('lists the user\'s own passkeys only', function () {
         ->withSession(['auth.password_confirmed_at' => time()])
         ->get(route('security.edit'))
         ->assertInertia(fn (Assert $page) => $page
-            ->component('settings/security')
-            ->has('passkeys', 1)
-            ->where('passkeys.0.name', 'Mine'));
+            ->where('_inertiaui_modal.component', 'settings/security')
+            ->has('_inertiaui_modal.props.passkeys', 1)
+            ->where('_inertiaui_modal.props.passkeys.0.name', 'Mine'));
 });
 
 it('renames a passkey', function () {

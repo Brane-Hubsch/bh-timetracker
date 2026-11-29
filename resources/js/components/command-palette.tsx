@@ -53,7 +53,7 @@ import { logoutAndFlush } from '@/components/user-menu';
 import { useAppearance } from '@/hooks/use-appearance';
 import { useSwitchOrganization } from '@/hooks/use-switch-organization';
 import { useTranslation } from '@/lib/i18n';
-import { triggerShortcut } from '@/lib/shortcuts';
+import { isMac, triggerShortcut } from '@/lib/shortcuts';
 import { commandPalette } from '@/routes';
 import { edit as editAiConnections } from '@/routes/ai-connections';
 import { edit as editAppearance } from '@/routes/appearance';
@@ -111,10 +111,6 @@ const CommandPaletteContext = createContext<{ open: () => void }>({
 export function useCommandPalette(): { open: () => void } {
     return use(CommandPaletteContext);
 }
-
-export const isMac = (): boolean =>
-    typeof navigator !== 'undefined' &&
-    /mac|iphone|ipad/i.test(navigator.userAgent);
 
 /** "⌘ K" on Apple devices, "Ctrl K" elsewhere. */
 export function CommandPaletteShortcut({ className }: { className?: string }) {
@@ -308,7 +304,8 @@ function CommandPalette({
  */
 function useCommandSections(isOpen: boolean, query: string): Section[] {
     const { t } = useTranslation();
-    const { currentOrganization, organizations, can, timer } = usePage().props;
+    const { currentOrganization, organizations, can, timer, timerEnabled } =
+        usePage().props;
     const { updateAppearance } = useAppearance();
     const switchOrganization = useSwitchOrganization();
     const [data, setData] = useState<PaletteData | null>(null);
@@ -354,7 +351,7 @@ function useCommandSections(isOpen: boolean, query: string): Section[] {
                     shortcut: 'N',
                     perform: go(time({ new: 1 })),
                 },
-                // A running timer can always be stopped, even where the timer is turned off.
+                // A running timer can always be stopped after turning off the preference.
                 ...(timer
                     ? [
                           {
@@ -366,7 +363,7 @@ function useCommandSections(isOpen: boolean, query: string): Section[] {
                               perform: () => stopTimer(timer),
                           },
                       ]
-                    : currentOrganization?.timerEnabled
+                    : timerEnabled
                       ? [
                             {
                                 id: 'start-timer',

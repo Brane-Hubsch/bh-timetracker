@@ -5,9 +5,14 @@ import { MobilePageHeaderHost } from '@/components/app-shell/mobile-page-header'
 import { SidebarResizeHandle } from '@/components/app-shell/sidebar-resize-handle';
 import { CommandPaletteProvider } from '@/components/command-palette';
 import { SeasonalEffects } from '@/components/seasonal-effects';
+import {
+    SettingsOverlay,
+    isSettingsPanel,
+} from '@/components/settings/settings-overlay';
 import { MobileBottomNav } from '@/components/app-shell/mobile-navigation';
+import { isPersonalSettings } from '@/components/settings/settings-categories';
 import { usePage } from '@inertiajs/react';
-import { useLayoutEffect, useState, type CSSProperties } from 'react';
+import { useLayoutEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
     RunningTimerCard,
     useTimerTitle,
@@ -17,6 +22,7 @@ import {
     useKeyboardShortcuts,
 } from '@/components/keyboard-shortcuts';
 import { useRefreshOnReturn } from '@/hooks/use-refresh-on-return';
+import { useOverlayData } from '@/hooks/use-overlay-data';
 import { useSyncSidebarSettings } from '@/hooks/use-sidebar-settings';
 import { useTranslation } from '@/lib/i18n';
 import { cn, toUrl } from '@/lib/utils';
@@ -48,7 +54,23 @@ export default function AppLayout({
     useSyncSidebarSettings();
     useTimerTitle();
     useKeyboardShortcuts();
-    const hasTimer = Boolean(usePage().props.timer);
+    const page = usePage();
+    const hasTimer = Boolean(page.props.timer);
+    const standaloneSettings = isSettingsPanel(page.component);
+    const standalonePage = useMemo(
+        () =>
+            standaloneSettings
+                ? {
+                      baseUrl: '',
+                      component: page.component,
+                      url: page.url,
+                      props: page.props,
+                  }
+                : null,
+        [page.component, page.props, page.url, standaloneSettings],
+    );
+    const settings = page.props._inertiaui_modal ?? standalonePage;
+    const displayedSettings = useOverlayData(settings);
 
     useLayoutEffect(() => {
         if (!mobileHeaderHost) {
@@ -132,20 +154,37 @@ export default function AppLayout({
                             </Breadcrumbs>
                         )}
                         <MobilePageHeaderHost value={mobileHeaderHost}>
-                            {children}
+                            {!standaloneSettings && children}
                         </MobilePageHeaderHost>
                     </main>
                 </div>
 
                 <RunningTimerCard
                     variant="bar"
-                    className="fixed inset-x-3 bottom-[calc(var(--mobile-bottom-chrome-height)+0.6875rem)] z-30 md:hidden"
+                    className={cn(
+                        'fixed inset-x-3 bottom-[calc(var(--mobile-bottom-chrome-height)+0.6875rem)] z-30 md:hidden',
+                        settings && 'max-md:hidden',
+                    )}
                 />
                 {!hideMobileNavigation && (
-                    <MobileBottomNav className="md:hidden" />
+                    <MobileBottomNav
+                        className={cn('md:hidden', settings && 'max-md:hidden')}
+                    />
                 )}
                 <InstallPrompt />
                 <KeyboardShortcutsDialog />
+                {displayedSettings && (
+                    <SettingsOverlay
+                        key={
+                            isPersonalSettings(displayedSettings.component)
+                                ? 'personal'
+                                : 'organization'
+                        }
+                        open={settings !== null}
+                        page={displayedSettings}
+                        fallback={standaloneSettings ? children : undefined}
+                    />
+                )}
                 <SeasonalEffects />
             </div>
         </CommandPaletteProvider>

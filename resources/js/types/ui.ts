@@ -17,6 +17,7 @@ export type AppVariant = 'header' | 'sidebar';
 export type FlashToast = {
     type: 'success' | 'info' | 'warning' | 'error';
     message: string;
+    timeout?: number;
     /** URL to POST to undo the action (e.g. restore a deleted entry). */
     undo?: string;
 };

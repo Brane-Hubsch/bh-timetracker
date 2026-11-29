@@ -26,47 +26,57 @@ class UpdateOrganizationRequest extends FormRequest
      */
     public function rules(): array
     {
+        $section = $this->input('section');
+
         return [
-            'name' => ['required', 'string', 'max:255', new OrganizationName],
-            'currency' => ['required', 'string', 'regex:/^[A-Z]{3}$/'],
-            // Stored in the minor currency unit (öre).
-            'default_hourly_rate' => ['nullable', 'integer', 'min:0', 'max:100000000'],
-            'week_starts_on' => ['required', 'integer', 'between:1,7'],
-            'timezone' => ['required', 'string', 'timezone:all'],
-            // Full absence days count as this many hours.
-            'workday_hours' => ['sometimes', 'numeric', 'min:1', 'max:24'],
-            // Whether members may start and stop a timer.
-            'timer_enabled' => ['sometimes', 'boolean'],
-            // Brand accent for members without their own; null is the default violet.
-            'accent' => ['sometimes', 'nullable', Rule::enum(Accent::class)],
+            'section' => ['sometimes', Rule::in(['general', 'time', 'accent'])],
+            ...(in_array($section, [null, 'general'], true) ? [
+                'name' => ['required', 'string', 'max:255', new OrganizationName],
+            ] : []),
+            ...($section !== 'time' ? [
+                'accent' => [$section === 'accent' ? 'present' : 'sometimes', 'nullable', 'string', Rule::anyOf([
+                    [Rule::enum(Accent::class)],
+                    ['regex:/\A#[0-9a-f]{6}\z/i'],
+                ])],
+            ] : []),
+            ...(in_array($section, [null, 'time'], true) ? [
+                'currency' => ['required', 'string', 'regex:/^[A-Z]{3}$/'],
+                // Stored in the minor currency unit (öre).
+                'default_hourly_rate' => ['nullable', 'integer', 'min:0', 'max:100000000'],
+                'week_starts_on' => ['required', 'integer', 'between:1,7'],
+                'timezone' => ['required', 'string', 'timezone:all'],
+                'workday_hours' => ['sometimes', 'numeric', 'min:1', 'max:24'],
+            ] : []),
         ];
     }
 
     /**
      * The validated attributes for UpdateOrganization.
      *
-     * @return array{name: string, currency: string, default_hourly_rate: int|null, week_starts_on: int, timezone: string, workday_seconds?: int, timer_enabled?: bool, accent?: Accent|null}
+     * @return array{name?: string, currency?: string, default_hourly_rate?: int|null, week_starts_on?: int, timezone?: string, workday_seconds?: int, accent?: Accent|string|null}
      */
     public function settings(): array
     {
-        $settings = [
-            'name' => $this->string('name')->trim()->value(),
-            'currency' => $this->string('currency')->value(),
-            'default_hourly_rate' => $this->filled('default_hourly_rate') ? $this->integer('default_hourly_rate') : null,
-            'week_starts_on' => $this->integer('week_starts_on'),
-            'timezone' => $this->string('timezone')->value(),
-        ];
+        $settings = [];
+        $section = $this->input('section');
 
-        if ($this->has('workday_hours')) {
-            $settings['workday_seconds'] = (int) round($this->float('workday_hours') * 3600);
+        if (in_array($section, [null, 'general'], true)) {
+            $settings['name'] = $this->string('name')->trim()->value();
         }
 
-        if ($this->has('timer_enabled')) {
-            $settings['timer_enabled'] = $this->boolean('timer_enabled');
+        if ($section !== 'time' && $this->has('accent')) {
+            $accent = $this->validated('accent');
+            $settings['accent'] = is_string($accent) ? (Accent::tryFrom($accent) ?? strtolower($accent)) : null;
         }
 
-        if ($this->has('accent')) {
-            $settings['accent'] = $this->enum('accent', Accent::class);
+        if (in_array($section, [null, 'time'], true)) {
+            $settings['currency'] = $this->string('currency')->value();
+            $settings['default_hourly_rate'] = $this->filled('default_hourly_rate') ? $this->integer('default_hourly_rate') : null;
+            $settings['week_starts_on'] = $this->integer('week_starts_on');
+            $settings['timezone'] = $this->string('timezone')->value();
+            if ($this->has('workday_hours')) {
+                $settings['workday_seconds'] = (int) round($this->float('workday_hours') * 3600);
+            }
         }
 
         return $settings;

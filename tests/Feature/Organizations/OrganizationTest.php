@@ -94,14 +94,14 @@ class OrganizationTest extends TestCase
 
         $response = $this
             ->actingAs($user)
-            ->get(route('organizations.edit', $organization));
+            ->get(route('organizations.edit', ['organization' => $organization, 'section' => 'members']));
 
         $response
             ->assertOk()
             ->assertInertia(fn (Assert $page) => $page
-                ->component('organizations/edit')
-                ->where('members.0.role', OrganizationRole::Owner->value)
-                ->where('members.0.role_label', OrganizationRole::Owner->label()),
+                ->where('_inertiaui_modal.component', 'organizations/edit')
+                ->where('_inertiaui_modal.props.members.0.role', OrganizationRole::Owner->value)
+                ->where('_inertiaui_modal.props.members.0.role_label', OrganizationRole::Owner->label()),
             );
     }
 
@@ -134,8 +134,9 @@ class OrganizationTest extends TestCase
             'week_starts_on' => 7,
             'timezone' => 'Europe/Helsinki',
             'workday_seconds' => 27000,
-            'timer_enabled' => false,
+            'timer_enabled' => true,
         ]);
+        $this->assertTrue($user->fresh()->timer_enabled);
     }
 
     public function test_organization_settings_are_validated()

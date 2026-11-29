@@ -57,8 +57,8 @@ describe('profile pictures', function () {
 
         $this->get(route('profile.edit'))->assertInertia(fn (Assert $page) => $page
             ->where('auth.user.avatar', fn (string $url) => str_contains($url, '/images/avatars/') && str_ends_with($url, '/128.webp'))
-            ->where('avatar.uploaded', fn (string $url) => str_ends_with($url, '/256.webp'))
-            ->where('avatar.fallback', 'https://lh3.googleusercontent.com/me.jpg')
+            ->where('_inertiaui_modal.props.avatar.uploaded', fn (string $url) => str_ends_with($url, '/256.webp'))
+            ->where('_inertiaui_modal.props.avatar.fallback', 'https://lh3.googleusercontent.com/me.jpg')
             ->missing('auth.user.avatar_path'));
     });
 
@@ -100,7 +100,7 @@ describe('organization logos', function () {
         $this->actingAs($this->member)->get(route('organizations.edit', $this->organization->slug))
             ->assertInertia(fn (Assert $page) => $page
                 ->where('currentOrganization.logo', fn (string $url) => str_ends_with($url, "{$path}/128.webp"))
-                ->where('organization.logo', fn (string $url) => str_ends_with($url, "{$path}/256.webp")));
+                ->where('_inertiaui_modal.props.organization.logo', fn (string $url) => str_ends_with($url, "{$path}/256.webp")));
 
         $this->actingAs($this->owner)->delete(route('organizations.logo.destroy', $this->organization->slug));
         expect($this->organization->fresh()->logo_path)->toBeNull();

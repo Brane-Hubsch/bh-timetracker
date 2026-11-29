@@ -145,12 +145,12 @@ it('previews and imports a project export through the import page', function () 
 
     $this->get(route('organizations.import.show', [$this->organization->slug, $token]))
         ->assertInertia(fn (Assert $page) => $page
-            ->component('organizations/import')
-            ->where('preview', null)
-            ->where('projectPreview.newCount', 3)
-            ->where('projectPreview.projects.0.archived', true)
-            ->where('projectPreview.projects.0.members', ['Olivia Owner', 'Anna Andersson'])
-            ->where('projectPreview.unknownMembers', ['Okänd Person']));
+            ->where('_inertiaui_modal.component', 'organizations/import')
+            ->where('_inertiaui_modal.props.preview', null)
+            ->where('_inertiaui_modal.props.projectPreview.newCount', 3)
+            ->where('_inertiaui_modal.props.projectPreview.projects.0.archived', true)
+            ->where('_inertiaui_modal.props.projectPreview.projects.0.members', ['Olivia Owner', 'Anna Andersson'])
+            ->where('_inertiaui_modal.props.projectPreview.unknownMembers', ['Okänd Person']));
 
     expect(Project::query()->count())->toBe(0);
 

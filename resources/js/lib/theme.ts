@@ -29,7 +29,7 @@ export type ThemePreferences = {
     accent: AccentColor;
     /** The person's own accent, or null to follow the organization. */
     ownAccent: AccentColor | null;
-    organizationAccent: AccentName;
+    organizationAccent: AccentColor;
     contrast: ContrastPreference;
 };
 

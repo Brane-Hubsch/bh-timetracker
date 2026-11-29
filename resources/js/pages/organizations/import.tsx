@@ -65,14 +65,16 @@ export default function OrganizationImport({
         <>
             <Head title={t('Import from Clockify')} />
 
-            <Heading
-                variant="small"
-                title={t('Import from Clockify')}
-                description={t(
-                    'Move time entries, clients and projects from a Clockify CSV export into :organization.',
-                    { organization: organization.name },
-                )}
-            />
+            <div data-setting="clockify-import" tabIndex={-1}>
+                <Heading
+                    variant="small"
+                    title={t('Import from Clockify')}
+                    description={t(
+                        'Move time entries, clients and projects from a Clockify CSV export into :organization.',
+                        { organization: organization.name },
+                    )}
+                />
+            </div>
 
             {flash.importResult && (
                 <ImportResultSummary

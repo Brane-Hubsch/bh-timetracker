@@ -20,14 +20,15 @@ class ThemePreferences
     public static function for(?User $user, ?Organization $organization): array
     {
         $organizationAccent = $organization->accent ?? Accent::Violet;
+        $organizationAccent = $organizationAccent instanceof Accent ? $organizationAccent->value : $organizationAccent;
         $ownAccent = $user?->accent;
         $ownAccent = $ownAccent instanceof Accent ? $ownAccent->value : $ownAccent;
 
         return [
             'theme' => ($user->theme ?? Theme::Standard)->value,
-            'accent' => $ownAccent ?? $organizationAccent->value,
+            'accent' => $ownAccent ?? $organizationAccent,
             'ownAccent' => $ownAccent,
-            'organizationAccent' => $organizationAccent->value,
+            'organizationAccent' => $organizationAccent,
             'contrast' => ($user->contrast ?? ContrastPreference::System)->value,
         ];
     }

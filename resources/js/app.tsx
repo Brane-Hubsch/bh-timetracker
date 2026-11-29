@@ -4,13 +4,16 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import { createFaviconAnimation } from '@/lib/favicon-animation';
 import { detailBackHistoryKey } from '@/lib/detail-navigation';
 import {
+    settingsVisitOptions,
+    syncSettingsBaseUrl,
+} from '@/lib/settings-navigation';
+import {
     applyThemePreferences,
     DEFAULT_THEME_PREFERENCES,
     watchSystemContrast,
 } from '@/lib/theme';
 import AppLayout from '@/layouts/app-layout';
 import AuthLayout from '@/layouts/auth-layout';
-import SettingsLayout from '@/layouts/settings/layout';
 import { setUrlDefaults } from '@/wayfinder';
 
 /**
@@ -21,10 +24,12 @@ const favicon = createFaviconAnimation();
 setUrlDefaults(() => ({ current_organization: currentOrganizationSlug }));
 // Form posts and partial reloads do not fire "navigate", but can change the theme (e.g. the brand colour).
 router.on('success', ({ detail: { page } }) => {
+    syncSettingsBaseUrl(page.props._inertiaui_modal);
     applyThemePreferences(page.props.theme ?? DEFAULT_THEME_PREFERENCES);
     favicon.setTimerRunning(Boolean(page.props.timer));
 });
 router.on('navigate', ({ detail: { page, type } }) => {
+    syncSettingsBaseUrl(page.props._inertiaui_modal);
     applyThemePreferences(page.props.theme ?? DEFAULT_THEME_PREFERENCES);
     favicon.setTimerRunning(Boolean(page.props.timer));
     const slug = page.props.currentOrganization?.slug;
@@ -70,15 +75,13 @@ void createInertiaApp({
             case name === 'onboarding':
             case name === 'error':
                 return AuthLayout;
-            case name.startsWith('settings/'):
-            case name.startsWith('organizations/'):
-                return [AppLayout, SettingsLayout];
             default:
                 return AppLayout;
         }
     },
     strictMode: true,
     withApp(app, { page }) {
+        syncSettingsBaseUrl(page.props._inertiaui_modal);
         currentOrganizationSlug = page.props.currentOrganization?.slug;
         favicon.setTimerRunning(Boolean(page.props.timer));
 
@@ -90,17 +93,18 @@ void createInertiaApp({
     },
     defaults: {
         // Apply the desktop transition to full page visits. Filters, pagination and writes update directly.
-        visitOptions: (_href, options) => ({
-            viewTransition:
-                (options.method ?? 'get') === 'get' &&
-                !options.preserveState &&
-                !options.async &&
-                (options.only ?? []).length === 0 &&
-                (options.except ?? []).length === 0 &&
-                window.matchMedia(
-                    '(width >= 48rem) and (prefers-reduced-motion: no-preference)',
-                ).matches,
-        }),
+        visitOptions: (href, options) =>
+            settingsVisitOptions(href, options) ?? {
+                viewTransition:
+                    (options.method ?? 'get') === 'get' &&
+                    !options.preserveState &&
+                    !options.async &&
+                    (options.only ?? []).length === 0 &&
+                    (options.except ?? []).length === 0 &&
+                    window.matchMedia(
+                        '(width >= 48rem) and (prefers-reduced-motion: no-preference)',
+                    ).matches,
+            },
     },
 });
 

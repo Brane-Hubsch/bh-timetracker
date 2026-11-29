@@ -153,7 +153,7 @@ export default function AiConnections({ mcpUrl, connections }: Props) {
                 </div>
             </section>
 
-            <section className="grid gap-4">
+            <section className="grid gap-4" data-setting="connected-assistants">
                 <Heading variant="small" title={t('Connected assistants')} />
 
                 {connections.length === 0 ? (

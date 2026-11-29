@@ -3,7 +3,6 @@ import { Head, usePage } from '@inertiajs/react';
 import { Plus, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ReactNode } from 'react';
-import Heading from '@/components/heading';
 import { ReorderableList } from '@/components/reorderable-list';
 import {
     useSidebarOrder,
@@ -82,9 +81,7 @@ export default function Sidebar() {
             <Head title={t('Sidebar')} />
 
             <section className="grid gap-6">
-                <Heading variant="small" title={t('Sidebar')} />
-
-                <div className={cardClass}>
+                <div className={cardClass} data-setting="sidebar-search">
                     <SidebarSetting
                         title="Search"
                         icon={Search}
@@ -119,7 +116,7 @@ export default function Sidebar() {
                     />
                 )}
 
-                <div className={cardClass}>
+                <div className={cardClass} data-setting="sidebar-add">
                     <SidebarSetting
                         title="Add"
                         icon={Plus}

@@ -1,7 +1,14 @@
 import { useEffect, useRef } from 'react';
 
+export function isMac(): boolean {
+    return (
+        typeof navigator !== 'undefined' &&
+        /mac|iphone|ipad/i.test(navigator.userAgent)
+    );
+}
+
 /**
- * Single-key shortcuts. The app layout listens for keys and announces the action; pages that
+ * App shortcuts. The app layout listens for keys and announces the action; pages that
  * handle it (the calendar, reports) subscribe with useShortcut. Actions nobody handles fall back to
  * the layout (e.g. "new" opens the calendar).
  */
@@ -14,6 +21,7 @@ export type ShortcutAction =
     | 'view-list'
     | 'view-week'
     | 'view-day'
+    | 'settings'
     | 'help';
 
 const EVENT = 'timereport:shortcut';
@@ -63,18 +71,14 @@ const KEYS: Record<string, ShortcutAction> = {
 };
 
 /**
- * The action a key press asks for, or null when it should be left alone: while typing in a field,
- * with ⌘/Ctrl/Alt held, inside a dialog or popover, or for arrows inside widgets that use them.
+ * The action a key press asks for, or null when it belongs to a dialog, popover, or input.
  * "?" is read from the character typed, so it works on any keyboard layout (Shift + "+" in Swedish).
  */
-export function shortcutFor(event: KeyboardEvent): ShortcutAction | null {
-    if (
-        event.defaultPrevented ||
-        event.isComposing ||
-        event.metaKey ||
-        event.ctrlKey ||
-        event.altKey
-    ) {
+export function shortcutFor(
+    event: KeyboardEvent,
+    platformIsMac: boolean,
+): ShortcutAction | null {
+    if (event.defaultPrevented || event.isComposing || event.altKey) {
         return null;
     }
 
@@ -84,11 +88,24 @@ export function shortcutFor(event: KeyboardEvent): ShortcutAction | null {
     const dialog =
         ':is([role="dialog"], [role="alertdialog"]):not([data-slot="toast"])';
 
+    if (target?.closest(dialog) || document.querySelector(dialog)) {
+        return null;
+    }
+
+    if (event.metaKey || event.ctrlKey) {
+        return !event.shiftKey &&
+            !event.repeat &&
+            event.key === ',' &&
+            event.metaKey !== event.ctrlKey &&
+            (event.ctrlKey || platformIsMac)
+            ? 'settings'
+            : null;
+    }
+
     if (
         target?.closest(
-            `input, textarea, select, [contenteditable=""], [contenteditable="true"], ${dialog}`,
-        ) ||
-        document.querySelector(dialog)
+            'input, textarea, select, [contenteditable=""], [contenteditable="true"]',
+        )
     ) {
         return null;
     }

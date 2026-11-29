@@ -48,13 +48,13 @@ it('shows the holidays from this year on to owners and admins only', function ()
     Holiday::factory()->for($this->organization)->create(['date' => '2025-12-24', 'name' => 'I fjol']);
     $holiday = Holiday::factory()->for($this->organization)->create(['date' => '2026-12-28', 'name' => 'Kick-off']);
 
-    $this->actingAs($this->owner)->get(($this->holidayRoute)('organizations.edit'))
+    $this->actingAs($this->owner)->get(($this->holidayRoute)('organizations.edit', ['section' => 'holidays']))
         ->assertInertia(fn (Assert $page) => $page
-            ->where('holidays', [['id' => $holiday->id, 'date' => '2026-12-28', 'name' => 'Kick-off']])
-            ->where('holidayYears', [2026, 2027, 2028]));
+            ->where('_inertiaui_modal.props.holidays', [['id' => $holiday->id, 'date' => '2026-12-28', 'name' => 'Kick-off']])
+            ->where('_inertiaui_modal.props.holidayYears', [2026, 2027, 2028]));
 
-    $this->actingAs($this->member)->get(($this->holidayRoute)('organizations.edit'))
-        ->assertInertia(fn (Assert $page) => $page->where('holidays', null));
+    $this->actingAs($this->member)->get(($this->holidayRoute)('organizations.edit', ['section' => 'holidays']))
+        ->assertForbidden();
 });
 
 it('keeps members from changing holidays', function () {

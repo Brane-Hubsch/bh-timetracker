@@ -1,4 +1,4 @@
-import { Label, Switch } from '@heroui/react';
+import { Label, Switch, toast } from '@heroui/react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { useId, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -7,7 +7,6 @@ import {
     CustomColorPanel,
     CustomColorSwatch,
 } from '@/components/custom-color-picker';
-import Heading from '@/components/heading';
 import {
     AccentPicker,
     accentLabel,
@@ -36,7 +35,9 @@ function Setting({
     title,
     description,
     children,
+    setting,
 }: {
+    setting?: string;
     title: string;
     description: string;
     children: (descriptionId: string) => ReactNode;
@@ -44,7 +45,10 @@ function Setting({
     const descriptionId = useId();
 
     return (
-        <section className="grid gap-3">
+        <section
+            className="grid gap-3 rounded-2xl border border-separator bg-surface p-4"
+            data-setting={setting}
+        >
             <div className="grid gap-0.5">
                 <h3 className="text-sm font-medium text-foreground">{title}</h3>
                 <p id={descriptionId} className="text-xs text-muted">
@@ -100,14 +104,12 @@ export default function Appearance() {
         <>
             <Head title={t('Appearance')} />
 
-            <section className="grid gap-8">
-                <Heading
-                    variant="small"
-                    title={t('Appearance')}
-                    description={t(
+            <section className="grid gap-4">
+                <p className="text-sm text-muted">
+                    {t(
                         'Choose mode, theme and colours. The theme, colour and contrast follow your account.',
                     )}
-                />
+                </p>
 
                 <Setting
                     title={t('Mode')}
@@ -122,10 +124,17 @@ export default function Appearance() {
                             : t('Saved on this device.')
                     }
                 >
-                    {() => <AppearanceTabs />}
+                    {() => (
+                        <AppearanceTabs
+                            onChange={() =>
+                                toast.success(t('Saved'), { timeout: 2400 })
+                            }
+                        />
+                    )}
                 </Setting>
 
                 <Setting
+                    setting="theme"
                     title={t('Theme')}
                     description={t('Colours of the background and surfaces.')}
                 >
@@ -143,6 +152,7 @@ export default function Appearance() {
                 </Setting>
 
                 <Setting
+                    setting="accent-colour"
                     title={t('Accent colour')}
                     description={
                         currentOrganization
@@ -234,7 +244,10 @@ export default function Appearance() {
                     {(descriptionId) => (
                         <Switch
                             isSelected={seasonalEffects}
-                            onChange={setSeasonalEffectsEnabled}
+                            onChange={(enabled) => {
+                                setSeasonalEffectsEnabled(enabled);
+                                toast.success(t('Saved'), { timeout: 2400 });
+                            }}
                             aria-describedby={descriptionId}
                             className="w-fit"
                             data-test="seasonal-effects-switch"
@@ -250,6 +263,7 @@ export default function Appearance() {
                 </Setting>
 
                 <Setting
+                    setting="contrast"
                     title={t('Contrast')}
                     description={t(
                         'High contrast gives clearer borders and darker text. The device setting follows your system.',

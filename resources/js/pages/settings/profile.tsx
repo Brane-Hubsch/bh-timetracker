@@ -7,6 +7,7 @@ import { ImageUploadField } from '@/components/form/image-upload-field';
 import { TextInputField } from '@/components/form/text-input-field';
 import Heading from '@/components/heading';
 import { NumberFormatSettings } from '@/components/settings/number-format-settings';
+import { TimerPreference } from '@/components/settings/timer-preference';
 import { useTranslation } from '@/lib/i18n';
 import { edit } from '@/routes/profile';
 import {
@@ -40,7 +41,7 @@ export default function Profile({
         <>
             <Head title={t('Profile')} />
 
-            <section className="grid gap-6">
+            <section className="grid gap-3">
                 <Heading
                     variant="small"
                     title={t('Profile picture')}
@@ -48,57 +49,59 @@ export default function Profile({
                         'Shown to your colleagues in the app. Without one, your Google picture or your initials are shown.',
                     )}
                 />
-                <ImageUploadField
-                    label={t('Profile picture')}
-                    shape="round"
-                    src={avatar.uploaded ?? avatar.fallback}
-                    name={auth.user.name}
-                    canRemove={avatar.uploaded !== null}
-                    onSelect={(image) =>
-                        router.post(
-                            updateAvatar.url(),
-                            { image },
-                            { ...visit, forceFormData: true },
-                        )
-                    }
-                    onRemove={() => router.delete(destroyAvatar.url(), visit)}
-                    isPending={isUploading}
-                    error={errors.image}
-                    data-test="profile-avatar"
-                />
+                <div className="rounded-2xl border border-separator bg-surface p-4">
+                    <ImageUploadField
+                        label={auth.user.name}
+                        shape="round"
+                        src={avatar.uploaded ?? avatar.fallback}
+                        name={auth.user.name}
+                        canRemove={avatar.uploaded !== null}
+                        onSelect={(image) =>
+                            router.post(
+                                updateAvatar.url(),
+                                { image },
+                                { ...visit, forceFormData: true },
+                            )
+                        }
+                        onRemove={() =>
+                            router.delete(destroyAvatar.url(), visit)
+                        }
+                        isPending={isUploading}
+                        error={errors.image}
+                        data-test="profile-avatar"
+                    />
+                </div>
             </section>
 
-            <section className="grid gap-6">
-                <Heading
-                    variant="small"
-                    title={t('Profile')}
-                    description={t('Your name and email address.')}
-                />
+            <section className="grid gap-3">
+                <Heading variant="small" title={t('Account details')} />
 
                 <Form
                     {...ProfileController.update.form()}
                     options={{ preserveScroll: true }}
-                    className="grid gap-4"
+                    className="grid gap-4 rounded-2xl border border-separator bg-surface p-4"
                 >
                     {({ processing, errors }) => (
                         <>
-                            <TextInputField
-                                name="name"
-                                label={t('Name')}
-                                defaultValue={auth.user.name}
-                                error={errors.name}
-                                isRequired
-                                autoComplete="name"
-                            />
-                            <TextInputField
-                                name="email"
-                                type="email"
-                                label={t('Email address')}
-                                defaultValue={auth.user.email}
-                                error={errors.email}
-                                isRequired
-                                autoComplete="username"
-                            />
+                            <div className="grid gap-4 lg:grid-cols-2">
+                                <TextInputField
+                                    name="name"
+                                    label={t('Name')}
+                                    defaultValue={auth.user.name}
+                                    error={errors.name}
+                                    isRequired
+                                    autoComplete="name"
+                                />
+                                <TextInputField
+                                    name="email"
+                                    type="email"
+                                    label={t('Email address')}
+                                    defaultValue={auth.user.email}
+                                    error={errors.email}
+                                    isRequired
+                                    autoComplete="username"
+                                />
+                            </div>
 
                             {mustVerifyEmail &&
                                 auth.user.email_verified_at === null && (
@@ -124,7 +127,7 @@ export default function Profile({
                                     </p>
                                 )}
 
-                            <div>
+                            <div className="flex justify-end">
                                 <Button
                                     type="submit"
                                     isPending={processing}
@@ -138,6 +141,7 @@ export default function Profile({
                 </Form>
             </section>
 
+            <TimerPreference />
             <NumberFormatSettings />
             <DeleteUser />
         </>

@@ -29,7 +29,7 @@ export type UseCurrentUrlReturn = {
 export function useCurrentUrl(): UseCurrentUrlReturn {
     const page = usePage();
     const currentUrlPath = new URL(
-        page.url,
+        page.props._inertiaui_modal?.baseUrl ?? page.url,
         typeof window !== 'undefined'
             ? window.location.origin
             : 'http://localhost',

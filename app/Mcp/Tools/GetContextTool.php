@@ -37,7 +37,13 @@ class GetContextTool extends TimetrackerTool
         $now = CarbonImmutable::now($context->timezone());
 
         return Response::structured([
-            'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email, 'timezone' => $user->timezone],
+            'user' => [
+                'id' => $user->id,
+                'name' => $user->name,
+                'email' => $user->email,
+                'timezone' => $user->timezone,
+                'timer_enabled' => $user->timer_enabled,
+            ],
             'now' => $now->format('Y-m-d H:i'),
             'today' => $now->toDateString(),
             'weekday' => $now->englishDayOfWeek,
@@ -48,7 +54,8 @@ class GetContextTool extends TimetrackerTool
                 'week_starts_on' => self::WEEKDAYS[$context->organization->week_starts_on - 1] ?? 'Monday',
                 // A full day of absence counts as this many hours.
                 'workday_hours' => $this->hours($context->organization->workday_seconds),
-                'timer_enabled' => $context->organization->timer_enabled,
+                // Compatibility for clients that read the old path.
+                'timer_enabled' => $user->timer_enabled,
                 'role' => $context->role?->value,
                 'permissions' => [
                     'report_time_for_others' => $context->can(OrganizationPermission::ManageTeamTime),

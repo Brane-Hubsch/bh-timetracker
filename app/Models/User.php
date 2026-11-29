@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasAccentColor;
 use App\Concerns\HasOrganizations;
 use App\Enums\Accent;
 use App\Enums\ContrastPreference;
@@ -41,6 +42,7 @@ use Laravel\Passport\HasApiTokens;
  * @property int|null $current_organization_id
  * @property list<string>|null $sidebar_hidden_items
  * @property list<string>|null $sidebar_order
+ * @property bool $timer_enabled
  * @property Theme $theme
  * @property Accent|string|null $accent Own accent preset or hex colour; null follows the organization
  * @property ContrastPreference $contrast
@@ -53,12 +55,12 @@ use Laravel\Passport\HasApiTokens;
  * @property-read Collection<int, Organization> $organizations
  */
 #[Fillable(['name', 'email', 'password', 'google_id', 'avatar_url', 'avatar_path', 'locale', 'timezone', 'current_organization_id'])]
-#[Hidden(['password', 'google_id', 'remember_token', 'avatar_path', 'sidebar_hidden_items', 'sidebar_order', 'theme', 'accent', 'contrast', 'number_format'])]
+#[Hidden(['password', 'google_id', 'remember_token', 'avatar_path', 'sidebar_hidden_items', 'sidebar_order', 'theme', 'accent', 'contrast', 'number_format', 'timer_enabled'])]
 #[Appends(['avatar'])]
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, OAuthenticatable, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasOrganizations, Notifiable, PasskeyAuthenticatable;
+    use HasAccentColor, HasApiTokens, HasFactory, HasOrganizations, Notifiable, PasskeyAuthenticatable;
 
     /**
      * Mirrors the column defaults so freshly created users have them before a reload.
@@ -70,6 +72,7 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
         'timezone' => 'Europe/Stockholm',
         'theme' => 'standard',
         'contrast' => 'system',
+        'timer_enabled' => true,
     ];
 
     /**
@@ -87,16 +90,8 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'theme' => Theme::class,
             'contrast' => ContrastPreference::class,
             'number_format' => 'array',
+            'timer_enabled' => 'boolean',
         ];
-    }
-
-    /** @return Attribute<Accent|string|null, Accent|string|null> */
-    protected function accent(): Attribute
-    {
-        return Attribute::make(
-            get: fn (mixed $value): Accent|string|null => is_string($value) ? (Accent::tryFrom($value) ?? $value) : null,
-            set: fn (Accent|string|null $value): ?string => $value instanceof Accent ? $value->value : $value,
-        );
     }
 
     /**
