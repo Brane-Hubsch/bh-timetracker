@@ -994,10 +994,19 @@ export function TimeCalendar({
                         durationSeconds === null
                             ? ''
                             : formatDuration(durationSeconds);
+                    const isExpandedSelection =
+                        info.isMirror &&
+                        !entry &&
+                        durationSeconds !== null &&
+                        durationSeconds >= 45 * 60;
 
                     return (
                         <div
-                            className="time-calendar-entry relative size-full overflow-hidden border-l-3 text-xs leading-tight text-foreground"
+                            className={cn(
+                                'time-calendar-entry relative size-full overflow-hidden border-l-3 text-xs leading-tight text-foreground',
+                                isExpandedSelection &&
+                                    'time-calendar-selection-expanded',
+                            )}
                             style={{
                                 borderLeftColor: color,
                                 backgroundColor: `color-mix(in oklab, ${color} var(--time-calendar-entry-tint, 14%), var(--fc-classic-background))`,
