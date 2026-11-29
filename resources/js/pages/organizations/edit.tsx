@@ -241,138 +241,170 @@ export default function OrganizationEdit({
                                                 data-test="organization-name-input"
                                             />
                                         ) : (
-                                            <div className="grid gap-4 sm:grid-cols-2">
+                                            <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_1px_minmax(0,1fr)] sm:gap-6">
                                                 <div
-                                                    data-setting="currency"
-                                                    className="min-w-0"
+                                                    role="group"
+                                                    aria-label={t('Billing')}
+                                                    className="grid min-w-0 content-start gap-3"
                                                 >
-                                                    <SelectField
-                                                        name="currency"
-                                                        label={t('Currency')}
-                                                        defaultValue={
-                                                            organization.currency
-                                                        }
-                                                        options={currencies.map(
-                                                            (code) => ({
-                                                                value: code,
-                                                                label: code,
-                                                            }),
+                                                    <h3 className="text-sm font-semibold">
+                                                        {t('Billing')}
+                                                    </h3>
+                                                    <div
+                                                        data-setting="currency"
+                                                        className="min-w-0"
+                                                    >
+                                                        <SelectField
+                                                            name="currency"
+                                                            label={t(
+                                                                'Currency',
+                                                            )}
+                                                            defaultValue={
+                                                                organization.currency
+                                                            }
+                                                            options={currencies.map(
+                                                                (code) => ({
+                                                                    value: code,
+                                                                    label: code,
+                                                                }),
+                                                            )}
+                                                            error={
+                                                                errors.currency
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <NumberInputField
+                                                        name="default_hourly_rate"
+                                                        label={`${t('Default hourly rate')} (${organization.currency}/h)`}
+                                                        defaultValue={numberInputValue(
+                                                            organization.defaultHourlyRate ===
+                                                                null
+                                                                ? null
+                                                                : organization.defaultHourlyRate /
+                                                                      100,
+                                                            numberFormat,
                                                         )}
-                                                        error={errors.currency}
-                                                    />
-                                                </div>
-                                                <NumberInputField
-                                                    name="default_hourly_rate"
-                                                    label={`${t('Default hourly rate')} (${organization.currency}/h)`}
-                                                    defaultValue={numberInputValue(
-                                                        organization.defaultHourlyRate ===
-                                                            null
-                                                            ? null
-                                                            : organization.defaultHourlyRate /
-                                                                  100,
-                                                        numberFormat,
-                                                    )}
-                                                    error={
-                                                        errors.default_hourly_rate
-                                                    }
-                                                />
-                                                <NumberInputField
-                                                    name="workday_hours"
-                                                    label={t(
-                                                        'Workday length (hours)',
-                                                    )}
-                                                    defaultValue={numberInputValue(
-                                                        organization.workdayHours,
-                                                        numberFormat,
-                                                    )}
-                                                    error={errors.workday_hours}
-                                                    description={t(
-                                                        'A full day of absence counts as this many hours.',
-                                                    )}
-                                                    data-test="organization-workday-hours"
-                                                />
-                                                <div
-                                                    data-setting="week-start"
-                                                    className="min-w-0"
-                                                >
-                                                    <SelectField
-                                                        name="week_starts_on"
-                                                        label={t(
-                                                            'Week starts on',
-                                                        )}
-                                                        defaultValue={String(
-                                                            organization.weekStartsOn,
-                                                        )}
-                                                        options={[
-                                                            {
-                                                                value: '1',
-                                                                label: t(
-                                                                    'Monday',
-                                                                ),
-                                                            },
-                                                            {
-                                                                value: '7',
-                                                                label: t(
-                                                                    'Sunday',
-                                                                ),
-                                                            },
-                                                        ]}
                                                         error={
-                                                            errors.week_starts_on
+                                                            errors.default_hourly_rate
                                                         }
                                                     />
                                                 </div>
-                                                <ComboBox
-                                                    data-setting="timezone"
-                                                    name="timezone"
-                                                    defaultSelectedKey={
-                                                        organization.timezone
-                                                    }
-                                                    isInvalid={Boolean(
-                                                        errors.timezone,
-                                                    )}
-                                                    validationBehavior="aria"
-                                                    className="w-full"
+                                                <div
+                                                    aria-hidden="true"
+                                                    className="h-px bg-separator sm:h-auto dark:bg-field-border"
+                                                />
+                                                <div
+                                                    role="group"
+                                                    aria-label={t('Time')}
+                                                    className="grid min-w-0 content-start gap-3"
                                                 >
-                                                    <Label>
-                                                        {t('Time zone')}
-                                                    </Label>
-                                                    <ComboBox.InputGroup>
-                                                        <Input />
-                                                        <ComboBox.Trigger />
-                                                    </ComboBox.InputGroup>
-                                                    {errors.timezone && (
-                                                        <p className="text-sm text-danger">
-                                                            {errors.timezone}
-                                                        </p>
-                                                    )}
-                                                    <ComboBox.Popover>
-                                                        <ListBox>
-                                                            {timezones.map(
-                                                                (timezone) => (
-                                                                    <ListBox.Item
-                                                                        key={
-                                                                            timezone
-                                                                        }
-                                                                        id={
-                                                                            timezone
-                                                                        }
-                                                                        textValue={
-                                                                            timezone
-                                                                        }
-                                                                    >
-                                                                        <Label>
-                                                                            {
+                                                    <h3 className="text-sm font-semibold">
+                                                        {t('Time')}
+                                                    </h3>
+                                                    <NumberInputField
+                                                        name="workday_hours"
+                                                        label={t(
+                                                            'Workday length (hours)',
+                                                        )}
+                                                        defaultValue={numberInputValue(
+                                                            organization.workdayHours,
+                                                            numberFormat,
+                                                        )}
+                                                        error={
+                                                            errors.workday_hours
+                                                        }
+                                                        description={t(
+                                                            'A full day of absence counts as this many hours.',
+                                                        )}
+                                                        data-test="organization-workday-hours"
+                                                    />
+                                                    <div
+                                                        data-setting="week-start"
+                                                        className="min-w-0"
+                                                    >
+                                                        <SelectField
+                                                            name="week_starts_on"
+                                                            label={t(
+                                                                'Week starts on',
+                                                            )}
+                                                            defaultValue={String(
+                                                                organization.weekStartsOn,
+                                                            )}
+                                                            options={[
+                                                                {
+                                                                    value: '1',
+                                                                    label: t(
+                                                                        'Monday',
+                                                                    ),
+                                                                },
+                                                                {
+                                                                    value: '7',
+                                                                    label: t(
+                                                                        'Sunday',
+                                                                    ),
+                                                                },
+                                                            ]}
+                                                            error={
+                                                                errors.week_starts_on
+                                                            }
+                                                        />
+                                                    </div>
+                                                    <ComboBox
+                                                        data-setting="timezone"
+                                                        name="timezone"
+                                                        defaultSelectedKey={
+                                                            organization.timezone
+                                                        }
+                                                        isInvalid={Boolean(
+                                                            errors.timezone,
+                                                        )}
+                                                        validationBehavior="aria"
+                                                        className="w-full"
+                                                    >
+                                                        <Label>
+                                                            {t('Time zone')}
+                                                        </Label>
+                                                        <ComboBox.InputGroup>
+                                                            <Input />
+                                                            <ComboBox.Trigger />
+                                                        </ComboBox.InputGroup>
+                                                        {errors.timezone && (
+                                                            <p className="text-sm text-danger">
+                                                                {
+                                                                    errors.timezone
+                                                                }
+                                                            </p>
+                                                        )}
+                                                        <ComboBox.Popover>
+                                                            <ListBox>
+                                                                {timezones.map(
+                                                                    (
+                                                                        timezone,
+                                                                    ) => (
+                                                                        <ListBox.Item
+                                                                            key={
                                                                                 timezone
                                                                             }
-                                                                        </Label>
-                                                                        <ListBox.ItemIndicator />
-                                                                    </ListBox.Item>
-                                                                ),
-                                                            )}
-                                                        </ListBox>
-                                                    </ComboBox.Popover>
-                                                </ComboBox>
+                                                                            id={
+                                                                                timezone
+                                                                            }
+                                                                            textValue={
+                                                                                timezone
+                                                                            }
+                                                                        >
+                                                                            <Label>
+                                                                                {
+                                                                                    timezone
+                                                                                }
+                                                                            </Label>
+                                                                            <ListBox.ItemIndicator />
+                                                                        </ListBox.Item>
+                                                                    ),
+                                                                )}
+                                                            </ListBox>
+                                                        </ComboBox.Popover>
+                                                    </ComboBox>
+                                                </div>
                                             </div>
                                         )}
                                         <div className="flex justify-end">
