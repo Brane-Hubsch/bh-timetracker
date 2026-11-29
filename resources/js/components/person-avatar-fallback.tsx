@@ -33,10 +33,11 @@ export function PersonAvatarFallback({
             className={className}
             style={{
                 backgroundImage: `radial-gradient(ellipse 90% 92% at 69% 83%, ${gradients[hash % gradients.length]})`,
-                color: '#20243a',
             }}
         >
-            {singleInitial ? initials.slice(0, 1) : initials}
+            <span className="text-[0.9em] leading-none text-black/70">
+                {singleInitial ? initials.slice(0, 1) : initials}
+            </span>
         </Avatar.Fallback>
     );
 }
