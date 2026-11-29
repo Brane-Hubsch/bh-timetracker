@@ -82,11 +82,13 @@ export function CustomColorSwatch({
 export function CustomColorPanel({
     id,
     initialValue,
+    isDisabled = false,
     onChange,
     onCommit,
 }: {
     id: string;
     initialValue: string;
+    isDisabled?: boolean;
     onChange?: (value: HexColor) => void;
     onCommit?: (value: HexColor) => void;
 }) {
@@ -120,6 +122,7 @@ export function CustomColorPanel({
                 xChannel="saturation"
                 yChannel="brightness"
                 value={color}
+                isDisabled={isDisabled}
                 onChange={changeColor}
                 onChangeEnd={onCommit ? commitColor : undefined}
             >
@@ -133,6 +136,7 @@ export function CustomColorPanel({
                     className="w-full"
                     colorSpace="hsb"
                     value={color}
+                    isDisabled={isDisabled}
                     onChange={changeColor}
                     onChangeEnd={onCommit ? commitColor : undefined}
                 >
@@ -142,6 +146,7 @@ export function CustomColorPanel({
                 </ColorSlider>
                 <TextField
                     value={hex}
+                    isDisabled={isDisabled}
                     onChange={(next) => {
                         setHex(next);
                         if (hexValue.test(next)) {

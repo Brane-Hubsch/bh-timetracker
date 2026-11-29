@@ -6,6 +6,7 @@ use App\Actions\Organizations\CreateOrganization;
 use App\Actions\Organizations\DeleteOrganization;
 use App\Actions\Organizations\RemoveOrganizationMember;
 use App\Actions\Organizations\UpdateOrganization;
+use App\Enums\Accent;
 use App\Enums\OrganizationRole;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Organizations\DeleteOrganizationRequest;
@@ -57,6 +58,7 @@ class OrganizationController extends Controller
         Gate::authorize('view', $organization);
 
         $permissions = $user->toOrganizationPermissions($organization);
+        $accent = $organization->accent;
         $section = $request->string('section', $request->boolean('invite') ? 'members' : 'general')->value();
 
         abort_unless(in_array($section, ['general', 'time', 'members', 'holidays', 'manage'], true), 404);
@@ -74,7 +76,7 @@ class OrganizationController extends Controller
                 'weekStartsOn' => $organization->week_starts_on,
                 'timezone' => $organization->timezone,
                 'workdayHours' => $organization->workday_seconds / 3600,
-                'accent' => $organization->accent?->value,
+                'accent' => $accent instanceof Accent ? $accent->value : $accent,
                 'logo' => $organization->logoUrl(256),
             ],
             'members' => $section === 'members' ? $organization->members()->orderBy('name')->get()->map(function (User $member) use ($permissions) {

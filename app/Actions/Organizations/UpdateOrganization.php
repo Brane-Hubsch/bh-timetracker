@@ -11,7 +11,7 @@ class UpdateOrganization
     /**
      * Update the organization's name and settings.
      *
-     * @param  array{name?: string, currency?: string, default_hourly_rate?: int|null, week_starts_on?: int, timezone?: string, workday_seconds?: int, accent?: Accent|null}  $attributes
+     * @param  array{name?: string, currency?: string, default_hourly_rate?: int|null, week_starts_on?: int, timezone?: string, workday_seconds?: int, accent?: Accent|string|null}  $attributes
      */
     public function handle(Organization $organization, array $attributes): Organization
     {

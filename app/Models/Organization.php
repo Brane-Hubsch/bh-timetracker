@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Concerns\GeneratesUniqueOrganizationSlugs;
+use App\Concerns\HasAccentColor;
 use App\Enums\Accent;
 use App\Enums\OrganizationRole;
 use App\Services\Images\ImageStorage;
@@ -26,7 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string $timezone
  * @property bool $team_enabled
  * @property int $workday_seconds Length of a full working day (a full day of absence counts as this)
- * @property Accent|null $accent Brand accent colour for members without their own; null is violet
+ * @property Accent|string|null $accent Brand accent preset or hex colour; null is violet
  * @property string|null $logo_path Uploaded logo (directory in ImageStorage)
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
@@ -42,7 +43,7 @@ use Illuminate\Support\Carbon;
 class Organization extends Model
 {
     /** @use HasFactory<OrganizationFactory> */
-    use GeneratesUniqueOrganizationSlugs, HasFactory, SoftDeletes;
+    use GeneratesUniqueOrganizationSlugs, HasAccentColor, HasFactory, SoftDeletes;
 
     /**
      * Mirrors the column defaults so freshly created organizations have them before a reload.
@@ -158,7 +159,6 @@ class Organization extends Model
             'week_starts_on' => 'integer',
             'workday_seconds' => 'integer',
             'team_enabled' => 'boolean',
-            'accent' => Accent::class,
         ];
     }
 

@@ -22,7 +22,7 @@ export type OrganizationSettings = Organization & {
     /** Hours a full absence day counts as. */
     workdayHours: number;
     /** Brand accent for members without their own; null is the default violet. */
-    accent: import('@/lib/theme').AccentName | null;
+    accent: import('@/lib/theme').AccentColor | null;
     /** Logo URL in preview size (256 px), or null without a logo. */
     logo: string | null;
 };

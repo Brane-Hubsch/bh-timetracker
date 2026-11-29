@@ -34,7 +34,10 @@ class UpdateOrganizationRequest extends FormRequest
                 'name' => ['required', 'string', 'max:255', new OrganizationName],
             ] : []),
             ...($section !== 'time' ? [
-                'accent' => [$section === 'accent' ? 'present' : 'sometimes', 'nullable', Rule::enum(Accent::class)],
+                'accent' => [$section === 'accent' ? 'present' : 'sometimes', 'nullable', 'string', Rule::anyOf([
+                    [Rule::enum(Accent::class)],
+                    ['regex:/\A#[0-9a-f]{6}\z/i'],
+                ])],
             ] : []),
             ...(in_array($section, [null, 'time'], true) ? [
                 'currency' => ['required', 'string', 'regex:/^[A-Z]{3}$/'],
@@ -50,7 +53,7 @@ class UpdateOrganizationRequest extends FormRequest
     /**
      * The validated attributes for UpdateOrganization.
      *
-     * @return array{name?: string, currency?: string, default_hourly_rate?: int|null, week_starts_on?: int, timezone?: string, workday_seconds?: int, accent?: Accent|null}
+     * @return array{name?: string, currency?: string, default_hourly_rate?: int|null, week_starts_on?: int, timezone?: string, workday_seconds?: int, accent?: Accent|string|null}
      */
     public function settings(): array
     {
@@ -62,7 +65,8 @@ class UpdateOrganizationRequest extends FormRequest
         }
 
         if ($section !== 'time' && $this->has('accent')) {
-            $settings['accent'] = $this->enum('accent', Accent::class);
+            $accent = $this->validated('accent');
+            $settings['accent'] = is_string($accent) ? (Accent::tryFrom($accent) ?? strtolower($accent)) : null;
         }
 
         if (in_array($section, [null, 'time'], true)) {

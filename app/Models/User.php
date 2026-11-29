@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Concerns\HasAccentColor;
 use App\Concerns\HasOrganizations;
 use App\Enums\Accent;
 use App\Enums\ContrastPreference;
@@ -59,7 +60,7 @@ use Laravel\Passport\HasApiTokens;
 class User extends Authenticatable implements HasLocalePreference, MustVerifyEmail, OAuthenticatable, PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasApiTokens, HasFactory, HasOrganizations, Notifiable, PasskeyAuthenticatable;
+    use HasAccentColor, HasApiTokens, HasFactory, HasOrganizations, Notifiable, PasskeyAuthenticatable;
 
     /**
      * Mirrors the column defaults so freshly created users have them before a reload.
@@ -91,15 +92,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'number_format' => 'array',
             'timer_enabled' => 'boolean',
         ];
-    }
-
-    /** @return Attribute<Accent|string|null, Accent|string|null> */
-    protected function accent(): Attribute
-    {
-        return Attribute::make(
-            get: fn (mixed $value): Accent|string|null => is_string($value) ? (Accent::tryFrom($value) ?? $value) : null,
-            set: fn (Accent|string|null $value): ?string => $value instanceof Accent ? $value->value : $value,
-        );
     }
 
     /**

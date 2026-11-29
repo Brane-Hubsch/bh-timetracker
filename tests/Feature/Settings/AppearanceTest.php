@@ -166,9 +166,27 @@ it('lets owners and admins set the organization accent, but not members', functi
 
     $this->patch(route('organizations.update', $organization), [...$settings, 'accent' => 'gold'])
         ->assertSessionHasErrors('accent');
-    $this->patch(route('organizations.update', $organization), [...$settings, 'accent' => '#3478cc'])
+    $this->patch(route('organizations.update', $organization), ['section' => 'accent', 'accent' => '#34zzcc'])
         ->assertSessionHasErrors('accent');
 
+    $this->patch(route('organizations.update', $organization), ['section' => 'accent', 'accent' => '#3478CC'])
+        ->assertSessionHasNoErrors()
+        ->assertRedirect(route('organizations.edit', $organization));
+    expect($organization->refresh()->accent)->toBe('#3478cc');
+
+    $this->get(route('organizations.edit', $organization))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('_inertiaui_modal.props.organization.accent', '#3478cc'));
+
+    $this->actingAs($member)->get(route('time.index', $organization->slug))
+        ->assertInertia(fn (Assert $page) => $page
+            ->where('theme.accent', '#3478cc')
+            ->where('theme.organizationAccent', '#3478cc'));
+
+    $this->patch(route('organizations.update', $organization), ['section' => 'accent', 'accent' => '#eeeeee'])
+        ->assertForbidden();
+
+    $this->actingAs($owner);
     $this->patch(route('organizations.update', $organization), [...$settings, 'accent' => null])
         ->assertSessionHasNoErrors();
     expect($organization->refresh()->accent)->toBeNull();

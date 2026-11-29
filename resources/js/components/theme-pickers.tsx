@@ -24,7 +24,7 @@ function useAccentColor() {
     };
 }
 
-export function accentLabel(accent: AccentName): string {
+export function accentLabel(accent: AccentColor): string {
     return ACCENTS.find(({ id }) => id === accent)?.label ?? accent;
 }
 
@@ -162,7 +162,7 @@ export function AccentPicker({
 }: {
     value: AccentColor | null;
     onChange: (accent: AccentName | null) => void;
-    organizationAccent?: AccentName;
+    organizationAccent?: AccentColor;
     isDisabled?: boolean;
     'aria-label': string;
     'aria-describedby'?: string;

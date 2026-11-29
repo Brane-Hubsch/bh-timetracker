@@ -3,34 +3,39 @@ import {
     Button,
     Chip,
     Description,
-    ComboBox,
+    FieldError,
     Dropdown,
-    Input,
+    InputGroup,
     Label,
-    ListBox,
-    Separator,
+    TextField,
 } from '@heroui/react';
-import { Form, Head, router, usePage } from '@inertiajs/react';
+import { Form, Head, router, useForm, usePage } from '@inertiajs/react';
 import { EllipsisVertical, Mail, UserPlus, X } from 'lucide-react';
-import { useId, useMemo, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/components/confirm-dialog';
 import DeleteOrganizationModal from '@/components/delete-organization-modal';
+import {
+    CustomColorPanel,
+    CustomColorSwatch,
+} from '@/components/custom-color-picker';
 import { ImageUploadField } from '@/components/form/image-upload-field';
 import { NumberInputField } from '@/components/form/number-input-field';
 import { SelectField } from '@/components/form/select-field';
-import { TextInputField } from '@/components/form/text-input-field';
 import Heading from '@/components/heading';
 import { HolidayManager } from '@/components/organizations/holiday-manager';
 import type { OrganizationHoliday } from '@/components/organizations/holiday-manager';
+import { TimeZoneField } from '@/components/organizations/timezone-field';
 import InviteMemberModal from '@/components/invite-member-modal';
 import { RateField } from '@/components/rate-field';
 import { AccentPicker } from '@/components/theme-pickers';
+import { useAppearance } from '@/hooks/use-appearance';
 import { useInitials } from '@/hooks/use-initials';
 import { useOpenFromQuery } from '@/hooks/use-open-from-query';
 import { useOverlayData } from '@/hooks/use-overlay-data';
 import { useTranslation } from '@/lib/i18n';
 import { numberForSubmit, numberInputValue } from '@/lib/number-format';
-import type { AccentName } from '@/lib/theme';
+import { accentColorsFor, isCustomAccent } from '@/lib/theme';
+import type { AccentColor } from '@/lib/theme';
 import { index, update } from '@/routes/organizations';
 import {
     destroy as destroyLogo,
@@ -81,11 +86,21 @@ export default function OrganizationEdit({
     const people = section === 'members';
     const getInitials = useInitials();
     const [isInviteOpen, setInviteOpen] = useState(false);
+    const nameForm = useForm({ section: 'general', name: organization.name });
+    const draftName = nameForm.data.name.trim();
+    const nameChanged = draftName !== organization.name;
+    const accentWrite = useRef<{ next?: { value: AccentColor | null } } | null>(
+        null,
+    );
     const [pendingAccent, setPendingAccent] = useState<{
-        value: AccentName | null;
+        value: AccentColor | null;
     } | null>(null);
+    const [customExpanded, setCustomExpanded] = useState(false);
     const accent = pendingAccent ? pendingAccent.value : organization.accent;
+    const { resolvedAppearance } = useAppearance();
+    const accentColor = accentColorsFor(accent ?? 'violet')[resolvedAppearance];
     const accentDescriptionId = useId();
+    const customPanelId = useId();
     useOpenFromQuery('invite', () =>
         setInviteOpen(people && permissions.canCreateInvitation),
     );
@@ -105,8 +120,6 @@ export default function OrganizationEdit({
         onFinish: () => setUploadingLogo(false),
     };
 
-    const timezones = useMemo(() => Intl.supportedValuesOf('timeZone'), []);
-
     const visitAndClose = (
         url: Parameters<typeof router.visit>[0],
         close: () => void,
@@ -121,19 +134,41 @@ export default function OrganizationEdit({
         });
     };
 
-    function saveAccent(value: AccentName | null) {
-        const next = value === 'violet' ? null : value;
-        if (pendingAccent || next === accent) return;
+    function persistAccent(value: AccentColor | null) {
+        const request: NonNullable<typeof accentWrite.current> = {};
+        accentWrite.current = request;
 
-        setPendingAccent({ value: next });
         router.patch(
             update.url(organization.slug),
-            { section: 'accent', accent: next },
+            { section: 'accent', accent: value },
             {
                 preserveScroll: true,
-                onFinish: () => setPendingAccent(null),
+                onCancel: () => {
+                    request.next = undefined;
+                },
+                onFinish: () => {
+                    if (request.next) {
+                        persistAccent(request.next.value);
+                        return;
+                    }
+
+                    accentWrite.current = null;
+                    setPendingAccent(null);
+                },
             },
         );
+    }
+
+    function saveAccent(value: AccentColor | null) {
+        const next = value === 'violet' ? null : value;
+        if (next === accent || nameForm.processing) return;
+
+        setPendingAccent({ value: next });
+        if (accentWrite.current) {
+            accentWrite.current.next = { value: next };
+        } else {
+            persistAccent(next);
+        }
     }
 
     const changeRole = (member: OrganizationMember, role: string) => {
@@ -187,276 +222,274 @@ export default function OrganizationEdit({
                 </section>
             )}
 
-            {(general || section === 'time') &&
-                permissions.canUpdateOrganization && (
+            {general && permissions.canUpdateOrganization && (
+                <>
                     <section className="grid gap-3">
-                        {general && (
-                            <Heading
-                                variant="small"
-                                title={t('Organization details')}
-                            />
-                        )}
-                        <div className="grid gap-4 rounded-2xl border border-separator bg-surface p-4">
-                            <Form
-                                {...update.form(organization.slug)}
-                                options={{ preserveScroll: true }}
-                                transform={(data) =>
-                                    general
-                                        ? data
-                                        : {
-                                              ...data,
-                                              default_hourly_rate:
-                                                  numberForSubmit(
-                                                      String(
-                                                          data.default_hourly_rate ??
-                                                              '',
-                                                      ),
-                                                      numberFormat,
-                                                      100,
-                                                  ),
-                                              workday_hours: numberForSubmit(
-                                                  String(
-                                                      data.workday_hours ?? '',
-                                                  ),
-                                                  numberFormat,
-                                              ),
-                                          }
-                                }
-                                className="grid gap-4"
+                        <Heading
+                            variant="small"
+                            title={t('Organization details')}
+                        />
+                        <form
+                            className="rounded-2xl border border-separator bg-surface p-4"
+                            onSubmit={(event) => {
+                                event.preventDefault();
+                                if (
+                                    !nameChanged ||
+                                    !draftName ||
+                                    nameForm.processing ||
+                                    accentWrite.current
+                                )
+                                    return;
+
+                                nameForm.setData('name', draftName);
+                                nameForm.submit(update(organization.slug), {
+                                    preserveScroll: true,
+                                });
+                            }}
+                        >
+                            <TextField
+                                name="name"
+                                value={nameForm.data.name}
+                                onChange={(name) => {
+                                    nameForm.setData('name', name);
+                                    nameForm.clearErrors('name');
+                                }}
+                                isRequired
+                                isReadOnly={nameForm.processing}
+                                isInvalid={Boolean(nameForm.errors.name)}
+                                validationBehavior="aria"
+                                className="w-full"
                             >
-                                {({ errors, processing }) => (
-                                    <>
-                                        <input
-                                            type="hidden"
-                                            name="section"
-                                            value={general ? 'general' : 'time'}
-                                        />
-                                        {general ? (
-                                            <TextInputField
-                                                name="name"
-                                                label={t('Organization name')}
-                                                defaultValue={organization.name}
-                                                error={errors.name}
-                                                isRequired
-                                                data-test="organization-name-input"
-                                            />
-                                        ) : (
-                                            <div className="grid gap-4">
-                                                <div
-                                                    role="group"
-                                                    aria-label={t('Billing')}
-                                                    className="grid min-w-0 items-start gap-3 sm:grid-cols-2 sm:gap-x-4"
-                                                >
-                                                    <h3 className="text-sm font-semibold sm:col-span-2">
-                                                        {t('Billing')}
-                                                    </h3>
-                                                    <div
-                                                        data-setting="currency"
-                                                        className="min-w-0"
-                                                    >
-                                                        <SelectField
-                                                            name="currency"
-                                                            label={t(
-                                                                'Currency',
-                                                            )}
-                                                            defaultValue={
-                                                                organization.currency
-                                                            }
-                                                            options={currencies.map(
-                                                                (code) => ({
-                                                                    value: code,
-                                                                    label: code,
-                                                                }),
-                                                            )}
-                                                            error={
-                                                                errors.currency
-                                                            }
-                                                        />
-                                                    </div>
-                                                    <NumberInputField
-                                                        name="default_hourly_rate"
-                                                        label={`${t('Default hourly rate')} (${organization.currency}/h)`}
-                                                        defaultValue={numberInputValue(
-                                                            organization.defaultHourlyRate ===
-                                                                null
-                                                                ? null
-                                                                : organization.defaultHourlyRate /
-                                                                      100,
-                                                            numberFormat,
-                                                        )}
-                                                        error={
-                                                            errors.default_hourly_rate
-                                                        }
-                                                    />
-                                                </div>
-                                                <div
-                                                    aria-hidden="true"
-                                                    className="h-px bg-separator dark:bg-field-border"
-                                                />
-                                                <div
-                                                    role="group"
-                                                    aria-label={t('Time')}
-                                                    className="grid min-w-0 items-start gap-3 sm:grid-cols-2 sm:gap-x-4"
-                                                >
-                                                    <h3 className="text-sm font-semibold sm:col-span-2">
-                                                        {t('Time')}
-                                                    </h3>
-                                                    <NumberInputField
-                                                        name="workday_hours"
-                                                        label={t(
-                                                            'Workday length (hours)',
-                                                        )}
-                                                        defaultValue={numberInputValue(
-                                                            organization.workdayHours,
-                                                            numberFormat,
-                                                        )}
-                                                        error={
-                                                            errors.workday_hours
-                                                        }
-                                                        description={t(
-                                                            'A full day of absence counts as this many hours.',
-                                                        )}
-                                                        data-test="organization-workday-hours"
-                                                    />
-                                                    <div
-                                                        data-setting="week-start"
-                                                        className="min-w-0"
-                                                    >
-                                                        <SelectField
-                                                            name="week_starts_on"
-                                                            label={t(
-                                                                'Week starts on',
-                                                            )}
-                                                            defaultValue={String(
-                                                                organization.weekStartsOn,
-                                                            )}
-                                                            options={[
-                                                                {
-                                                                    value: '1',
-                                                                    label: t(
-                                                                        'Monday',
-                                                                    ),
-                                                                },
-                                                                {
-                                                                    value: '7',
-                                                                    label: t(
-                                                                        'Sunday',
-                                                                    ),
-                                                                },
-                                                            ]}
-                                                            error={
-                                                                errors.week_starts_on
-                                                            }
-                                                        />
-                                                    </div>
-                                                    <ComboBox
-                                                        data-setting="timezone"
-                                                        name="timezone"
-                                                        defaultSelectedKey={
-                                                            organization.timezone
-                                                        }
-                                                        isInvalid={Boolean(
-                                                            errors.timezone,
-                                                        )}
-                                                        validationBehavior="aria"
-                                                        className="w-full"
-                                                    >
-                                                        <Label>
-                                                            {t('Time zone')}
-                                                        </Label>
-                                                        <ComboBox.InputGroup>
-                                                            <Input />
-                                                            <ComboBox.Trigger />
-                                                        </ComboBox.InputGroup>
-                                                        {errors.timezone && (
-                                                            <p className="text-sm text-danger">
-                                                                {
-                                                                    errors.timezone
-                                                                }
-                                                            </p>
-                                                        )}
-                                                        <ComboBox.Popover>
-                                                            <ListBox>
-                                                                {timezones.map(
-                                                                    (
-                                                                        timezone,
-                                                                    ) => (
-                                                                        <ListBox.Item
-                                                                            key={
-                                                                                timezone
-                                                                            }
-                                                                            id={
-                                                                                timezone
-                                                                            }
-                                                                            textValue={
-                                                                                timezone
-                                                                            }
-                                                                        >
-                                                                            <Label>
-                                                                                {
-                                                                                    timezone
-                                                                                }
-                                                                            </Label>
-                                                                            <ListBox.ItemIndicator />
-                                                                        </ListBox.Item>
-                                                                    ),
-                                                                )}
-                                                            </ListBox>
-                                                        </ComboBox.Popover>
-                                                    </ComboBox>
-                                                </div>
-                                            </div>
-                                        )}
-                                        <div className="flex justify-end">
+                                <Label>{t('Organization name')}</Label>
+                                <InputGroup fullWidth>
+                                    <InputGroup.Input data-test="organization-name-input" />
+                                    {(nameChanged || nameForm.processing) && (
+                                        <InputGroup.Suffix className="border-0 py-0 ps-0 pe-1">
                                             <Button
                                                 type="submit"
-                                                isPending={processing}
+                                                variant="ghost"
+                                                size="sm"
+                                                isPending={nameForm.processing}
+                                                isDisabled={
+                                                    !draftName ||
+                                                    pendingAccent !== null
+                                                }
+                                                className="min-w-0 px-3 text-accent"
                                                 data-test="organization-save-button"
                                             >
                                                 {t('Save')}
                                             </Button>
-                                        </div>
-                                    </>
+                                        </InputGroup.Suffix>
+                                    )}
+                                </InputGroup>
+                                <FieldError>{nameForm.errors.name}</FieldError>
+                            </TextField>
+                        </form>
+                    </section>
+
+                    <section className="grid gap-3" data-setting="brand-colour">
+                        <Heading variant="small" title={t('Brand colour')} />
+                        <div className="grid gap-3 rounded-2xl border border-separator bg-surface p-4">
+                            <Description id={accentDescriptionId}>
+                                {t(
+                                    'Accent colour for everyone in the organization who has not chosen their own under Appearance.',
                                 )}
-                            </Form>
-                            {general && (
-                                <>
-                                    <Separator />
-                                    <div className="grid gap-2">
-                                        <div className="grid gap-0.5">
-                                            <Label>{t('Brand colour')}</Label>
-                                            <Description
-                                                id={accentDescriptionId}
-                                            >
-                                                {t(
-                                                    'Accent colour for everyone in the organization who has not chosen their own under Appearance.',
-                                                )}
-                                            </Description>
-                                        </div>
-                                        <AccentPicker
-                                            aria-label={t('Brand colour')}
-                                            aria-describedby={
-                                                accentDescriptionId
-                                            }
-                                            value={accent ?? 'violet'}
-                                            onChange={saveAccent}
-                                            isDisabled={pendingAccent !== null}
-                                            data-test="organization-accent"
-                                        />
-                                        {errors.accent && (
-                                            <p
-                                                role="alert"
-                                                className="text-xs text-danger"
-                                            >
-                                                {errors.accent}
-                                            </p>
-                                        )}
-                                    </div>
-                                </>
+                            </Description>
+                            <div className="flex items-start gap-2">
+                                <AccentPicker
+                                    aria-label={t('Brand colour')}
+                                    aria-describedby={accentDescriptionId}
+                                    value={accent ?? 'violet'}
+                                    onChange={(value) => {
+                                        setCustomExpanded(false);
+                                        saveAccent(value);
+                                    }}
+                                    isDisabled={
+                                        nameForm.processing ||
+                                        pendingAccent !== null
+                                    }
+                                    data-test="organization-accent"
+                                />
+                                <CustomColorSwatch
+                                    value={accentColor}
+                                    panelId={customPanelId}
+                                    isSelected={isCustomAccent(accent)}
+                                    isExpanded={customExpanded}
+                                    isDisabled={nameForm.processing}
+                                    className="size-10 shrink-0 rounded-full p-[3px] data-[selected=true]:border-accent"
+                                    onPress={() =>
+                                        setCustomExpanded(
+                                            (expanded) => !expanded,
+                                        )
+                                    }
+                                />
+                            </div>
+                            {customExpanded && (
+                                <CustomColorPanel
+                                    id={customPanelId}
+                                    initialValue={accentColor}
+                                    isDisabled={nameForm.processing}
+                                    onCommit={saveAccent}
+                                />
+                            )}
+                            {errors.accent && (
+                                <p role="alert" className="text-xs text-danger">
+                                    {errors.accent}
+                                </p>
                             )}
                         </div>
                     </section>
-                )}
+                </>
+            )}
+
+            {section === 'time' && permissions.canUpdateOrganization && (
+                <section className="grid gap-3">
+                    <div className="grid gap-4 rounded-2xl border border-separator bg-surface p-4">
+                        <Form
+                            {...update.form(organization.slug)}
+                            options={{ preserveScroll: true }}
+                            transform={(data) => ({
+                                ...data,
+                                default_hourly_rate: numberForSubmit(
+                                    String(data.default_hourly_rate ?? ''),
+                                    numberFormat,
+                                    100,
+                                ),
+                                workday_hours: numberForSubmit(
+                                    String(data.workday_hours ?? ''),
+                                    numberFormat,
+                                ),
+                            })}
+                            className="grid gap-4"
+                        >
+                            {({ errors, processing }) => (
+                                <>
+                                    <input
+                                        type="hidden"
+                                        name="section"
+                                        value="time"
+                                    />
+                                    <div className="grid gap-4">
+                                        <div
+                                            role="group"
+                                            aria-label={t('Billing')}
+                                            className="grid min-w-0 items-start gap-3 sm:grid-cols-2 sm:gap-x-4"
+                                        >
+                                            <h3 className="text-sm font-semibold sm:col-span-2">
+                                                {t('Billing')}
+                                            </h3>
+                                            <div
+                                                data-setting="currency"
+                                                className="min-w-0"
+                                            >
+                                                <SelectField
+                                                    name="currency"
+                                                    label={t('Currency')}
+                                                    defaultValue={
+                                                        organization.currency
+                                                    }
+                                                    options={currencies.map(
+                                                        (code) => ({
+                                                            value: code,
+                                                            label: code,
+                                                        }),
+                                                    )}
+                                                    error={errors.currency}
+                                                />
+                                            </div>
+                                            <NumberInputField
+                                                name="default_hourly_rate"
+                                                label={`${t('Default hourly rate')} (${organization.currency}/h)`}
+                                                defaultValue={numberInputValue(
+                                                    organization.defaultHourlyRate ===
+                                                        null
+                                                        ? null
+                                                        : organization.defaultHourlyRate /
+                                                              100,
+                                                    numberFormat,
+                                                )}
+                                                error={
+                                                    errors.default_hourly_rate
+                                                }
+                                            />
+                                        </div>
+                                        <div
+                                            aria-hidden="true"
+                                            className="h-px bg-separator dark:bg-field-border"
+                                        />
+                                        <div
+                                            role="group"
+                                            aria-label={t('Time')}
+                                            className="grid min-w-0 items-start gap-3 sm:grid-cols-2 sm:gap-x-4"
+                                        >
+                                            <h3 className="text-sm font-semibold sm:col-span-2">
+                                                {t('Time')}
+                                            </h3>
+                                            <NumberInputField
+                                                name="workday_hours"
+                                                label={t(
+                                                    'Workday length (hours)',
+                                                )}
+                                                defaultValue={numberInputValue(
+                                                    organization.workdayHours,
+                                                    numberFormat,
+                                                )}
+                                                error={errors.workday_hours}
+                                                description={t(
+                                                    'A full day of absence counts as this many hours.',
+                                                )}
+                                                data-test="organization-workday-hours"
+                                            />
+                                            <div
+                                                data-setting="week-start"
+                                                className="min-w-0"
+                                            >
+                                                <SelectField
+                                                    name="week_starts_on"
+                                                    label={t('Week starts on')}
+                                                    defaultValue={String(
+                                                        organization.weekStartsOn,
+                                                    )}
+                                                    options={[
+                                                        {
+                                                            value: '1',
+                                                            label: t('Monday'),
+                                                        },
+                                                        {
+                                                            value: '7',
+                                                            label: t('Sunday'),
+                                                        },
+                                                    ]}
+                                                    error={
+                                                        errors.week_starts_on
+                                                    }
+                                                />
+                                            </div>
+                                            <div
+                                                aria-hidden="true"
+                                                className="h-px bg-separator sm:col-span-2 dark:bg-field-border"
+                                            />
+                                            <TimeZoneField
+                                                value={organization.timezone}
+                                                error={errors.timezone}
+                                            />
+                                        </div>
+                                    </div>
+                                    <div className="flex justify-end">
+                                        <Button
+                                            type="submit"
+                                            isPending={processing}
+                                            data-test="organization-save-button"
+                                        >
+                                            {t('Save')}
+                                        </Button>
+                                    </div>
+                                </>
+                            )}
+                        </Form>
+                    </div>
+                </section>
+            )}
 
             {general && !permissions.canUpdateOrganization && (
                 <p className="text-sm text-muted">
@@ -483,46 +516,53 @@ export default function OrganizationEdit({
                     </div>
 
                     <ul className="divide-y divide-separator rounded-2xl bg-surface shadow-surface">
-                        {members.map((member) => (
-                            <li
-                                key={member.id}
-                                data-test="member-row"
-                                className="flex flex-wrap items-center justify-between gap-3 p-4"
-                            >
-                                <div className="flex min-w-0 items-center gap-3">
-                                    <Avatar size="sm">
-                                        {member.avatar && (
-                                            <Avatar.Image
-                                                src={member.avatar}
-                                                alt={member.name}
-                                            />
-                                        )}
-                                        <Avatar.Fallback>
-                                            {getInitials(member.name)}
-                                        </Avatar.Fallback>
-                                    </Avatar>
-                                    <div className="min-w-0">
-                                        <div className="flex items-center gap-2 truncate font-medium">
-                                            {member.name}
-                                            {member.is_deactivated && (
-                                                <Chip
-                                                    size="sm"
-                                                    variant="soft"
-                                                    color="warning"
-                                                >
-                                                    {t('Deactivated')}
-                                                </Chip>
+                        {members.map((member) => {
+                            const canChangeRole =
+                                member.role !== 'owner' &&
+                                permissions.canUpdateMember;
+                            const hasMemberActions =
+                                member.role !== 'owner' &&
+                                (permissions.canUpdateMember ||
+                                    permissions.canRemoveMember);
+
+                            return (
+                                <li
+                                    key={member.id}
+                                    data-test="member-row"
+                                    className="flex flex-wrap items-center justify-between gap-3 p-4"
+                                >
+                                    <div className="flex min-w-0 items-center gap-3">
+                                        <Avatar size="sm">
+                                            {member.avatar && (
+                                                <Avatar.Image
+                                                    src={member.avatar}
+                                                    alt={member.name}
+                                                />
                                             )}
-                                        </div>
-                                        <div className="truncate text-sm text-muted">
-                                            {member.email}
+                                            <Avatar.Fallback>
+                                                {getInitials(member.name)}
+                                            </Avatar.Fallback>
+                                        </Avatar>
+                                        <div className="min-w-0">
+                                            <div className="flex items-center gap-2 truncate font-medium">
+                                                {member.name}
+                                                {member.is_deactivated && (
+                                                    <Chip
+                                                        size="sm"
+                                                        variant="soft"
+                                                        color="warning"
+                                                    >
+                                                        {t('Deactivated')}
+                                                    </Chip>
+                                                )}
+                                            </div>
+                                            <div className="truncate text-sm text-muted">
+                                                {member.email}
+                                            </div>
                                         </div>
                                     </div>
-                                </div>
 
-                                <div className="flex items-center gap-2">
-                                    {member.role !== 'owner' &&
-                                    permissions.canUpdateMember ? (
+                                    <div className="flex min-w-0 items-center gap-2">
                                         <SelectField
                                             name={`role-${member.id}`}
                                             label={
@@ -534,58 +574,61 @@ export default function OrganizationEdit({
                                             onChange={(role) =>
                                                 changeRole(member, role)
                                             }
-                                            options={availableRoles}
-                                            className="w-36"
+                                            options={
+                                                canChangeRole
+                                                    ? availableRoles
+                                                    : [
+                                                          {
+                                                              value: member.role,
+                                                              label: member.role_label,
+                                                          },
+                                                      ]
+                                            }
+                                            isDisabled={!canChangeRole}
+                                            className="w-36 min-w-0"
                                             data-test="member-role-trigger"
                                         />
-                                    ) : (
-                                        <span className="text-sm text-muted">
-                                            {member.role_label}
-                                        </span>
-                                    )}
-                                    {permissions.canViewRates &&
-                                        permissions.canUpdateMember && (
-                                            <RateField
-                                                aria-label={t(
-                                                    'Hourly rate for :name',
-                                                    {
-                                                        name: member.name,
-                                                    },
-                                                )}
-                                                rate={member.hourly_rate}
-                                                onSave={(rate) =>
-                                                    router.visit(
-                                                        updateMemberRate([
-                                                            organization.slug,
-                                                            member.id,
-                                                        ]),
-                                                        {
-                                                            data: {
-                                                                hourly_rate:
-                                                                    rate,
-                                                            },
-                                                            preserveScroll: true,
-                                                        },
-                                                    )
-                                                }
-                                                className="w-28"
-                                            />
-                                        )}
-                                    {member.role !== 'owner' &&
-                                        (permissions.canUpdateMember ||
-                                            permissions.canRemoveMember) && (
-                                            <Dropdown>
-                                                <Button
-                                                    isIconOnly
-                                                    variant="ghost"
-                                                    size="sm"
+                                        {permissions.canViewRates &&
+                                            permissions.canUpdateMember && (
+                                                <RateField
                                                     aria-label={t(
-                                                        'Member actions',
+                                                        'Hourly rate for :name',
+                                                        {
+                                                            name: member.name,
+                                                        },
                                                     )}
-                                                    data-test="member-actions"
-                                                >
-                                                    <EllipsisVertical className="size-4" />
-                                                </Button>
+                                                    rate={member.hourly_rate}
+                                                    onSave={(rate) =>
+                                                        router.visit(
+                                                            updateMemberRate([
+                                                                organization.slug,
+                                                                member.id,
+                                                            ]),
+                                                            {
+                                                                data: {
+                                                                    hourly_rate:
+                                                                        rate,
+                                                                },
+                                                                preserveScroll: true,
+                                                            },
+                                                        )
+                                                    }
+                                                    className="w-28 min-w-0"
+                                                />
+                                            )}
+                                        <Dropdown>
+                                            <Button
+                                                isIconOnly
+                                                variant="ghost"
+                                                size="sm"
+                                                className="shrink-0"
+                                                isDisabled={!hasMemberActions}
+                                                aria-label={t('Member actions')}
+                                                data-test="member-actions"
+                                            >
+                                                <EllipsisVertical className="size-4" />
+                                            </Button>
+                                            {hasMemberActions && (
                                                 <Dropdown.Popover placement="bottom end">
                                                     <Dropdown.Menu
                                                         onAction={(key) => {
@@ -654,11 +697,12 @@ export default function OrganizationEdit({
                                                         ) : null}
                                                     </Dropdown.Menu>
                                                 </Dropdown.Popover>
-                                            </Dropdown>
-                                        )}
-                                </div>
-                            </li>
-                        ))}
+                                            )}
+                                        </Dropdown>
+                                    </div>
+                                </li>
+                            );
+                        })}
                     </ul>
                 </section>
             )}
