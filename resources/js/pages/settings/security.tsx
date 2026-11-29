@@ -20,7 +20,7 @@ export default function Security({ confirmation, passkeys }: Props) {
 
             {confirmation ? (
                 <section
-                    className="grid max-w-sm gap-4 rounded-2xl border border-separator bg-surface p-4 dark:[&_.separator]:bg-field-border"
+                    className="settings-panel-centered grid w-full max-w-sm gap-4 rounded-2xl border border-separator bg-surface p-4 dark:[&_.separator]:bg-field-border"
                     data-test="security-confirmation"
                 >
                     <Heading
