@@ -53,10 +53,6 @@ function axis(maxSeconds: number): { max: number; step: number } {
     return { max: Math.ceil(maxHours / step) * step, step };
 }
 
-function projectLabel({ name, clientName }: TimelineProject) {
-    return clientName ? `${name} · ${clientName}` : name;
-}
-
 function ProjectLabels({
     items,
     mobile,
@@ -79,7 +75,7 @@ function ProjectLabels({
                             color={project.color}
                             size={mobile ? 'sm' : 'md'}
                         />
-                        {projectLabel(project)}
+                        {project.name}
                     </li>
                 ))}
             </ul>
