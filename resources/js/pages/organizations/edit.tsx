@@ -87,8 +87,18 @@ export default function OrganizationEdit({
     const getInitials = useInitials();
     const [isInviteOpen, setInviteOpen] = useState(false);
     const nameForm = useForm({ section: 'general', name: organization.name });
-    const draftName = nameForm.data.name.trim();
-    const nameChanged = draftName !== organization.name;
+    const [nameEdit, setNameEdit] = useState<{
+        organizationId: number;
+        savedName: string;
+        value: string;
+    } | null>(null);
+    const displayedName =
+        nameEdit?.organizationId === organization.id &&
+        nameEdit.savedName === organization.name
+            ? nameEdit.value
+            : organization.name;
+    const draftName = displayedName.trim();
+    const nameChanged = draftName !== organization.name.trim();
     const accentWrite = useRef<{ next?: { value: AccentColor | null } } | null>(
         null,
     );
@@ -244,14 +254,19 @@ export default function OrganizationEdit({
                                 nameForm.setData('name', draftName);
                                 nameForm.submit(update(organization.slug), {
                                     preserveScroll: true,
+                                    onSuccess: () => setNameEdit(null),
                                 });
                             }}
                         >
                             <TextField
                                 name="name"
-                                value={nameForm.data.name}
+                                value={displayedName}
                                 onChange={(name) => {
-                                    nameForm.setData('name', name);
+                                    setNameEdit({
+                                        organizationId: organization.id,
+                                        savedName: organization.name,
+                                        value: name,
+                                    });
                                     nameForm.clearErrors('name');
                                 }}
                                 isRequired
@@ -263,7 +278,7 @@ export default function OrganizationEdit({
                                 <Label>{t('Organization name')}</Label>
                                 <InputGroup fullWidth>
                                     <InputGroup.Input data-test="organization-name-input" />
-                                    {(nameChanged || nameForm.processing) && (
+                                    {nameChanged && (
                                         <InputGroup.Suffix className="border-0 py-0 ps-0 pe-1">
                                             <Button
                                                 type="submit"
