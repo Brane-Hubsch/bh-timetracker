@@ -168,6 +168,7 @@ export function SettingsOverlay({
         }
     }
     const body = useRef<HTMLDivElement>(null);
+    const [mobileHeader, setMobileHeader] = useState<HTMLElement | null>(null);
     const navigation = useRef<HTMLElement>(null);
     const searchInput = useRef<HTMLInputElement>(null);
     const displayedSearch = desktop && query.trim() !== '';
@@ -221,6 +222,26 @@ export function SettingsOverlay({
             }
         }
     }, [activeId, desktop]);
+
+    useLayoutEffect(() => {
+        if (!mobileHeader) return;
+
+        const rootStyle = document.documentElement.style;
+        const measure = () => {
+            rootStyle.setProperty(
+                '--mobile-settings-header-height',
+                `${mobileHeader.getBoundingClientRect().height}px`,
+            );
+        };
+        measure();
+        const observer = new ResizeObserver(measure);
+        observer.observe(mobileHeader, { box: 'border-box' });
+
+        return () => {
+            observer.disconnect();
+            rootStyle.removeProperty('--mobile-settings-header-height');
+        };
+    }, [mobileHeader]);
 
     useLayoutEffect(() => {
         if (!open || !body.current) return;
@@ -368,7 +389,12 @@ export function SettingsOverlay({
                         {t(title)}
                     </Modal.Heading>
 
-                    <header className="shrink-0 border-b border-separator pt-[env(safe-area-inset-top)] md:hidden dark:border-field-border">
+                    <header
+                        ref={
+                            categories.length > 1 ? setMobileHeader : undefined
+                        }
+                        className="shrink-0 border-b border-separator pt-[env(safe-area-inset-top)] md:hidden dark:border-field-border"
+                    >
                         <div className="flex min-h-13 items-center gap-1 px-4 py-1">
                             {organization && (
                                 <LogoImage
@@ -473,7 +499,7 @@ export function SettingsOverlay({
                                     currentTarget.scrollTop > 0,
                                 )
                             }
-                            className="settings-overlay-body scroll-fade-y min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-md:scrollbar-none md:px-8 md:pt-1 md:pb-8"
+                            className="settings-overlay-body scroll-fade-y min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] max-md:animate-none max-md:scrollbar-none max-md:mask-none md:px-8 md:pt-1 md:pb-8"
                         >
                             <div className="grid max-w-3xl grid-cols-1 gap-6 [&>*]:min-w-0">
                                 {displayedSearch ? (
