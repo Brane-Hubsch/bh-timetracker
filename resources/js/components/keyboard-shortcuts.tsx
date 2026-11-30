@@ -133,30 +133,35 @@ export function KeyboardShortcutsDialog() {
             closeInHeader
         >
             <div className="grid gap-5 pb-2" data-test="keyboard-shortcuts">
-                {groups.map((group) => (
-                    <section key={group.title} className="grid gap-2">
-                        <h3 className="text-xs font-medium text-muted">
-                            {group.title}
-                        </h3>
-                        <dl className="grid gap-2">
-                            {group.rows.map(([keys, label]) => (
-                                <div
-                                    key={label}
-                                    className="flex items-center justify-between gap-4 text-sm"
-                                >
-                                    <dt>{label}</dt>
-                                    <dd className="flex shrink-0 gap-1">
-                                        {keys.map((key) => (
-                                            <ShortcutKey key={key}>
-                                                {key}
-                                            </ShortcutKey>
-                                        ))}
-                                    </dd>
-                                </div>
-                            ))}
-                        </dl>
-                    </section>
-                ))}
+                <div className="divide-y divide-separator">
+                    {groups.map((group) => (
+                        <section
+                            key={group.title}
+                            className="grid gap-2 py-3 first:pt-0 last:pb-0"
+                        >
+                            <h3 className="text-xs font-semibold text-foreground">
+                                {group.title}
+                            </h3>
+                            <dl className="grid gap-2">
+                                {group.rows.map(([keys, label]) => (
+                                    <div
+                                        key={label}
+                                        className="flex items-center justify-between gap-4 text-sm"
+                                    >
+                                        <dt>{label}</dt>
+                                        <dd className="flex shrink-0 gap-1">
+                                            {keys.map((key) => (
+                                                <ShortcutKey key={key}>
+                                                    {key}
+                                                </ShortcutKey>
+                                            ))}
+                                        </dd>
+                                    </div>
+                                ))}
+                            </dl>
+                        </section>
+                    ))}
+                </div>
                 <p className="text-xs text-muted">
                     {t(
                         'On a Swedish keyboard, ? is Shift and the + key. The letter shortcuts do nothing while you type in a field.',
