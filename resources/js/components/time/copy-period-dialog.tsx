@@ -1,6 +1,7 @@
 import { Button, Checkbox } from '@heroui/react';
 import { router } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
+import { SubmitShortcutHint } from '@/components/form/submit-shortcut';
 import { HapticButton } from '@/components/haptic-button';
 import { ProjectDot } from '@/components/project-dot';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
@@ -29,6 +30,7 @@ export function CopyPeriodDialog({
     const { t, intlLocale } = useTranslation();
     const [selected, setSelected] = useState<Set<number>>(new Set());
     const [processing, setProcessing] = useState(false);
+    const canCopy = entries !== undefined && selected.size > 0;
 
     useEffect(() => {
         if (isOpen && entries === undefined) {
@@ -53,7 +55,11 @@ export function CopyPeriodDialog({
             return next;
         });
 
-    const submit = () =>
+    const submit = () => {
+        if (!canCopy || processing) {
+            return;
+        }
+
         router.post(
             copy.url(),
             {
@@ -67,12 +73,14 @@ export function CopyPeriodDialog({
                 onSuccess: () => onOpenChange(false),
             },
         );
+    };
 
     return (
         <ResponsiveDialog
             isOpen={isOpen}
             onOpenChange={onOpenChange}
             title={t(targetDay ? 'Copy previous day' : 'Copy previous week')}
+            onSubmitShortcut={submit}
             footer={
                 <>
                     <HapticButton slot="close" variant="tertiary">
@@ -80,11 +88,12 @@ export function CopyPeriodDialog({
                     </HapticButton>
                     <Button
                         onPress={submit}
-                        isDisabled={selected.size === 0}
+                        isDisabled={!canCopy}
                         isPending={processing}
                         data-test="copy-week-confirm"
                     >
                         {t('Copy :count entries', { count: selected.size })}
+                        <SubmitShortcutHint />
                     </Button>
                 </>
             }

@@ -805,6 +805,8 @@ Beställt i efterhand. Semester, VAB och annan frånvaro registreras som egna po
 
 Beställt i efterhand. I dialogerna *Rapportera tid* (även i läget för frånvaro och för den pågående timern) och *Registrera frånvaro* sparar ⌘+Enter (Ctrl+Enter utanför Mac) formuläret, var fokus än är. `ResponsiveDialog` tar emot formulärets id (`submitFormId`). Spara-knappen (och Stoppa i den pågående timern, där ⌘↵ stoppar timern) har `aria-keyshortcuts` och, på dator, en liten hint ("⌘↵" eller "Ctrl ↵", `SubmitShortcutHint`).
 
+I dialogen för att kopiera föregående dag eller vecka bekräftar samma kortkommando kopieringen när minst en post är vald. Kopiera-knappen visar samma hint på dator.
+
 ### Tillägg efter Fas 6: teman, accentfärg och kontrast (2026-11-27)
 
 Beställt i efterhand. Under *Inställningar → Utseende* väljer var och en hur appen ser ut. Standardutseendet är oförändrat. Designen finns i Figma på sidan "Utseende · Teman (förslag)".
