@@ -403,6 +403,7 @@ Avvikelser och förtydliganden:
 - På iPhone används Safaris inbyggda reglage i start- och sluthandtagen för haptik vid ändring av start eller slut. Greppet ger en puls vid första fingerrörelsen och vid varje nytt giltigt 15-minutersläge. WebKit fångar vertikala svep som startar på de inbyggda reglagen, så tidsposternas övriga yta och tomma tider använder vanliga pekgester utan Safari-haptik.
 - Listvyn redigerar i modal/drawer, inte inline: samma formulär överallt och enklare på mobil.
 - "Duplicera" öppnar ett förifyllt formulär för idag i stället för att skapa en kopia direkt.
+- I kalenderns dag- och veckovy på dator kan man hålla ned Option (Alt) när man börjar dra en sparad tidspost. Originalet ligger kvar och när man släpper sparas en kopia på den nya tiden.
 - Datum och tider matas in med webbläsarens inbyggda fält. De följer enhetens språk, vilket ger bra tangentbord på mobil.
 - Tider matas in och visas i användarens tidszon och lagras i UTC.
 - En sluttid före starttiden tolkas som nästa dag. En post får vara högst 24 timmar.

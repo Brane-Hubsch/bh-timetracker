@@ -677,6 +677,19 @@
     opacity: 1;
 }
 
+.time-calendar[data-calendar-copying]
+    :is(.time-calendar-body, .time-calendar-event) {
+    /* FullCalendar applies its pointer cursor with !important. */
+    cursor: copy !important;
+}
+
+.time-calendar[data-calendar-copying]
+    .time-calendar-saved-event.time-calendar-event-lifted {
+    /* FullCalendar hides the source while it renders the snapped mirror. */
+    visibility: visible;
+    --time-calendar-entry-tint: 14%;
+}
+
 @media (width >= 768px) and (hover: hover) and (pointer: fine) {
     .time-calendar-saved-event:not(.time-calendar-event-lifted) {
         &:hover {

@@ -305,6 +305,7 @@ type Props = {
         end: string,
         revert: () => void,
     ) => void;
+    onCopy: (entry: TimeEntry, start: string, end: string) => void;
 };
 
 /**
@@ -402,6 +403,7 @@ export function TimeCalendar({
     timer,
     onEditTimer,
     onChange,
+    onCopy,
 }: Props) {
     const { t, locale, intlLocale, numberFormat } = useTranslation();
     const expectedWeekDuration =
@@ -416,6 +418,7 @@ export function TimeCalendar({
     const calendarKey = `${view}-${date}`;
     const resizeLane = useRef<HTMLElement | null>(null);
     const eventDragOrigin = useRef<Touch | null>(null);
+    const copyDrag = useRef(false);
     const unmovedTouchDrag = useRef(false);
     const lastTouchSlot = useRef<{ start: number; end: number } | null>(null);
     const selection = useRef<'idle' | 'selecting' | 'cancelled'>('idle');
@@ -845,7 +848,7 @@ export function TimeCalendar({
                         return false;
                     }
                     if (slot.allDay) {
-                        return true;
+                        return !copyDrag.current;
                     }
 
                     dragHaptics.snap(slot.start, slot.end);
@@ -1278,6 +1281,12 @@ export function TimeCalendar({
                     }
                     const lane = el.closest('.time-calendar-event-lane');
                     const calendar = containerRef.current;
+                    copyDrag.current =
+                        jsEvent instanceof MouseEvent && jsEvent.altKey;
+                    calendar?.toggleAttribute(
+                        'data-calendar-copying',
+                        copyDrag.current,
+                    );
 
                     if (lane && calendar) {
                         const { left, width } = el.getBoundingClientRect();
@@ -1318,6 +1327,13 @@ export function TimeCalendar({
                     eventDragOrigin.current = null;
                     setEditing(false);
                     eventSelection.resume();
+                    containerRef.current?.removeAttribute(
+                        'data-calendar-copying',
+                    );
+                    // FullCalendar delivers a valid drop right after eventDragStop.
+                    queueMicrotask(() => {
+                        copyDrag.current = false;
+                    });
                     const style = containerRef.current?.style;
                     style?.removeProperty('--move-origin-left');
                     style?.removeProperty('--move-origin-width');
@@ -1337,12 +1353,15 @@ export function TimeCalendar({
                     const entry = byId.get(info.event.id);
 
                     if (entry && info.event.start && info.event.end) {
-                        onChange(
-                            entry,
-                            fromCalendarDate(info.event.start),
-                            fromCalendarDate(info.event.end),
-                            info.revert,
-                        );
+                        const start = fromCalendarDate(info.event.start);
+                        const end = fromCalendarDate(info.event.end);
+
+                        if (copyDrag.current) {
+                            info.revert();
+                            onCopy(entry, start, end);
+                        } else {
+                            onChange(entry, start, end, info.revert);
+                        }
                     }
                 }}
                 eventResizeStart={({ el, jsEvent, event }) => {
