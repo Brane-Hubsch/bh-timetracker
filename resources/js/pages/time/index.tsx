@@ -1,4 +1,4 @@
-import { Avatar, Button, Tooltip } from '@heroui/react';
+import { Avatar, Button, Tooltip, toast } from '@heroui/react';
 import { Head, router, usePage } from '@inertiajs/react';
 import { Copy, Plus } from 'lucide-react';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
@@ -44,7 +44,7 @@ import {
     weekDates,
 } from '@/lib/time';
 import { cn } from '@/lib/utils';
-import { index, list, reschedule } from '@/routes/time';
+import { index, list, reschedule, store } from '@/routes/time';
 import type {
     Absence,
     AbsenceDraft,
@@ -529,6 +529,28 @@ export default function TimeIndex({
             },
         );
 
+    const copy = (entry: TimeEntry, start: string, end: string) =>
+        router.post(
+            store.url(),
+            {
+                user_id: entry.userId,
+                project_id: entry.project.id,
+                description: entry.description,
+                tags: entry.tags,
+                is_billable: entry.isBillable,
+                date: start.slice(0, 10),
+                start: timeOf(start),
+                end: timeOf(end),
+            },
+            {
+                preserveScroll: true,
+                onError: (errors) =>
+                    toast.danger(
+                        Object.values(errors)[0] ?? t('Something went wrong'),
+                    ),
+            },
+        );
+
     const mobileAvatar = isMobile;
     const memberPicker = (mobileAvatar
         ? can?.canManageTeamTime && members.length > 0
@@ -645,6 +667,7 @@ export default function TimeIndex({
             }),
         onEdit: (entry) => setDraft(draftFromEntry(entry)),
         onChange: move,
+        onCopy: copy,
     };
 
     return (
