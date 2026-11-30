@@ -135,7 +135,7 @@ class ReportController extends Controller
      * All members, including deactivated ones (their history is still reported), with their picture
      * for the filter.
      *
-     * @return array<int, array{value: string, label: string, avatar: string|null, isInactive: bool}>
+     * @return array<int, array{value: string, name: string, avatar: string|null, isInactive: bool}>
      */
     private function memberOptions(Organization $organization): array
     {
@@ -148,9 +148,7 @@ class ReportController extends Controller
 
                 return [
                     'value' => (string) $member->id,
-                    'label' => $membership->isDeactivated()
-                        ? __(':name (inactive)', ['name' => $member->name])
-                        : $member->name,
+                    'name' => $member->name,
                     'avatar' => $member->avatarForMembership($membership),
                     'isInactive' => $membership->isDeactivated(),
                 ];

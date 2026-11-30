@@ -73,7 +73,6 @@ export function MemberAvatar({
             {src && <Avatar.Image src={src} alt="" className="object-cover" />}
             <PersonAvatarFallback
                 name={name}
-                singleInitial={compact}
                 className={
                     compact
                         ? 'text-[9px] leading-none font-semibold'
@@ -107,14 +106,14 @@ export function useReportFilterOptions(options: ReportOptions) {
 
     const members: FilterOption[] = options.members.map((member) => ({
         value: member.value,
-        label: member.label,
+        label: member.name,
         isMuted: member.isInactive,
         isInactive: member.isInactive,
         leading: (
-            <MemberAvatar name={member.label} src={member.avatar} size="md" />
+            <MemberAvatar name={member.name} src={member.avatar} size="md" />
         ),
     }));
-    const memberAvatars = new Map(
+    const membersByValue = new Map(
         options.members.map((member) => [member.value, member]),
     );
 
@@ -156,16 +155,20 @@ export function useReportFilterOptions(options: ReportOptions) {
             },
             renderPreview: (shown) => (
                 <Stack className="-space-x-1">
-                    {shown.slice(0, 3).map((option) => (
-                        <MemberAvatar
-                            key={option.value}
-                            name={option.label}
-                            src={
-                                memberAvatars.get(option.value)?.avatar ?? null
-                            }
-                            size="sm"
-                        />
-                    ))}
+                    {shown.slice(0, 3).map((option) => {
+                        const member = membersByValue.get(option.value);
+
+                        return (
+                            member && (
+                                <MemberAvatar
+                                    key={member.value}
+                                    name={member.name}
+                                    src={member.avatar}
+                                    size="sm"
+                                />
+                            )
+                        );
+                    })}
                 </Stack>
             ),
         },

@@ -37,7 +37,6 @@
     ":inviterName has invited you to join the :organizationName organization.": ":inviterName har bjudit in dig till organisationen :organizationName.",
     ":inviterName invited this address to :organizationName. If you were not expecting the invitation, you can ignore this email.": ":inviterName bjöd in den här adressen till :organizationName. Om du inte väntade dig inbjudan kan du ignorera mejlet.",
     ":item moved to position :position of :count": ":item flyttades till plats :position av :count",
-    ":name (inactive)": ":name (inaktiv)",
     ":name already has an absence in this period.": ":name har redan frånvaro under perioden.",
     ":name invited :email as :role.": ":name har bjudit in :email som :role.",
     ":name invited you to join this organization.": ":name har bjudit in dig till den här organisationen.",

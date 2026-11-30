@@ -27,7 +27,9 @@ export type ReportFilterValues = {
     direction: 'asc' | 'desc';
 };
 
-export type ReportMemberOption = SelectOption & {
+export type ReportMemberOption = {
+    value: string;
+    name: string;
     avatar: string | null;
     isInactive: boolean;
 };
