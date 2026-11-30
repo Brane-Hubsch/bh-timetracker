@@ -53,19 +53,33 @@ const HAPTIC_SWITCH_CLASS =
     'absolute inset-0 m-auto hidden size-11 max-w-full appearance-auto opacity-0 transition-none [direction:ltr]';
 
 function calendarEntryStripeColor(color: string): string {
-    const neutral = /^#([\da-f]{2})\1\1$/i.exec(color);
+    const hex = /^#([\da-f]{2})([\da-f]{2})([\da-f]{2})$/i.exec(color);
 
-    if (!neutral) {
+    if (!hex) {
         return color;
     }
 
-    const shade = Number.parseInt(neutral[1], 16);
+    const [red, green, blue] = hex
+        .slice(1)
+        .map((part) => Number.parseInt(part, 16));
+
+    // Include nearly neutral colors with a slight tint, such as blue-black.
+    if (Math.max(red, green, blue) - Math.min(red, green, blue) > 16) {
+        return color;
+    }
+
+    const shade = Math.round((red + green + blue) / 3);
     // Keep dark neutrals distinct on the dark surface and soften white in both modes.
     const light = Math.min(shade, Math.round(80 + shade * 0.26));
     const liftedShadow = Math.min(146, Math.round(102 + shade * 0.4));
     const dark = Math.min(229, Math.max(shade, liftedShadow));
+    const tone = (target: number) => {
+        const shift = target - shade;
 
-    return `light-dark(rgb(${light} ${light} ${light}), rgb(${dark} ${dark} ${dark}))`;
+        return `rgb(${red + shift} ${green + shift} ${blue + shift})`;
+    };
+
+    return `light-dark(${tone(light)}, ${tone(dark)})`;
 }
 
 function appendResizeHapticSwitch(handle: Element) {
