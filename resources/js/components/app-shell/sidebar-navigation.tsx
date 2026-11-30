@@ -34,7 +34,7 @@ export function SidebarNavigation({ items }: { items: MainNavItem[] }) {
                                 prefetch
                                 aria-current={isActive ? 'page' : undefined}
                                 className={cn(
-                                    'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors hover:bg-default',
+                                    'flex items-center gap-3 rounded-xl px-3 py-2 text-sm font-medium transition-colors hover:bg-default focus-visible:underline focus-visible:underline-offset-4 focus-visible:outline-none',
                                     grip && 'pe-10',
                                     (isActive || lifted) && 'bg-default',
                                     isActive ? 'text-foreground' : 'text-muted',

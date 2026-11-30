@@ -7,6 +7,14 @@
 /* Dark mode is toggled with the `.dark` class on <html> (see use-appearance.tsx). HeroUI reads it too. */
 @custom-variant dark (&:is(.dark *));
 
+@layer base {
+    /* A neutral fallback for controls without their own focus styles. */
+    :where(:focus-visible) {
+        outline: 2px solid var(--muted);
+        outline-offset: 2px;
+    }
+}
+
 @utility paired-field-control {
     @apply h-full rounded-sm border-0 bg-transparent shadow-none ring-0 outline-none;
 
