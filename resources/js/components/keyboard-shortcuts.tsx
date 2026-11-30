@@ -91,7 +91,8 @@ export function KeyboardShortcutsDialog() {
     const [isOpen, setOpen] = useState(false);
     useShortcut('help', () => setOpen(true));
 
-    const mod = isMac() ? '⌘' : 'Ctrl';
+    const mac = isMac();
+    const mod = mac ? '⌘' : 'Ctrl';
     const groups: {
         title: string;
         rows: [keys: string[], label: string][];
@@ -112,6 +113,7 @@ export function KeyboardShortcutsDialog() {
                 [['←', '→'], t('Previous or next period')],
                 [['I'], t('Today')],
                 [['L', 'V', 'D'], t('List, week or day (calendar)')],
+                [[mac ? '⌥' : 'Alt', t('Drag')], t('Copy a calendar entry')],
             ],
         },
         {

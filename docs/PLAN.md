@@ -827,7 +827,7 @@ Beställt i efterhand. Under *Inställningar → Utseende* väljer var och en hu
 Beställt i efterhand, i samma omgång som ⌘↵. Enkla tangenter för det man gör ofta, på dator:
 
 - **Överallt:** N rapporterar tid (öppnar dialogen i kalendern, från andra sidor går den dit), T startar timern eller stoppar den som går, ⌘K söker och ? visar listan över kortkommandon.
-- **Kalender och rapporter:** ← och → stegar till föregående eller nästa period (vecka eller dag i kalendern, samma längd i rapporterna), I går till idag eller motsvarande period som innehåller idag. L, V och D byter vy i kalendern (lista, vecka, dag).
+- **Kalender och rapporter:** ← och → stegar till föregående eller nästa period (vecka eller dag i kalendern, samma längd i rapporterna), I går till idag eller motsvarande period som innehåller idag. L, V och D byter vy i kalendern (lista, vecka, dag). Kortkommandolistan visar också ⌥ + Dra på Mac och Alt + Dra på PC för att kopiera en tidspost i kalendern.
 - **Inställningar:** ⌘+, på Mac och Ctrl+, på PC öppnar personliga inställningar. Ctrl+, fungerar också på Mac när webbläsaren använder ⌘+, för sina egna inställningar.
 - **Regler:** enbokstavskommandon pausas i inmatningsfält och när ⌘, Ctrl eller Alt hålls ned. Öppna dialoger har företräde för kortkommandon. Pilarna lämnas åt komponenter som själva använder dem (listor, menyer, rutnät). ? läses som tecken, så den fungerar på svenskt tangentbord (Shift + +).
 - **Hittbarhet:** listan öppnas med ?, från användarmenyn ("Kortkommandon") och från ⌘K. ⌘K visar tangenten bredvid kommandon som har en.
