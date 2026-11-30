@@ -13,11 +13,9 @@ const gradients = [
 export function PersonAvatarFallback({
     name,
     className,
-    singleInitial = false,
 }: {
     name: string;
     className?: string;
-    singleInitial?: boolean;
 }) {
     const getInitials = useInitials();
     const initials = getInitials(name);
@@ -36,7 +34,7 @@ export function PersonAvatarFallback({
             }}
         >
             <span className="text-[0.9em] leading-none text-black/70">
-                {singleInitial ? initials.slice(0, 1) : initials}
+                {initials}
             </span>
         </Avatar.Fallback>
     );
