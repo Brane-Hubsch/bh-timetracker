@@ -1604,19 +1604,22 @@
         background-color: var(--surface);
     }
 
-    :root.dark:has(.mobile-tab-bar) {
+    :root.dark:has(:is(.mobile-tab-bar, .mobile-detail-header)) {
         --mobile-scroll-background: #101012;
     }
 
     /* Match the scroll background when rubber-band scrolling exposes the page canvas. */
-    :root.dark:has(.mobile-tab-bar),
-    :root.dark:has(.mobile-tab-bar) body {
+    :root.dark:has(:is(.mobile-tab-bar, .mobile-detail-header)),
+    :root.dark:has(:is(.mobile-tab-bar, .mobile-detail-header)) body {
         background-color: var(--mobile-scroll-background);
     }
 
     @media (display-mode: browser) {
-        :root[data-ios-browser]:has(.mobile-tab-bar),
-        :root[data-ios-browser]:has(.mobile-tab-bar) body {
+        :root[data-ios-browser]:has(
+                :is(.mobile-tab-bar, .mobile-detail-header)
+            ),
+        :root[data-ios-browser]:has(:is(.mobile-tab-bar, .mobile-detail-header))
+            body {
             background-color: var(--surface);
         }
     }
