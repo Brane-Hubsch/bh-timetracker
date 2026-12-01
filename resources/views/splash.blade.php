@@ -32,6 +32,14 @@
         background-color: #211b29;
     }
 
+    @supports (-webkit-touch-callout: none) {
+        /* The document is scroll-locked during startup. Keeping the splash out of
+           Safari's fixed layers lets the app header supply the status bar tint. */
+        html.splash #splash {
+            position: absolute;
+        }
+    }
+
     html.splash-hiding #splash {
         opacity: 0;
         visibility: hidden;
