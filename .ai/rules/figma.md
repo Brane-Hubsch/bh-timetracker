@@ -31,8 +31,13 @@ Frames sit 120 px from the section edge, 160 px below the section title and 120 
 ## Screens
 - Name frames `<Area> · <View>[ · <State>] — <Desktop|Mobil> · <Mörkt|Ljust>`, e.g.
   `Rapporter · Detaljerad — Mobil · Mörkt`.
-- Screens show what is live. When the implementation changes, update the screen from the running app
-  (capture it, then adjust) in the same pull request.
+- Build every screen from component instances: HeroUI library components plus our own components
+  from the Komponenter page (e.g. `TimeReport / Kalender / Tidspost`, `TimeReport / Navigation /
+  Sidomeny`, `TimeReport / Mobil / Tabbar`). Never paste screenshots or flattened captures of the
+  app; use the running app only as a reference. Use demo data (Demo Studio, Alex Lind), not real
+  customer data.
+- Screens show what is live. When the implementation changes, update the screen in the same pull
+  request.
 - Keep the number of screens low: one per view, plus a state only when it explains behaviour that
   the default view cannot (an open dialog or menu, an empty state).
 - Bind colours to the `02_Theme (HeroUI)` variables from the "TimeReport · HeroUI v3" library and
