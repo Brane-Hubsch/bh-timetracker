@@ -634,6 +634,7 @@ export function TimeEntryForm({
             fullScreenOnMobile={isNewEntry}
             desktopClassName="sm:max-w-xl"
             containerClassName={isEditing ? 'overlay-fade' : undefined}
+            bodyClassName="overflow-x-hidden overscroll-x-none"
             footer={
                 <div
                     className={cn(
