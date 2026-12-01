@@ -25,6 +25,7 @@ type Props = {
     desktopClassName?: string;
     mobileClassName?: string;
     containerClassName?: string;
+    bodyClassName?: string;
 };
 
 /** Desktop dialogs use a plain close button. */
@@ -52,6 +53,7 @@ export function ResponsiveDialog({
     desktopClassName = 'sm:max-w-lg',
     mobileClassName,
     containerClassName,
+    bodyClassName,
 }: Props) {
     const isDesktop = useIsDesktop();
     const { t } = useTranslation();
@@ -134,7 +136,9 @@ export function ResponsiveDialog({
                                         />
                                     )}
                                 </Modal.Header>
-                                <Modal.Body>{children}</Modal.Body>
+                                <Modal.Body className={bodyClassName}>
+                                    {children}
+                                </Modal.Body>
                                 {footer && (
                                     <Modal.Footer>{footer}</Modal.Footer>
                                 )}
@@ -176,7 +180,9 @@ export function ResponsiveDialog({
                                     />
                                 )}
                             </Drawer.Header>
-                            <Drawer.Body className="overflow-y-auto">
+                            <Drawer.Body
+                                className={cn('overflow-y-auto', bodyClassName)}
+                            >
                                 {children}
                             </Drawer.Body>
                             {footer && <Drawer.Footer>{footer}</Drawer.Footer>}
