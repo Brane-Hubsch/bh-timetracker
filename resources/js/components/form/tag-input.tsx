@@ -156,7 +156,7 @@ export function TagInput({
                 className="w-full gap-2"
             >
                 <Label>{t('Tags')}</Label>
-                <Group className="flex min-h-[38px] flex-wrap items-center gap-1.5 rounded-field border border-field-border bg-field px-2 py-1 focus-within:ring-2 focus-within:ring-focus data-[invalid=true]:border-danger data-[invalid=true]:focus-within:ring-danger">
+                <Group className="flex min-h-[38px] flex-wrap items-center gap-1.5 rounded-field border border-field-border bg-field px-2 py-1 focus-within:ring-2 focus-within:ring-focus data-[invalid=true]:border-danger data-[invalid=true]:focus-within:ring-danger max-md:min-h-11">
                     {value.length > 0 && (
                         <ul
                             aria-label={t('Tags')}

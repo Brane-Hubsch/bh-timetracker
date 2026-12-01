@@ -312,7 +312,7 @@ export function AbsenceForm({
         <form
             id={FORM_ID}
             onSubmit={submit}
-            className="grid gap-5"
+            className="reporting-form grid min-w-0 grid-cols-1 gap-5"
             data-test="absence-form"
         >
             <div className="grid gap-2">
@@ -339,7 +339,7 @@ export function AbsenceForm({
                             variant="ghost"
                             size="sm"
                             aria-pressed={values.type === value}
-                            className="group h-8 gap-1.5 rounded-full border border-separator px-3 text-xs font-medium text-foreground aria-pressed:bg-accent-soft aria-pressed:data-hovered:bg-accent-soft-hover"
+                            className="group h-8 gap-1.5 rounded-full border border-separator px-3 text-xs font-medium text-foreground aria-pressed:bg-accent-soft aria-pressed:data-hovered:bg-accent-soft-hover max-md:text-sm"
                             onPress={() => changeType(value)}
                         >
                             <span
@@ -361,7 +361,7 @@ export function AbsenceForm({
                         clearErrors('hours_per_day');
                         setPartial(extent === 'hours');
                     }}
-                    className="w-fit"
+                    className="w-fit max-md:[&_.toggle-button]:min-h-[2.625rem]"
                     options={[
                         { id: 'days', label: t('Full days') },
                         { id: 'hours', label: t('Hours per day') },
@@ -370,7 +370,7 @@ export function AbsenceForm({
                 />
             </div>
 
-            <div className="grid gap-2 min-[390px]:grid-cols-[minmax(0,1fr)_auto] sm:gap-x-3">
+            <div className="grid grid-cols-1 gap-2 min-[390px]:grid-cols-[minmax(0,1fr)_9.5rem] sm:grid-cols-[minmax(0,1fr)_10rem] sm:gap-x-3">
                 <div
                     className={isPartial ? 'min-w-0' : 'col-span-full min-w-0'}
                 >
@@ -485,9 +485,9 @@ export function AbsenceForm({
                                 : undefined
                         }
                         error={errors.hours_per_day}
-                        className="w-full min-[390px]:w-[7.5rem] sm:w-40"
+                        className="w-full min-w-0 max-md:[&_.input-group__input]:ps-3 max-md:[&_.input-group__input]:text-base"
                         visibleLabel={
-                            <span className="label text-xs leading-5 whitespace-nowrap sm:text-sm">
+                            <span className="label whitespace-nowrap">
                                 <TimeScrubLabel
                                     label={t('Hours')}
                                     value={values.hoursPerDay}

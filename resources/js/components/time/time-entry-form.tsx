@@ -803,7 +803,7 @@ export function TimeEntryForm({
                             id={FORM_ID}
                             onSubmit={submit}
                             onChange={() => setHasTyped(true)}
-                            className="time-entry-form grid gap-5"
+                            className="reporting-form time-entry-form grid gap-5"
                             data-test="time-entry-form"
                         >
                             {errors.timer && (
