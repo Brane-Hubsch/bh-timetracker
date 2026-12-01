@@ -2,6 +2,7 @@ import { Button, Table } from '@heroui/react';
 import type { SortDescriptor } from '@heroui/react';
 import { usePage } from '@inertiajs/react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import {
     ColumnOrderStatus,
     ReorderableColumnHeader,
@@ -59,6 +60,108 @@ const columnLabels: Record<DetailedColumn, string> = {
     duration: 'Hours',
     amount: 'Amount',
 };
+
+const paginationRowClassName =
+    'grid grid-cols-[minmax(2.25rem,1fr)_auto_minmax(2.25rem,1fr)] items-center gap-3';
+
+function DetailedReportPagination({
+    entries,
+    onPageChange,
+}: {
+    entries: Paginated<ReportRow>;
+    onPageChange: (page: number) => void;
+}) {
+    const { t, numberFormat } = useTranslation();
+    const rowRef = useRef<HTMLDivElement>(null);
+    const labeledRowRef = useRef<HTMLDivElement>(null);
+    const [iconOnly, setIconOnly] = useState(true);
+
+    useLayoutEffect(() => {
+        const row = rowRef.current;
+        const labeledRow = labeledRowRef.current;
+
+        if (!row || !labeledRow) {
+            return;
+        }
+
+        // Compare with the full row so both labels fit around the centered count.
+        const update = () => {
+            setIconOnly(
+                row.getBoundingClientRect().width <
+                    labeledRow.getBoundingClientRect().width,
+            );
+        };
+        const observer = new ResizeObserver(update);
+        observer.observe(row);
+        observer.observe(labeledRow);
+        update();
+
+        return () => observer.disconnect();
+    }, []);
+
+    const previous = t('Previous');
+    const next = t('Next');
+    const range = t(':first–:last of :count entries', {
+        first: formatNumber(entries.from ?? 0, numberFormat),
+        last: formatNumber(entries.to ?? 0, numberFormat),
+        count: entries.total,
+    });
+
+    const renderControls = (compact: boolean) => (
+        <>
+            <Button
+                variant="secondary"
+                size="sm"
+                className="justify-self-start"
+                aria-label={previous}
+                isIconOnly={compact}
+                isDisabled={entries.current_page <= 1}
+                onPress={() => onPageChange(entries.current_page - 1)}
+            >
+                <ChevronLeft className="size-4" aria-hidden />
+                {!compact && previous}
+            </Button>
+            <span className="text-center [overflow-wrap:anywhere] text-muted">
+                {range}
+            </span>
+            <Button
+                variant="secondary"
+                size="sm"
+                className="justify-self-end"
+                aria-label={next}
+                isIconOnly={compact}
+                isDisabled={entries.current_page >= entries.last_page}
+                onPress={() => onPageChange(entries.current_page + 1)}
+            >
+                {!compact && next}
+                <ChevronRight className="size-4" aria-hidden />
+            </Button>
+        </>
+    );
+
+    return (
+        <nav
+            className="relative text-sm max-md:px-4 max-md:pt-4"
+            aria-label={t('Pagination')}
+        >
+            <div ref={rowRef} className={paginationRowClassName}>
+                {renderControls(iconOnly)}
+            </div>
+            <div
+                className="invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
+                aria-hidden
+                inert
+            >
+                <div
+                    ref={labeledRowRef}
+                    className={`${paginationRowClassName} w-max`}
+                >
+                    {renderControls(false)}
+                </div>
+            </div>
+        </nav>
+    );
+}
 
 export default function ReportsDetailed({
     filters,
@@ -291,43 +394,10 @@ export default function ReportsDetailed({
             </Table>
 
             {entries.last_page > 1 && (
-                <nav
-                    className="flex items-center justify-between gap-3 text-sm max-md:px-4 max-md:pt-4"
-                    aria-label={t('Pagination')}
-                >
-                    <span className="text-muted">
-                        {t(':first–:last of :count entries', {
-                            first: formatNumber(
-                                entries.from ?? 0,
-                                numberFormat,
-                            ),
-                            last: formatNumber(entries.to ?? 0, numberFormat),
-                            count: entries.total,
-                        })}
-                    </span>
-                    <div className="flex gap-2">
-                        <Button
-                            variant="secondary"
-                            size="sm"
-                            isDisabled={entries.current_page <= 1}
-                            onPress={() => visit({}, entries.current_page - 1)}
-                        >
-                            <ChevronLeft className="size-4" />
-                            {t('Previous')}
-                        </Button>
-                        <Button
-                            variant="secondary"
-                            size="sm"
-                            isDisabled={
-                                entries.current_page >= entries.last_page
-                            }
-                            onPress={() => visit({}, entries.current_page + 1)}
-                        >
-                            {t('Next')}
-                            <ChevronRight className="size-4" />
-                        </Button>
-                    </div>
-                </nav>
+                <DetailedReportPagination
+                    entries={entries}
+                    onPageChange={(page) => visit({}, page)}
+                />
             )}
             <div className="px-4 pt-6 pb-6 md:hidden">
                 <ExportMenu type="detailed" filters={filters} mobile />
