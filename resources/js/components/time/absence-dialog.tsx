@@ -507,7 +507,6 @@ export function AbsenceForm({
                             </span>
                         }
                         placeholder="4:00"
-                        suffix={t('per day')}
                         data-test="absence-hours"
                     />
                 )}
