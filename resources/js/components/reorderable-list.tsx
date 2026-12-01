@@ -243,6 +243,7 @@ export function ReorderableList({
                     const gripButton = order.length > 1 && (
                         <button
                             type="button"
+                            tabIndex={showGrips ? undefined : -1}
                             aria-label={t('Reorder :item', {
                                 item: t(title),
                             })}
