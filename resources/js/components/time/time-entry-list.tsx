@@ -333,7 +333,7 @@ function DesktopTimeEntryRow({
         >
             <ProjectDot
                 color={project.color}
-                className="row-span-2 row-start-1 size-3 self-center"
+                className="row-start-1 self-center"
             />
             <span className="col-start-2 row-start-1 truncate font-medium">
                 {project.name}
