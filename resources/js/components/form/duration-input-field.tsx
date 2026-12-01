@@ -74,7 +74,7 @@ export function DurationInputField({
                     {suffix && (
                         <span
                             aria-hidden="true"
-                            className="text-xs whitespace-nowrap text-muted sm:text-sm"
+                            className="text-sm whitespace-nowrap text-muted max-md:text-base"
                         >
                             {suffix}
                         </span>

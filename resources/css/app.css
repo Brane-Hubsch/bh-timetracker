@@ -1342,6 +1342,16 @@
                 align-self: stretch;
             }
 
+            & .select__value {
+                @apply text-base;
+
+                /* The trigger renders the selected option's list label. */
+                & .label {
+                    color: inherit;
+                    font: inherit;
+                }
+            }
+
             & .textarea {
                 min-height: var(--report-description-height);
             }
