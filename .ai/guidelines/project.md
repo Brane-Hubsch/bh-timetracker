@@ -141,7 +141,8 @@ describes; propose additions instead of building them.
 ## Frontend
 
 - Start every UI change in the [TimeReport Figma file](https://www.figma.com/design/KpKv5XyY4IdFjW63GlbyRi/TimeReport)
-  before editing the application code.
+  before editing the application code, and follow the Figma rules in `.ai/rules/figma.md` (page and
+  section structure, naming, annotations, Archive). The file's "Läs mig" page repeats them.
 - Before wrapping up a Figma change, zoom out to review the edited area and its surroundings. Check
   that sibling frames and sections have clear spacing and that no existing work is hidden behind a
   new or moved frame or section. Fix any unintended overlap and check the layout again.
