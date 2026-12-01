@@ -955,7 +955,7 @@
         flex-direction: row;
         align-items: center;
         gap: 0.25rem;
-        padding: 0 0.25rem;
+        padding-block: 0;
     }
 
     .time-calendar-entry-icon {
