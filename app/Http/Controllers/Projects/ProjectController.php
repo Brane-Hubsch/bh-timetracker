@@ -65,7 +65,7 @@ class ProjectController extends Controller
         return Inertia::render('projects/index', [
             'projects' => $projects->map(fn (Project $project) => [
                 ...$this->listItem($project),
-                // All time reported on the project, as on the project page and in the follow-up report.
+                // All time reported on the project, as on the project page.
                 'consumedSeconds' => is_numeric($consumed = $project->getAttribute('consumed_seconds')) ? (int) $consumed : 0,
                 'hourlyRate' => $canViewRates ? $project->hourly_rate : null,
             ]),

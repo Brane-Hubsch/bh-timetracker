@@ -13,17 +13,17 @@ import { useIsDesktop } from '@/hooks/use-media-query';
 import type { useReportNavigation } from '@/hooks/use-report-navigation';
 import { useTranslation } from '@/lib/i18n';
 import { reportQuery } from '@/lib/reports';
-import { detailed, projects, summary } from '@/routes/reports';
+import { detailed, summary } from '@/routes/reports';
 import type { ReportFilterValues, ReportOptions } from '@/types';
 
-type ReportKind = 'summary' | 'detailed' | 'projects';
+type ReportKind = 'summary' | 'detailed';
 
 type Props = {
     current: ReportKind;
     /** Filters to carry over when switching between summary and detailed. */
-    filters?: ReportFilterValues;
+    filters: ReportFilterValues;
     actions?: ReactNode;
-    mobileControls?: {
+    mobileControls: {
         navigation: ReturnType<typeof useReportNavigation>;
         options: ReportOptions;
         weekStartsOn: number;
@@ -48,20 +48,13 @@ export function ReportLayout({
     const titles: Record<ReportKind, string> = {
         summary: t('Summary'),
         detailed: t('Detailed'),
-        projects: t('Project follow-up'),
     };
 
     const open = (kind: ReportKind) => {
-        const values = mobileControls?.navigation.filters ?? filters;
-        const query = values ? reportQuery(values) : {};
+        const query = reportQuery(mobileControls.navigation.filters);
+        const route = kind === 'summary' ? summary : detailed;
 
-        router.get(
-            kind === 'summary'
-                ? summary.url(undefined, { query })
-                : kind === 'detailed'
-                  ? detailed.url(undefined, { query })
-                  : projects.url(),
-        );
+        router.get(route.url(undefined, { query }));
     };
 
     return (
@@ -82,51 +75,36 @@ export function ReportLayout({
                                 <h1 className="text-[19px]/[24px] font-semibold">
                                     {t('Reports')}
                                 </h1>
-                                {mobileControls && (
-                                    <MobileReportFilterSummary
-                                        filters={
-                                            mobileControls.navigation.filters
-                                        }
-                                        options={mobileControls.options}
-                                    />
-                                )}
+                                <MobileReportFilterSummary
+                                    filters={mobileControls.navigation.filters}
+                                    options={mobileControls.options}
+                                />
                             </div>
-                            {mobileControls && filters && (
-                                <>
-                                    <MobileReportFilters
-                                        filters={
-                                            mobileControls.navigation.filters
-                                        }
-                                        options={mobileControls.options}
-                                        seconds={mobileControls.seconds}
-                                        apply={mobileControls.navigation.apply}
-                                    />
-                                    <ReportPeriodPicker
-                                        mobile
-                                        className="max-w-[58%] min-w-0"
-                                        period={filters.period}
-                                        from={filters.from}
-                                        to={filters.to}
-                                        periods={mobileControls.options.periods}
-                                        weekStartsOn={
-                                            mobileControls.weekStartsOn
-                                        }
-                                        onChange={
-                                            mobileControls.navigation.apply
-                                        }
-                                        onStep={mobileControls.navigation.step}
-                                    />
-                                </>
-                            )}
+                            <MobileReportFilters
+                                filters={mobileControls.navigation.filters}
+                                options={mobileControls.options}
+                                seconds={mobileControls.seconds}
+                                apply={mobileControls.navigation.apply}
+                            />
+                            <ReportPeriodPicker
+                                mobile
+                                className="max-w-[58%] min-w-0"
+                                period={filters.period}
+                                from={filters.from}
+                                to={filters.to}
+                                periods={mobileControls.options.periods}
+                                weekStartsOn={mobileControls.weekStartsOn}
+                                onChange={mobileControls.navigation.apply}
+                                onStep={mobileControls.navigation.step}
+                            />
                         </div>
                         <SegmentedControl
                             aria-label={t('Report type')}
-                            className="grid-cols-[1.25fr_1fr_1fr] [&_.toggle-button]:h-9"
+                            className="[&_.toggle-button]:h-9"
                             fullWidth
                             options={[
                                 { id: 'summary', label: titles.summary },
                                 { id: 'detailed', label: titles.detailed },
-                                { id: 'projects', label: t('Follow-up') },
                             ]}
                             value={current}
                             onChange={open}

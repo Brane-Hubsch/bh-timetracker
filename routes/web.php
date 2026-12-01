@@ -56,7 +56,6 @@ Route::prefix('{current_organization}')
 
         Route::get('reports', [ReportController::class, 'summary'])->name('reports.summary');
         Route::get('reports/detailed', [ReportController::class, 'detailed'])->name('reports.detailed');
-        Route::get('reports/projects', [ReportController::class, 'projects'])->name('reports.projects');
         Route::get('reports/export', [ReportController::class, 'export'])->name('reports.export');
 
         Route::get('team', [TeamController::class, 'index'])->name('team.index');

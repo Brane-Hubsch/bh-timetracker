@@ -15,7 +15,6 @@ type Props = {
     subtitle?: string | null;
     nameAccessory?: ReactNode;
     trailing: ReactNode;
-    noEstimate?: ReactNode;
     testId?: string;
 };
 
@@ -24,7 +23,6 @@ export function MobileProjectRow({
     subtitle,
     nameAccessory,
     trailing,
-    noEstimate,
     testId,
 }: Props) {
     return (
@@ -60,9 +58,7 @@ export function MobileProjectRow({
                                 display="inline-budget"
                             />
                         </div>
-                    ) : (
-                        noEstimate
-                    )}
+                    ) : null}
                 </div>
             </Link>
         </li>

@@ -143,20 +143,6 @@ export type Paginated<T> = {
     next_page_url: string | null;
 };
 
-export type FollowUpProject = {
-    id: number;
-    slug: string;
-    name: string;
-    code: string | null;
-    color: string;
-    clientName: string | null;
-    estimateSeconds: number | null;
-    consumedSeconds: number;
-    billableSeconds: number;
-    remainingSeconds: number | null;
-    percent: number | null;
-};
-
 /** Absence in the report period per member and type, in seconds. */
 export type ReportAbsence = {
     /** Seconds a full absence day counts as. */

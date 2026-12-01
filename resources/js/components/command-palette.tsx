@@ -38,7 +38,6 @@ import {
     Square,
     Sun,
     Tags,
-    Target,
     UserPlus,
     UserRound,
     UsersRound,
@@ -64,7 +63,6 @@ import { edit as editProfile } from '@/routes/profile';
 import { index as projectsIndex, show as showProject } from '@/routes/projects';
 import {
     detailed as detailedReport,
-    projects as projectFollowUp,
     summary as reportSummary,
 } from '@/routes/reports';
 import { edit as editSecurity } from '@/routes/security';
@@ -473,13 +471,6 @@ function useCommandSections(isOpen: boolean, query: string): Section[] {
                     label: t('Detailed report'),
                     icon: List,
                     perform: go(detailedReport.url(slug)),
-                },
-                {
-                    id: 'go-follow-up',
-                    label: t('Project follow-up'),
-                    keywords: t('estimate'),
-                    icon: Target,
-                    perform: go(projectFollowUp.url(slug)),
                 },
                 {
                     id: 'go-projects',
