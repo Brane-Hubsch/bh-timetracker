@@ -97,11 +97,7 @@ export default function AppLayout({
     return (
         <CommandPaletteProvider>
             <div
-                className={cn(
-                    'bg-background max-md:flex max-md:h-dvh max-md:flex-col max-md:overflow-clip md:min-h-svh dark:max-md:bg-(--mobile-scroll-background)',
-                    hideMobileNavigation &&
-                        'max-md:bg-surface dark:max-md:bg-surface',
-                )}
+                className="bg-background max-md:flex max-md:h-dvh max-md:flex-col max-md:overflow-clip md:min-h-svh dark:max-md:bg-(--mobile-scroll-background)"
                 style={
                     { '--sidebar-width': `${sidebarWidth}px` } as CSSProperties
                 }
@@ -126,12 +122,9 @@ export default function AppLayout({
                             compact ? 'md:pt-5 md:pb-4' : 'md:pt-8 md:pb-12',
                             'max-md:group-has-[.mobile-page-header]/page:bg-surface max-md:group-has-[.mobile-page-header]/page:px-0 max-md:group-has-[.mobile-page-header]/page:pt-0 dark:max-md:group-has-[.mobile-page-header]/page:bg-(--mobile-scroll-background)',
                             hideMobileNavigation
-                                ? cn(
-                                      'dark:max-md:group-has-[.mobile-page-header]/page:bg-surface',
-                                      hasTimer
-                                          ? 'max-md:pb-[calc(var(--mobile-bottom-inset)+var(--mobile-timer-space)+0.6875rem)]'
-                                          : 'max-md:pb-(--mobile-bottom-inset)',
-                                  )
+                                ? hasTimer
+                                    ? 'max-md:pb-[calc(var(--mobile-bottom-inset)+var(--mobile-timer-space)+0.6875rem)]'
+                                    : 'max-md:pb-(--mobile-bottom-inset)'
                                 : hasTimer
                                   ? 'max-md:pb-[6.4375rem] max-md:group-has-[.mobile-page-header]/page:pb-(--mobile-timer-space)'
                                   : 'max-md:pb-[3.4375rem] max-md:group-has-[.mobile-page-header]/page:pb-0',
