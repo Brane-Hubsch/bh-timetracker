@@ -65,7 +65,12 @@ function ProjectLabels({
             contentClassName={cn('p-0', mobile && 'px-4')}
             data-test="timeline-legend"
         >
-            <ul className="flex h-4 gap-4 text-xs whitespace-nowrap text-muted">
+            <ul
+                className={cn(
+                    'flex h-4 gap-4 whitespace-nowrap text-muted',
+                    mobile ? 'text-[13px]/4' : 'text-xs',
+                )}
+            >
                 {items.map((project) => (
                     <li
                         key={project.id}
