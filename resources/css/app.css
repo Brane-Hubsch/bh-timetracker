@@ -1318,6 +1318,35 @@
     }
 
     @media (width < 48rem) {
+        .reporting-form {
+            --report-field-height: 3rem;
+            --report-description-height: 6.5rem;
+
+            @media (width >= 40rem) {
+                --report-field-height: 2.75rem;
+                --report-description-height: 5.625rem;
+            }
+
+            &
+                :is(
+                    .time-entry-field-frame > .input,
+                    .date-input-group:not(.paired-field-control),
+                    .field-pair,
+                    .input-group,
+                    .select__trigger
+                ) {
+                min-height: var(--report-field-height);
+            }
+
+            & .input-group__input {
+                align-self: stretch;
+            }
+
+            & .textarea {
+                min-height: var(--report-description-height);
+            }
+        }
+
         .time-entry-field-frame {
             @apply relative;
             --time-entry-field-border: var(--field-border);

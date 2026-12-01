@@ -379,7 +379,7 @@ export function ProjectPicker({
                             <ToggleButton
                                 key={project.value}
                                 id={project.value}
-                                className="h-8 max-w-full gap-1.5 rounded-full border border-separator bg-transparent px-3 text-xs font-medium text-foreground transition-colors"
+                                className="h-8 max-w-full gap-1.5 rounded-full border border-separator bg-transparent px-3 text-xs font-medium text-foreground transition-colors max-md:text-sm"
                             >
                                 <ProjectDot color={project.color} size="sm" />
                                 <span className="max-w-40 truncate">

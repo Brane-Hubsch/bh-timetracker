@@ -312,7 +312,7 @@ export function AbsenceForm({
         <form
             id={FORM_ID}
             onSubmit={submit}
-            className="grid gap-5"
+            className="reporting-form grid gap-5"
             data-test="absence-form"
         >
             <div className="grid gap-2">
@@ -339,7 +339,7 @@ export function AbsenceForm({
                             variant="ghost"
                             size="sm"
                             aria-pressed={values.type === value}
-                            className="group h-8 gap-1.5 rounded-full border border-separator px-3 text-xs font-medium text-foreground aria-pressed:bg-accent-soft aria-pressed:data-hovered:bg-accent-soft-hover"
+                            className="group h-8 gap-1.5 rounded-full border border-separator px-3 text-xs font-medium text-foreground aria-pressed:bg-accent-soft aria-pressed:data-hovered:bg-accent-soft-hover max-md:text-sm"
                             onPress={() => changeType(value)}
                         >
                             <span
@@ -361,7 +361,7 @@ export function AbsenceForm({
                         clearErrors('hours_per_day');
                         setPartial(extent === 'hours');
                     }}
-                    className="w-fit"
+                    className="w-fit max-md:[&_.toggle-button]:min-h-[2.625rem]"
                     options={[
                         { id: 'days', label: t('Full days') },
                         { id: 'hours', label: t('Hours per day') },
