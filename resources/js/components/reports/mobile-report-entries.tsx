@@ -71,7 +71,7 @@ export function MobileReportEntries({
                     <Button
                         variant="ghost"
                         size="sm"
-                        className="h-7 gap-1 px-0 text-[13px] font-medium"
+                        className="h-7 gap-1 px-3 text-[13px] font-medium [&>svg]:mx-0"
                         aria-label={`${t('Sort')}, ${sortLabels[filters.sort]}, ${directionLabels[filters.direction]}`}
                         data-test="mobile-report-sort"
                     >
