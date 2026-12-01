@@ -143,7 +143,7 @@ export function MobileReportBreakdown({
                                                     }}
                                                 />
                                             </div>
-                                            <span className="w-7 shrink-0 text-right text-xs whitespace-nowrap text-muted">
+                                            <span className="min-w-10 shrink-0 text-end text-xs whitespace-nowrap text-muted">
                                                 {percentage(share)}
                                             </span>
                                         </div>
