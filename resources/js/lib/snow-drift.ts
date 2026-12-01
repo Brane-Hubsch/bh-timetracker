@@ -2,9 +2,15 @@
  * Snow that settles along the bottom of the screen and can be shovelled away. The drift is a row of
  * narrow columns with a depth each; landing flakes add to them, neighbouring columns even out like
  * loose snow, and shovelled snow is thrown in the direction of the movement and lands again.
+ *
+ * Like real snow it never fills up into a flat slab: wind shapes it into drifts. Each spot holds as
+ * much snow as a slowly wandering drift pattern allows (`capacity`); less sticks the fuller it is, the
+ * wind blows any excess on downwind, and old snow slowly packs together.
  */
 const COLUMN_WIDTH = 4;
-const MAX_DEPTH = 44;
+const MAX_DEPTH = 52;
+/** Share of the depth that packs away per frame, about 3 % a minute. */
+const COMPACTION = 0.000008;
 /** Largest height difference between neighbouring columns before snow slides down. */
 const MAX_SLOPE = 2.4;
 const MAX_THROWN = 400;
@@ -21,6 +27,10 @@ type ThrownSnow = {
 export class SnowDrift {
     private depths = new Float32Array(0);
     private thrown: ThrownSnow[] = [];
+    /** Phases of the drift pattern, random so each page load gets its own landscape. */
+    private readonly phases = [0, 0, 0].map(() => Math.random() * Math.PI * 2);
+    /** How far the wind has moved the drift pattern, in CSS pixels. */
+    private shift = 0;
 
     resize(width: number): void {
         const count = Math.ceil(width / COLUMN_WIDTH) + 1;
@@ -45,10 +55,16 @@ export class SnowDrift {
         const column = this.column(x);
         const amount = 2.4 * radius;
         for (let offset = -4; offset <= 4; offset++) {
-            this.add(
-                column + offset,
-                amount * (1 - Math.abs(offset) / 5) * 0.5,
+            const target = column + offset;
+            if (target < 0 || target >= this.depths.length) {
+                continue;
+            }
+            // Less sticks the closer the spot is to what the drift pattern lets it hold.
+            const room = Math.max(
+                0,
+                1 - this.depths[target] / this.capacity(target),
             );
+            this.add(target, amount * (1 - Math.abs(offset) / 5) * 0.5 * room);
         }
     }
 
@@ -129,8 +145,11 @@ export class SnowDrift {
         }
     }
 
-    /** Let thrown snow fly and land, and loose snow slide down slopes. */
-    update(step: number, width: number, height: number): void {
+    /**
+     * Let thrown snow fly and land, the wind reshape the drifts (`wind` is the breeze, positive to the
+     * right) and loose snow slide down slopes.
+     */
+    update(step: number, width: number, height: number, wind: number): void {
         for (let index = this.thrown.length - 1; index >= 0; index--) {
             const snow = this.thrown[index];
             snow.vy += 0.25 * step;
@@ -148,6 +167,22 @@ export class SnowDrift {
                 this.add(column + 1, snow.amount * 0.1);
                 this.thrown.splice(index, 1);
             }
+        }
+
+        // The drift pattern wanders slowly with the wind; snow above what a spot holds blows on downwind.
+        this.shift += wind * 0.05 * step;
+        const downwind = wind >= 0 ? 1 : -1;
+        const strength = Math.min(1, Math.abs(wind));
+        for (let column = 0; column < this.depths.length; column++) {
+            const depth = this.depths[column];
+            const excess = depth - this.capacity(column);
+            let next = depth * (1 - COMPACTION * step);
+            if (excess > 0) {
+                const blown = excess * 0.02 * strength * step;
+                next -= blown;
+                this.add(column + downwind, blown);
+            }
+            this.depths[column] = next;
         }
 
         // Snow only slides where it is steeper than about 30°, so shovelled paths stay open.
@@ -237,6 +272,19 @@ export class SnowDrift {
             (this.depths.length - 1) * COLUMN_WIDTH,
             y(this.depths.length - 1),
         );
+    }
+
+    /** How much snow a column holds at most right now: rolling drifts of a few sizes, 25–100 %. */
+    private capacity(column: number): number {
+        const x = column * COLUMN_WIDTH - this.shift;
+        const [first, second, third] = this.phases;
+        const shape =
+            0.62 +
+            0.22 * Math.sin(x / 96 + first) +
+            0.11 * Math.sin(x / 37 + second) +
+            0.05 * Math.sin(x / 15 + third);
+
+        return MAX_DEPTH * Math.min(1, Math.max(0.25, shape));
     }
 
     private column(x: number): number {

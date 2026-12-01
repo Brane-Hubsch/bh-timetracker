@@ -437,7 +437,7 @@ export function SeasonalEffects() {
                 }
 
                 if (hasDrift) {
-                    drift.update(step, width, height);
+                    drift.update(step, width, height, wind);
                     drift.draw(context, width, height, isDark);
                 }
             }
