@@ -18,7 +18,7 @@ class SettingsOverlayResponse extends Modal
 {
     private const array BACKGROUND_ROUTES = [
         'dashboard', 'time.index', 'time.list', 'reports.summary',
-        'reports.detailed', 'reports.projects', 'team.index', 'tags.index',
+        'reports.detailed', 'team.index', 'tags.index',
         'clients.index', 'clients.show', 'projects.index', 'projects.show',
     ];
 

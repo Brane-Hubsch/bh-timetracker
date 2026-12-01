@@ -268,14 +268,10 @@ it('validates report filters', function (array $query, string $field) {
     'unknown grouping' => [['group' => 'colour'], 'group'],
 ]);
 
-it('shows project follow-up', function () {
+it('no longer serves the project follow-up report', function () {
     $this->actingAs($this->member)
-        ->get(reportRoute('reports.projects'))
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('reports/projects')
-            ->has('projects', 1)
-            ->where('projects.0.consumedSeconds', 9000)
-            ->where('projects.0.percent', 25));
+        ->get("/{$this->slug}/reports/projects")
+        ->assertNotFound();
 });
 
 it('exports the detailed report as CSV for members without amounts', function () {

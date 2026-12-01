@@ -173,12 +173,11 @@ All åtkomst scopas till **aktiv organisation**. Ingen query mot tenant-data uta
 - **Sammanfattning**: period (förval: denna vecka, förra veckan, denna månad, förra månaden, i år, sedan start, anpassad), filter (medlemmar, kunder, projekt, taggar, debitering), gruppering i två nivåer (t.ex. Kund → Projekt, Projekt → Medlem, Medlem → Dag). Visar timmar, debiterbara timmar och belopp. Stapeldiagram per dag/vecka och fördelning per projekt. För hela kalenderår kan diagrammet växla mellan vecka och månad.
   I uppdelningstabellen med andelsstaplar kan användaren flytta måttkolumner med drag och släpp eller via kolumnrubrikens meny. Ordningen sparas per användare i webbläsaren.
 - **Detaljerad**: lista med alla poster enligt filter, sortering, summering.
-- **Projektuppföljning**: alla aktiva projekt med estimat, förbrukat, kvar och procent.
 - **Export**: CSV och XLSX (t.ex. `openspout/openspout`). PDF tillagt i efterhand (se tillägg efter Fas 6).
 - Rapportens filter ligger i URL:en så att den går att bokmärka och dela internt.
 - I tabeller med flyttbara kolumner kan användaren dra i handtagen eller använda flyttmenyn med tangentbord eller pekskärm. Ordningen sparas lokalt per tabell och användare. Identitets- och åtgärdskolumner ligger fast där de behövs.
 - Medlemmar ser endast sin egen tid. Belopp visas endast för ägare/admin.
-- På mobil ligger diagrammet först och går kant i kant. Svep på staplarna eller välj period i rubrikraden. Summorna visas i en rad med snitt per rapportdag. Uppdelning, frånvaro, detaljer och projektuppföljning visas som listor. Filter öppnas som bottenark och export ligger sist på sidan.
+- På mobil ligger diagrammet först och går kant i kant. Svep på staplarna eller välj period i rubrikraden. Summorna visas i en rad med snitt per rapportdag. Uppdelning, frånvaro och detaljer visas som listor. Filter öppnas som bottenark och export ligger sist på sidan.
 - Sammanfattningens diagram har teckenförklaringen under staplarna. För hela kalenderår visas rubriken ”Timmar över tid” med en meny för vecka och månad. För övriga perioder finns diagramrubriken för skärmläsare.
 
 ### 4.7 Startsida (dashboard)
@@ -335,7 +334,7 @@ CRUD + arkivering, projektmedlemmar, timpriser, RateResolver, policies, seeders.
 Actions för tidposter, durationsparser, listvy, formulär (desktop + mobil-drawer), kalendervy (spike → implementation), dashboard.
 
 **Fas 4 – Rapporter** *(klar, se Status nedan)*
-ReportBuilder, sammanfattning, detaljerad, projektuppföljning, CSV/XLSX-export.
+ReportBuilder, sammanfattning, detaljerad rapport och CSV/XLSX-export.
 
 **Fas 5 – MCP** *(klar, se Status nedan)*
 Passport + `laravel/mcp`, alla verktyg i 6.3 med tester, sidan "AI-kopplingar", test mot Claude via tunnel.
@@ -418,7 +417,6 @@ Klar. Byggt:
 - `ReportBuilder` (`app/Services/Reports`) med filter (period, medlemmar, kunder, projekt, debiterbar) och gruppering i två nivåer: kund, projekt, medlem, dag, vecka eller månad. Samma builder ska användas av MCP-verktyget `get_report` i Fas 5.
 - **Sammanfattning** visar först stapeldiagram per dag, vecka eller månad, med teckenförklaringen under, sedan timmar, debiterbara timmar och belopp. Summorna visas som kort på desktop och i en rad på mobil. Uppdelningen med andelsstaplar visas som tabell på desktop och som lista på mobil. Vid gruppering per projekt visas varje projekts andel av tiden i projektets färg.
 - **Detaljerad** rapport är sorterbar på datum, tid, projekt och medlem, med 50 poster per sida och summor.
-- **Projektuppföljning** visar alla aktiva projekt med estimat, förbrukat, kvar och procent.
 - **Export** till CSV och XLSX med `openspout/openspout`, både för sammanfattningen och den detaljerade rapporten.
 - **Projektlistan** visar på desktop kod, kund, debitering, timpris (bara för den som får se priser), synlighet, budget i timmar och rapporterad tid. Budgeten visar också förbrukad andel och ett streck om estimat saknas. På mobil ligger listan kant i kant direkt under rubrikraden. Varje rad visar projektnamn med lås för privata projekt, kund och kod, rapporterad tid och en budgetstapel när det finns ett estimat. Listan filtreras på sök, kund, debitering (`billable=1/0`) och aktiva/arkiverade. Filtren ligger i URL:en. MCP-verktyget `list_projects` tar samma filter (`billable`).
 - **Projektsidan** visar debiterbara timmar och belopp, tid per medlem och timmar per vecka för de senaste 12 veckorna. **Kundsidan** visar tid och belopp per projekt för en vald period. Båda har en länk till rapporten.
@@ -432,7 +430,6 @@ Avvikelser och förtydliganden:
 - **Perioder** räknas i användarens tidszon, och en post räknas till den dag den startar.
 - **Behörighet:**
   - Medlemmar ser bara sin egen tid i sammanfattning, detaljerad rapport och export, oavsett filter i URL:en. Belopp och timpriser visas bara för ägare/admin.
-  - Projektuppföljningen visar summerad tid för alla medlemmar på de projekt man har åtkomst till, på samma sätt som projektsidans förbrukning sedan Fas 3. Ingen per-person-uppdelning visas för medlemmar.
   - Tid per medlem och vecka på projektsidan visas bara för ägare/admin.
 - **Medlemsfiltret** innehåller även inaktiverade medlemmar (märkta "inaktiv"), eftersom deras historik finns kvar i rapporterna.
 - **Export:**
@@ -471,7 +468,7 @@ Avvikelser och förtydliganden:
 - **Verktygens svar och felmeddelanden är på engelska**, eftersom de läses av AI:n och inte är UI. AI:n svarar på användarens språk.
 - **Gränser:** `create_time_entries` tar högst 50 poster per anrop (allt eller inget). `list_time_entries` returnerar högst 500 poster och säger till när listan är avkortad.
 - **Ta bort** kan inte ångras via MCP; ångra finns bara i webbens notis.
-- **`get_project_status`** visar förbrukad tid för alla på projekt man har åtkomst till, på samma sätt som projektuppföljningen.
+- **`get_project_status`** visar förbrukad tid för alla på projekt man har åtkomst till, på samma sätt som projektsidan.
 - **Rättning av inloggningsflödet:** om en användare loggar in mitt i en OAuth-godkännande (även via passkey-förslaget efter inloggning) kommer hen tillbaka till godkännandesidan. Den sidan laddas alltid som en hel sida, eftersom Passport skickar vidare till klientens domän.
 - **Tidstolkning:** webbformuläret och MCP använder samma klass (`LocalTimes`) för att tolka lokal tid.
 

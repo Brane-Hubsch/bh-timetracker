@@ -25,7 +25,7 @@ use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 /**
- * Reports: summary, detailed list, project follow-up and exports. Owners and admins see everyone's
+ * Reports: summary, detailed list and exports. Owners and admins see everyone's
  * time and amounts; members only their own time and no amounts (enforced by ReportFilters).
  */
 class ReportController extends Controller
@@ -67,15 +67,6 @@ class ReportController extends Controller
                 ->detailed($filters, $request->sort(), $request->direction())
                 ->through(fn (TimeEntry $entry) => $this->reports->row($entry, $filters)),
             'totals' => $this->reports->totalsFor($filters, includeReportedDays: true),
-        ]);
-    }
-
-    public function projects(#[CurrentUser] User $user): Response
-    {
-        $organization = $this->currentOrganization->getOrFail();
-
-        return Inertia::render('reports/projects', [
-            'projects' => $this->reports->projectFollowUp($organization, $user),
         ]);
     }
 
