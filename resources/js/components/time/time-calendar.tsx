@@ -1211,7 +1211,7 @@ export function TimeCalendar({
                                         </div>
                                     )}
                                 </div>
-                                <div className="time-calendar-entry-duration flex h-3.5 shrink-0 items-center justify-end gap-0.5 text-[11px]/3.5 font-medium text-muted tabular-nums">
+                                <div className="time-calendar-entry-duration flex h-3.5 shrink-0 items-center justify-end gap-1.5 text-[11px]/3.5 font-medium text-muted tabular-nums">
                                     {entry?.isBillable && (
                                         <Banknote
                                             role="img"
