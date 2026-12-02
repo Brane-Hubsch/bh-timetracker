@@ -68,13 +68,16 @@ class TimeEntryPresenter
     }
 
     /**
-     * The organization's ten most recently used tags, ordered by the latest time entry start.
+     * The organization's ten most recently used tags (last 60 days, like the recent projects),
+     * ordered by the latest time entry start. The period keeps the query on the
+     * (organization_id, started_at) index instead of reading the organization's whole history.
      *
      * @return array<int, string>
      */
     public function recentTags(Organization $organization): array
     {
         $lastUsed = TimeEntry::query()->forOrganization($organization)
+            ->where('time_entries.started_at', '>=', now()->subDays(60))
             ->join('tag_time_entry', 'tag_time_entry.time_entry_id', '=', 'time_entries.id')
             ->select('tag_time_entry.tag_id')
             ->selectRaw('MAX(time_entries.started_at) as last_used_at')
