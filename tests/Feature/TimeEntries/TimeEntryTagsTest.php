@@ -125,7 +125,7 @@ it('shows entry tags and the organization\'s tags on the time page', function ()
             ->where('recentTags', ['Möte']));
 });
 
-it('provides the ten most recently used organization tags as shortcuts', function (string $route) {
+it('provides the ten most recently used organization tags of the last 60 days as shortcuts', function (string $route) {
     $tags = [];
     $entries = TimeEntry::factory()->by($this->member, $this->project);
     $firstDay = CarbonImmutable::parse('2026-11-04 09:00', 'UTC');
@@ -146,6 +146,9 @@ it('provides the ten most recently used organization tags as shortcuts', functio
     $deleted->delete();
 
     Tag::factory()->for($this->organization)->create(['name' => 'Oanvänd']);
+    // Used only more than 60 days ago.
+    $entries->between('2026-09-01 09:00', '2026-09-01 10:00')->create()
+        ->tags()->attach(Tag::factory()->for($this->organization)->create(['name' => 'Gammal']));
     $foreignEntry = TimeEntry::factory()->between('2026-11-18 09:00', '2026-11-18 10:00')->create();
     $foreignEntry->tags()->attach(Tag::factory()->for($foreignEntry->organization)->create(['name' => 'Hemlig']));
 
@@ -153,5 +156,5 @@ it('provides the ten most recently used organization tags as shortcuts', functio
         ->get(tagRoute($route))
         ->assertInertia(fn (Assert $page) => $page
             ->where('recentTags', array_map(fn (int $number) => "Tagg {$number}", [1, ...range(11, 3)]))
-            ->has('tags', 12));
+            ->has('tags', 13));
 })->with(['time.index', 'dashboard']);
