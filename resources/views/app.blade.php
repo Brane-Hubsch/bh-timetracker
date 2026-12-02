@@ -107,7 +107,10 @@
         </x-inertia::head>
     </head>
     <body class="font-sans antialiased">
-        @include('splash')
+        {{-- The public landing page paints straight away; the splash is for starting the app. --}}
+        @if ($page['component'] !== 'welcome')
+            @include('splash')
+        @endif
         <x-inertia::app />
         <div class="mobile-status-bar-tint" aria-hidden="true"></div>
         <div class="settings-status-bar-tint" aria-hidden="true"></div>

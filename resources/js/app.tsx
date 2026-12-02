@@ -75,6 +75,8 @@ void createInertiaApp({
             case name === 'onboarding':
             case name === 'error':
                 return AuthLayout;
+            case name === 'welcome':
+                return undefined;
             default:
                 return AppLayout;
         }

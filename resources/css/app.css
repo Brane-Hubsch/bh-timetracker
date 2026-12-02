@@ -71,6 +71,95 @@
         'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
 }
 
+/* Landing page (pages/welcome.tsx): playful but light motion, only used behind `motion-safe:`. */
+@theme {
+    --animate-welcome-pop: welcome-pop 500ms var(--ease-out-soft) both;
+    --animate-welcome-float: welcome-float 6s ease-in-out infinite;
+    --animate-welcome-grow-x: welcome-grow-x 1200ms var(--ease-out-soft) both;
+    --animate-welcome-grow-y: welcome-grow-y 900ms var(--ease-out-soft) both;
+    --animate-welcome-drag: welcome-drag 3.2s var(--ease-out-soft) infinite;
+    --animate-welcome-cursor: welcome-cursor 3.2s var(--ease-out-soft) infinite;
+
+    @keyframes welcome-pop {
+        from {
+            opacity: 0;
+            transform: scale(0.85);
+        }
+    }
+
+    @keyframes welcome-float {
+        0%,
+        100% {
+            transform: translateY(0);
+        }
+
+        50% {
+            transform: translateY(-8px);
+        }
+    }
+
+    @keyframes welcome-grow-x {
+        from {
+            transform: scaleX(0);
+        }
+    }
+
+    @keyframes welcome-grow-y {
+        from {
+            transform: scaleY(0);
+        }
+    }
+
+    /* Drag across an empty slot: the new entry grows with the cursor, then settles. */
+    @keyframes welcome-drag {
+        0%,
+        10% {
+            height: 0;
+            opacity: 0;
+        }
+
+        15% {
+            height: 0.5rem;
+            opacity: 1;
+        }
+
+        55%,
+        90% {
+            height: 5.5rem;
+            opacity: 1;
+        }
+
+        100% {
+            height: 5.5rem;
+            opacity: 0;
+        }
+    }
+
+    @keyframes welcome-cursor {
+        0%,
+        10% {
+            transform: translateY(0);
+            opacity: 0;
+        }
+
+        15% {
+            transform: translateY(0);
+            opacity: 1;
+        }
+
+        55%,
+        90% {
+            transform: translateY(5.25rem);
+            opacity: 1;
+        }
+
+        100% {
+            transform: translateY(5.25rem);
+            opacity: 0;
+        }
+    }
+}
+
 /* Brand: violet accent on top of HeroUI's default theme. */
 :root {
     --accent: oklch(0.55 0.24 293);
