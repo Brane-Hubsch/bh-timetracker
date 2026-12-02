@@ -27,7 +27,7 @@ class PwaManifestController
             'short_name' => config('app.name'),
             'description' => 'Tidrapportering för team',
             'lang' => 'sv',
-            'start_url' => '/',
+            'start_url' => '/calendar',
             'scope' => '/',
             'display' => 'standalone',
             'background_color' => '#ffffff',

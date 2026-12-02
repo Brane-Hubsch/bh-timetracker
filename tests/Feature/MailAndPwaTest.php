@@ -46,7 +46,7 @@ it('ships a web app manifest with its icons', function () {
         ->assertHeader('Content-Type', 'application/manifest+json')
         ->assertJsonPath('name', 'Example Tracker')
         ->assertJsonPath('short_name', 'Example Tracker')
-        ->assertJsonPath('start_url', '/')
+        ->assertJsonPath('start_url', '/calendar')
         ->assertJsonPath('scope', '/')
         ->assertJsonPath('lang', 'sv')
         ->assertJsonPath('display', 'standalone')
