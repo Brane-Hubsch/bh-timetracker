@@ -139,15 +139,13 @@ export default function TeamIndex({
                             filters={filters}
                             searchLabel={t('Search by name or email')}
                             archivedLabel={deactivatedLabel}
+                            isStatusAttached
                         >
                             {(apply) => (
                                 <SelectField
                                     name="role"
-                                    label={
-                                        <span className="sr-only">
-                                            {t('Role')}
-                                        </span>
-                                    }
+                                    label={t('Role')}
+                                    hideLabel
                                     value={filters.role ?? 'all'}
                                     onChange={(role) =>
                                         apply({
@@ -158,8 +156,8 @@ export default function TeamIndex({
                                         { value: 'all', label: t('All roles') },
                                         ...roles,
                                     ]}
-                                    className="w-full gap-0 sm:w-44"
-                                    triggerClassName="h-9 items-center py-0"
+                                    className="w-full sm:w-44"
+                                    triggerClassName="py-0"
                                 />
                             )}
                         </ListFilters>
