@@ -20,7 +20,7 @@ beforeEach(function () {
     app(AddSwedishHolidays::class)->handle($this->organization, 2026);
     $this->member = User::factory()->withoutOrganization()->create(['name' => 'Anna']);
     $this->organization->members()->attach($this->member, ['role' => OrganizationRole::Member->value]);
-    $this->absence = fn (string $from, string $to, ?int $secondsPerDay = null, AbsenceType $type = AbsenceType::Vacation, ?User $user = null) => new AbsenceData(
+    $this->absence = fn (string $from, string $to, ?int $secondsPerDay = null, string $type = AbsenceType::Vacation->value, ?User $user = null) => new AbsenceData(
         userId: ($user ?? $this->member)->id,
         type: $type,
         startsOn: CarbonImmutable::parse($from),
@@ -35,14 +35,14 @@ it('registers absence over a period, counting working days only', function () {
     $absence = app(CreateAbsence::class)->handle($this->organization, ($this->absence)('2026-12-21', '2026-12-31'));
     $time = AbsenceTime::for(CarbonImmutable::parse('2026-12-21'), CarbonImmutable::parse('2026-12-31'), null, $this->organization->workday_seconds, HolidayDates::between($this->organization->id, CarbonImmutable::parse('2026-12-21'), CarbonImmutable::parse('2026-12-31')));
 
-    expect($absence->type)->toBe(AbsenceType::Vacation)
+    expect($absence->type)->toBe(AbsenceType::Vacation->value)
         ->and($absence->note)->toBeNull()
         ->and($absence->seconds_per_day)->toBeNull()
         ->and($time)->toBe(['days' => 6, 'seconds' => 6 * 8 * 3600]);
 });
 
 it('registers part of a day, e.g. care of a sick child in the morning', function () {
-    $absence = app(CreateAbsence::class)->handle($this->organization, ($this->absence)('2026-11-23', '2026-11-23', 4 * 3600, AbsenceType::ChildCare));
+    $absence = app(CreateAbsence::class)->handle($this->organization, ($this->absence)('2026-11-23', '2026-11-23', 4 * 3600, AbsenceType::ChildCare->value));
 
     expect($absence->seconds_per_day)->toBe(4 * 3600)
         ->and(AbsenceTime::for(CarbonImmutable::parse('2026-11-23'), CarbonImmutable::parse('2026-11-23'), 4 * 3600, 28800, []))->toBe(['days' => 1, 'seconds' => 4 * 3600]);
@@ -64,14 +64,14 @@ it('rejects periods without working days, backwards periods, overlaps, too many 
     'overlaps another absence' => [fn () => ($this->absence)('2026-11-25', '2026-11-26'), 'starts_on'],
     'more than 24 hours a day' => [fn () => ($this->absence)('2026-11-30', '2026-11-30', 25 * 3600), 'hours_per_day'],
     'longer than a year' => [fn () => ($this->absence)('2026-01-01', '2027-01-05'), 'ends_on'],
-    'someone outside the organization' => [fn () => ($this->absence)('2026-11-30', '2026-11-30', null, AbsenceType::Sick, User::factory()->create()), 'user_id'],
+    'someone outside the organization' => [fn () => ($this->absence)('2026-11-30', '2026-11-30', null, AbsenceType::Sick->value, User::factory()->create()), 'user_id'],
 ]);
 
 it('updates and deletes an absence, and lets it move over its own old days', function () {
     $absence = app(CreateAbsence::class)->handle($this->organization, ($this->absence)('2026-11-23', '2026-11-25'));
 
-    app(UpdateAbsence::class)->handle($absence, ($this->absence)('2026-11-24', '2026-11-27', null, AbsenceType::Sick));
-    expect($absence->fresh()->type)->toBe(AbsenceType::Sick)
+    app(UpdateAbsence::class)->handle($absence, ($this->absence)('2026-11-24', '2026-11-27', null, AbsenceType::Sick->value));
+    expect($absence->fresh()->type)->toBe(AbsenceType::Sick->value)
         ->and($absence->fresh()->ends_on->toDateString())->toBe('2026-11-27');
 
     app(DeleteAbsence::class)->handle($absence);

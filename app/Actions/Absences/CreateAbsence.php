@@ -18,7 +18,7 @@ class CreateAbsence
      */
     public function handle(Organization $organization, AbsenceData $data): Absence
     {
-        return $this->writeAbsence($organization, function () use ($organization, $data): Absence {
+        return $this->writeAbsence($organization, function (Organization $organization) use ($data): Absence {
             $user = $this->validateAbsence($organization, $data);
 
             return Absence::create([

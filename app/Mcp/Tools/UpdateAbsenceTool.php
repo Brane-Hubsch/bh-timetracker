@@ -4,13 +4,11 @@ namespace App\Mcp\Tools;
 
 use App\Actions\Absences\UpdateAbsence;
 use App\Data\AbsenceData;
-use App\Enums\AbsenceType;
 use App\Mcp\Support\McpContext;
 use App\Models\Absence;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -28,7 +26,7 @@ class UpdateAbsenceTool extends TimetrackerTool
     {
         return [
             'id' => $schema->integer()->description('Absence id.')->required(),
-            'type' => $schema->string()->enum(array_column(AbsenceType::cases(), 'value'))->description('New type.'),
+            'type' => $schema->string()->description('New active type code from get_context. Omit to keep the existing type, including an inactive one.'),
             'starts_on' => $schema->string()->description('New first day, YYYY-MM-DD.'),
             'ends_on' => $schema->string()->description('New last day (inclusive), YYYY-MM-DD.'),
             'hours_per_day' => $schema->string()->description('Hours per day, e.g. "4"; null for full days.'),
@@ -41,7 +39,7 @@ class UpdateAbsenceTool extends TimetrackerTool
     {
         $request->validate([
             'id' => ['required', 'integer'],
-            'type' => ['nullable', Rule::enum(AbsenceType::class)],
+            'type' => ['nullable', 'string', 'max:'.Absence::MAX_TYPE_LENGTH],
             'starts_on' => ['nullable', 'date_format:Y-m-d'],
             'ends_on' => ['nullable', 'date_format:Y-m-d'],
             'hours_per_day' => ['nullable', 'max:16'],
@@ -57,7 +55,7 @@ class UpdateAbsenceTool extends TimetrackerTool
 
         $updateAbsence->handle($absence, new AbsenceData(
             userId: $absence->user_id,
-            type: AbsenceType::tryFrom($this->stringArgument($request, 'type') ?? '') ?? $absence->type,
+            type: $this->stringArgument($request, 'type') ?? $absence->type,
             startsOn: $startsOn !== null ? CarbonImmutable::parse($startsOn) : $absence->starts_on->toImmutable(),
             endsOn: $endsOn !== null ? CarbonImmutable::parse($endsOn) : $absence->ends_on->toImmutable(),
             secondsPerDay: $this->provided($request, 'hours_per_day') ? $this->absenceSecondsPerDay($request) : $absence->seconds_per_day,

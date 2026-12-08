@@ -19,6 +19,8 @@ import { ImageUploadField } from '@/components/form/image-upload-field';
 import { NumberInputField } from '@/components/form/number-input-field';
 import { SelectField } from '@/components/form/select-field';
 import Heading from '@/components/heading';
+import { AbsenceTypeManager } from '@/components/organizations/absence-type-manager';
+import type { OrganizationAbsenceType } from '@/components/organizations/absence-type-manager';
 import { HolidayManager } from '@/components/organizations/holiday-manager';
 import type { OrganizationHoliday } from '@/components/organizations/holiday-manager';
 import { TimeZoneField } from '@/components/organizations/timezone-field';
@@ -55,7 +57,13 @@ import type {
 } from '@/types';
 
 type Props = {
-    section: 'general' | 'time' | 'members' | 'holidays' | 'manage';
+    section:
+        | 'general'
+        | 'time'
+        | 'members'
+        | 'holidays'
+        | 'absence-types'
+        | 'manage';
     organization: OrganizationSettings;
     members: OrganizationMember[];
     invitations: OrganizationInvitation[];
@@ -64,6 +72,7 @@ type Props = {
     /** From this year on; for owners and admins only. */
     holidays: OrganizationHoliday[] | null;
     holidayYears: number[];
+    absenceTypes: OrganizationAbsenceType[] | null;
 };
 
 const currencies = ['SEK', 'EUR', 'NOK', 'DKK', 'USD', 'GBP'];
@@ -77,6 +86,7 @@ export default function OrganizationEdit({
     availableRoles,
     holidays,
     holidayYears,
+    absenceTypes,
 }: Props) {
     const { t, numberFormat } = useTranslation();
     const general = section === 'general';
@@ -779,6 +789,14 @@ export default function OrganizationEdit({
                     organizationSlug={organization.slug}
                     holidays={holidays}
                     years={holidayYears}
+                />
+            )}
+
+            {section === 'absence-types' && absenceTypes && (
+                <AbsenceTypeManager
+                    key={organization.id}
+                    organizationSlug={organization.slug}
+                    types={absenceTypes}
                 />
             )}
 

@@ -2,7 +2,6 @@
 
 namespace App\Services\Reports;
 
-use App\Enums\AbsenceType;
 use App\Enums\ReportGrouping;
 use App\Models\Absence;
 use App\Models\Organization;
@@ -11,6 +10,7 @@ use App\Models\Tag;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\AbsenceTime;
+use App\Support\AbsenceTypes;
 use App\Support\HolidayDates;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -228,7 +228,7 @@ class ReportBuilder
                 $seconds = AbsenceTime::for($startsOn, $endsOn, $absence->seconds_per_day, $organization->workday_seconds, $holidays)['seconds'];
                 $member = $members[$absence->user_id] ?? ['id' => $absence->user_id, 'name' => $absence->user->name, 'seconds' => 0, 'types' => []];
                 $member['seconds'] += $seconds;
-                $member['types'][$absence->type->value] = ($member['types'][$absence->type->value] ?? 0) + $seconds;
+                $member['types'][$absence->type] = ($member['types'][$absence->type] ?? 0) + $seconds;
                 $members[$absence->user_id] = $member;
             }
         }
@@ -237,7 +237,7 @@ class ReportBuilder
 
         return [
             'workdaySeconds' => $organization->workday_seconds,
-            'types' => AbsenceType::options(),
+            'types' => AbsenceTypes::options($organization),
             'members' => array_values(array_filter($members, fn (array $member) => $member['seconds'] > 0)),
         ];
     }

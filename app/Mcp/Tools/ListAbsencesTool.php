@@ -2,12 +2,12 @@
 
 namespace App\Mcp\Tools;
 
-use App\Enums\AbsenceType;
 use App\Enums\OrganizationPermission;
 use App\Enums\ReportPeriod;
 use App\Mcp\Support\Lookup;
 use App\Mcp\Support\McpContext;
 use App\Models\Absence;
+use App\Support\AbsenceTypes;
 use App\Support\HolidayDates;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -23,7 +23,7 @@ class ListAbsencesTool extends TimetrackerTool
 {
     protected string $name = 'list_absences';
 
-    protected string $description = 'List absence (vacation, care of a sick child, sick leave, parental leave, leave of absence, other) that overlaps a period (default: this month), with working days and hours. Defaults to the user\'s own absence. "all" lists everyone: owners and admins see everything, members see colleagues only as off (name and dates, no type or note). Use get_report for absence days per member and type.';
+    protected string $description = 'List absence that overlaps a period (default: this month), with working days and hours. Defaults to the user\'s own absence. "all" lists everyone: owners and admins see everything, members see colleagues only as off (name and dates, no type or note). Use get_report for absence days per member and type.';
 
     public function __construct(private readonly Lookup $lookup)
     {
@@ -35,15 +35,15 @@ class ListAbsencesTool extends TimetrackerTool
         return [
             ...$this->periodArguments($schema),
             'member' => $schema->string()->description('Member id, email or name (owners/admins), or "all". Default: the user.'),
-            'type' => $schema->string()->enum(array_column(AbsenceType::cases(), 'value'))->description('Only this type of absence.'),
+            'type' => $schema->string()->description('Only this type code. Active and inactive codes are available in get_context.'),
             'organization' => $this->organizationArgument($schema),
         ];
     }
 
     public function handle(Request $request): ResponseFactory
     {
-        $request->validate([...$this->periodRules(), 'type' => ['nullable', Rule::enum(AbsenceType::class)]]);
         $context = McpContext::from($request);
+        $request->validate([...$this->periodRules(), 'type' => ['nullable', 'string', Rule::in(array_keys(AbsenceTypes::for($context->organization)))]]);
         [$from, $to] = $this->period($request, $context, ReportPeriod::ThisMonth);
         $member = $this->stringArgument($request, 'member');
         $everyone = $member === 'all';
@@ -52,7 +52,7 @@ class ListAbsencesTool extends TimetrackerTool
             $member === null => $context->user->id,
             default => $this->lookup->member($context, $member)->id,
         };
-        $type = AbsenceType::tryFrom($this->stringArgument($request, 'type') ?? '');
+        $type = $this->stringArgument($request, 'type');
         $canSeeAll = $context->can(OrganizationPermission::ManageTeamTime);
 
         $absences = Absence::query()

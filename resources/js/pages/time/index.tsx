@@ -194,7 +194,7 @@ export default function TimeIndex({
     const newAbsence = (startsOn: string, endsOn = startsOn) =>
         setAbsenceDraft({
             userId: member.id,
-            type: 'vacation',
+            type: absenceTypes[0]?.value ?? '',
             startsOn,
             endsOn,
             hoursPerDay: '',

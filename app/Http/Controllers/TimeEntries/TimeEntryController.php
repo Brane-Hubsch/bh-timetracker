@@ -8,7 +8,6 @@ use App\Actions\TimeEntries\DeleteTimeEntry;
 use App\Actions\TimeEntries\RescheduleTimeEntry;
 use App\Actions\TimeEntries\RestoreTimeEntry;
 use App\Actions\TimeEntries\UpdateTimeEntry;
-use App\Enums\AbsenceType;
 use App\Enums\OrganizationPermission;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\TimeEntries\CopyTimeEntriesRequest;
@@ -21,6 +20,7 @@ use App\Models\Organization;
 use App\Models\TimeEntry;
 use App\Models\User;
 use App\Support\AbsencePresenter;
+use App\Support\AbsenceTypes;
 use App\Support\CurrentOrganization;
 use App\Support\HolidayDates;
 use App\Support\TimeEntryPresenter;
@@ -108,7 +108,7 @@ class TimeEntryController extends Controller
             ) * ($membership->workday_seconds ?? $organization->workday_seconds) : null,
             'timezone' => $timezone,
             'entries' => $entries->map(fn (TimeEntry $entry) => $this->presenter->entry($entry, $timezone)),
-            'absences' => $weekAbsences->where('user_id', $member->id)->values()->map(fn (Absence $absence) => AbsencePresenter::absence($absence)),
+            'absences' => $weekAbsences->where('user_id', $member->id)->values()->map(fn (Absence $absence) => AbsencePresenter::absence($absence, $organization)),
             'colleaguesOff' => $weekAbsences->where('user_id', '!=', $member->id)->values()->map(fn (Absence $absence) => AbsencePresenter::colleagueOff($absence)),
             ...$absenceOptions,
             'calendarHolidays' => fn () => $organization->holidays()
@@ -325,7 +325,7 @@ class TimeEntryController extends Controller
     private function absenceOptions(Organization $organization, User $user, CarbonImmutable $date): array
     {
         return [
-            'absenceTypes' => AbsenceType::options(),
+            'absenceTypes' => AbsenceTypes::options($organization, activeOnly: true),
             'recentAbsenceTypes' => AbsencePresenter::recentTypes($organization, $user),
             'workdaySeconds' => $organization->workday_seconds,
             // The absence dialog counts working days around the initial date.

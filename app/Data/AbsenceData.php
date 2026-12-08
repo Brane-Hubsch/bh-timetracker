@@ -2,7 +2,6 @@
 
 namespace App\Data;
 
-use App\Enums\AbsenceType;
 use Carbon\CarbonImmutable;
 
 /**
@@ -12,7 +11,7 @@ readonly class AbsenceData
 {
     public function __construct(
         public int $userId,
-        public AbsenceType $type,
+        public string $type,
         public CarbonImmutable $startsOn,
         public CarbonImmutable $endsOn,
         /** Null for full working days. */

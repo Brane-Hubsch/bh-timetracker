@@ -4,6 +4,7 @@ namespace App\Actions\Absences;
 
 use App\Data\AbsenceData;
 use App\Models\Absence;
+use App\Models\Organization;
 
 class RestoreAbsence
 {
@@ -15,16 +16,16 @@ class RestoreAbsence
             return $absence;
         }
 
-        return $this->writeAbsence($absence->organization, function () use ($absence): Absence {
+        return $this->writeAbsence($absence->organization, function (Organization $organization) use ($absence): Absence {
             $current = Absence::query()
-                ->forOrganization($absence->organization)
+                ->forOrganization($organization)
                 ->withTrashed()
                 ->where('user_id', $absence->user_id)
                 ->lockForUpdate()
                 ->findOrFail($absence->id);
 
             if ($current->trashed()) {
-                $this->validateAbsence($absence->organization, new AbsenceData(
+                $this->validateAbsence($organization, new AbsenceData(
                     userId: $current->user_id,
                     type: $current->type,
                     startsOn: $current->starts_on->toImmutable(),

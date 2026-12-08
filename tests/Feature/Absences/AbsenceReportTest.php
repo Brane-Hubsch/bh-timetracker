@@ -18,9 +18,9 @@ beforeEach(function () {
 
     // Anna: vacation Mon 21 Dec – Fri 8 Jan (only December is in the report) and half a day of VAB.
     Absence::factory()->by($this->member, $this->organization)->create(['starts_on' => '2026-12-21', 'ends_on' => '2027-01-08']);
-    Absence::factory()->by($this->member, $this->organization)->create(['type' => AbsenceType::ChildCare, 'starts_on' => '2026-12-02', 'ends_on' => '2026-12-02', 'seconds_per_day' => 4 * 3600]);
+    Absence::factory()->by($this->member, $this->organization)->create(['type' => AbsenceType::ChildCare->value, 'starts_on' => '2026-12-02', 'ends_on' => '2026-12-02', 'seconds_per_day' => 4 * 3600]);
     // Olivia: sick a day in December, and vacation in November that falls outside the period.
-    Absence::factory()->by($this->owner, $this->organization)->create(['type' => AbsenceType::Sick, 'starts_on' => '2026-12-07', 'ends_on' => '2026-12-07']);
+    Absence::factory()->by($this->owner, $this->organization)->create(['type' => AbsenceType::Sick->value, 'starts_on' => '2026-12-07', 'ends_on' => '2026-12-07']);
     Absence::factory()->by($this->owner, $this->organization)->create(['starts_on' => '2026-11-02', 'ends_on' => '2026-11-06']);
 
     $this->report = fn (array $query = []) => route('reports.summary', [

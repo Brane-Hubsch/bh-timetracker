@@ -79,13 +79,7 @@ export type RunningTimer = {
     isLong: boolean;
 };
 
-export type AbsenceType =
-    | 'vacation'
-    | 'child_care'
-    | 'sick'
-    | 'parental_leave'
-    | 'leave_of_absence'
-    | 'other';
+export type AbsenceType = string;
 
 export type AbsenceTypeOption = { value: AbsenceType; label: string };
 
@@ -116,6 +110,7 @@ export type AbsenceDraft = {
     id?: number;
     userId: number;
     type: AbsenceType;
+    typeLabel?: string;
     startsOn: string;
     endsOn: string;
     hoursPerDay: string;

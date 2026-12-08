@@ -4,6 +4,7 @@ namespace App\Actions\Absences;
 
 use App\Data\AbsenceData;
 use App\Models\Absence;
+use App\Models\Organization;
 use Illuminate\Validation\ValidationException;
 
 class UpdateAbsence
@@ -17,17 +18,17 @@ class UpdateAbsence
      */
     public function handle(Absence $absence, AbsenceData $data): Absence
     {
-        return $this->writeAbsence($absence->organization, function () use ($absence, $data): Absence {
-            Absence::query()
-                ->forOrganization($absence->organization)
+        return $this->writeAbsence($absence->organization, function (Organization $organization) use ($absence, $data): Absence {
+            $current = Absence::query()
+                ->forOrganization($organization)
                 ->where('user_id', $absence->user_id)
                 ->lockForUpdate()
-                ->findOrFail($absence->id, ['id']);
+                ->findOrFail($absence->id);
 
-            $user = $this->validateAbsence($absence->organization, $data, $absence);
+            $user = $this->validateAbsence($organization, $data, $current);
             $note = trim((string) $data->note);
 
-            $absence->update([
+            $current->update([
                 'user_id' => $user->id,
                 'type' => $data->type,
                 'starts_on' => $data->startsOn->toDateString(),
@@ -36,7 +37,7 @@ class UpdateAbsence
                 'note' => $note === '' ? null : $note,
             ]);
 
-            return $absence;
+            return $current;
         });
     }
 }

@@ -34,7 +34,7 @@ it('lets members register their own absence, full days or hours per day', functi
     expect($absences)->toHaveCount(2)
         ->and($absences[0]->user_id)->toBe($this->member->id)
         ->and($absences[0]->seconds_per_day)->toBeNull()
-        ->and($absences[1]->type)->toBe(AbsenceType::ChildCare)
+        ->and($absences[1]->type)->toBe(AbsenceType::ChildCare->value)
         ->and($absences[1]->seconds_per_day)->toBe((int) (4.5 * 3600));
 
     $this->post(route('absences.store', $this->slug), ($this->payload)(['starts_on' => '2026-11-30', 'ends_on' => '2026-11-30', 'hours_per_day' => 'mycket']))
@@ -63,7 +63,7 @@ it('updates and deletes absence for those allowed', function () {
         ->patch(route('absences.update', [$this->slug, $own]), ($this->payload)(['type' => 'sick', 'ends_on' => '2026-11-26']))
         ->assertSessionHasNoErrors()
         ->assertInertiaFlash('faviconSpin', true);
-    expect($own->fresh()->type)->toBe(AbsenceType::Sick);
+    expect($own->fresh()->type)->toBe(AbsenceType::Sick->value);
 
     $this->delete(route('absences.destroy', [$this->slug, $owners]))->assertForbidden();
     $this->delete(route('absences.destroy', [$this->slug, $own]))->assertRedirect();
@@ -73,7 +73,7 @@ it('updates and deletes absence for those allowed', function () {
 
 it('restores the same absence from the delete toast for the member or an owner', function (string $actor) {
     $absence = Absence::factory()->by($this->member, $this->organization)->create([
-        'type' => AbsenceType::ChildCare,
+        'type' => AbsenceType::ChildCare->value,
         'seconds_per_day' => 16200,
         'note' => 'Halvdagar',
     ]);
@@ -138,8 +138,8 @@ it('does not reach another organization\'s absence', function () {
 });
 
 it('shows the member\'s absence in the calendar, and colleagues only as off', function () {
-    Absence::factory()->by($this->member, $this->organization)->create(['type' => AbsenceType::Sick, 'note' => 'Influensa']);
-    Absence::factory()->by($this->owner, $this->organization)->create(['type' => AbsenceType::ParentalLeave, 'starts_on' => '2026-11-26', 'ends_on' => '2026-11-27', 'note' => 'Privat']);
+    Absence::factory()->by($this->member, $this->organization)->create(['type' => AbsenceType::Sick->value, 'note' => 'Influensa']);
+    Absence::factory()->by($this->owner, $this->organization)->create(['type' => AbsenceType::ParentalLeave->value, 'starts_on' => '2026-11-26', 'ends_on' => '2026-11-27', 'note' => 'Privat']);
     // Another week and a deactivated colleague don't show.
     Absence::factory()->by($this->owner, $this->organization)->create(['starts_on' => '2026-12-07', 'ends_on' => '2026-12-08']);
     $gone = User::factory()->withoutOrganization()->create();
@@ -167,14 +167,14 @@ it('suggests distinct types from the signed-in member’s own organization histo
     $own = Absence::factory()->by($this->owner, $this->organization);
 
     foreach (AbsenceType::cases() as $offset => $type) {
-        $own->create(['type' => $type, 'updated_at' => now()->addMinutes($offset)]);
+        $own->create(['type' => $type->value, 'updated_at' => now()->addMinutes($offset)]);
     }
 
-    $own->create(['type' => AbsenceType::Sick, 'updated_at' => now()->addHour()]);
+    $own->create(['type' => AbsenceType::Sick->value, 'updated_at' => now()->addHour()]);
     Absence::factory()->by($this->member, $this->organization)
-        ->create(['type' => AbsenceType::Vacation, 'updated_at' => now()->addDay()]);
+        ->create(['type' => AbsenceType::Vacation->value, 'updated_at' => now()->addDay()]);
     Absence::factory()->by($this->owner, Organization::factory()->create())
-        ->create(['type' => AbsenceType::ChildCare, 'updated_at' => now()->addDay()]);
+        ->create(['type' => AbsenceType::ChildCare->value, 'updated_at' => now()->addDay()]);
 
     $this->actingAs($this->owner)
         ->get(route('time.index', [$this->slug, 'date' => '2026-12-07', 'user' => $this->member->id]))

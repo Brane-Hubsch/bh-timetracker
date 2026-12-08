@@ -21,7 +21,7 @@ class AbsenceFactory extends Factory
         return [
             'organization_id' => Organization::factory(),
             'user_id' => User::factory(),
-            'type' => AbsenceType::Vacation,
+            'type' => AbsenceType::Vacation->value,
             'starts_on' => '2026-11-23',
             'ends_on' => '2026-11-25',
             'seconds_per_day' => null,

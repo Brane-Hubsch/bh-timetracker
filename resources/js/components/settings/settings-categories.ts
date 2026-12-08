@@ -223,6 +223,12 @@ export function settingsCategories(
                       href: edit('holidays'),
                       icon: CalendarDays,
                   },
+                  {
+                      id: 'absence-types',
+                      label: 'Absence types',
+                      href: edit('absence-types'),
+                      icon: CalendarDays,
+                  },
               ]
             : []),
         ...(permissions?.canManageClients &&

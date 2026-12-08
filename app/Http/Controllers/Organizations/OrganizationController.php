@@ -17,6 +17,7 @@ use App\Models\Holiday;
 use App\Models\Membership;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\AbsenceTypes;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -61,8 +62,8 @@ class OrganizationController extends Controller
         $accent = $organization->accent;
         $section = $request->string('section', $request->boolean('invite') ? 'members' : 'general')->value();
 
-        abort_unless(in_array($section, ['general', 'time', 'members', 'holidays', 'manage'], true), 404);
-        abort_if(in_array($section, ['time', 'holidays'], true) && ! $permissions->canUpdateOrganization, 403);
+        abort_unless(in_array($section, ['general', 'time', 'members', 'holidays', 'absence-types', 'manage'], true), 404);
+        abort_if(in_array($section, ['time', 'holidays', 'absence-types'], true) && ! $permissions->canUpdateOrganization, 403);
         abort_if($section === 'manage' && ! $permissions->canDeleteOrganization, 403);
 
         return new SettingsOverlayResponse('organizations/edit', [
@@ -112,6 +113,7 @@ class OrganizationController extends Controller
                     ->get()
                     ->map(fn (Holiday $holiday) => ['id' => $holiday->id, 'date' => $holiday->date->toDateString(), 'name' => $holiday->name])
                 : null,
+            'absenceTypes' => $section === 'absence-types' ? AbsenceTypes::catalog($organization) : null,
             'holidayYears' => range((int) now($organization->timezone)->format('Y'), (int) now($organization->timezone)->format('Y') + 2),
             'permissions' => $permissions,
             'availableRoles' => OrganizationRole::assignable(),
