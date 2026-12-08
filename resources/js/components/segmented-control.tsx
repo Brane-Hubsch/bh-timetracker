@@ -44,8 +44,8 @@ export function SegmentedControl<T extends string>({
                 }
             }}
             isDetached={!isAttached}
-            fullWidth={isAttached && fullWidth}
             size={isAttached ? 'md' : 'sm'}
+            fullWidth={isAttached && fullWidth}
             className={
                 isAttached
                     ? className
@@ -63,7 +63,9 @@ export function SegmentedControl<T extends string>({
                             : `rounded-full bg-transparent transition-colors duration-200 data-[selected=true]:bg-segment data-[selected=true]:shadow-sm ${fullWidth ? 'h-8 w-full min-w-0 justify-center px-0.5 text-[clamp(0.75rem,3.6vw,0.875rem)] font-normal whitespace-nowrap text-muted data-[selected=true]:font-medium data-[selected=true]:text-foreground' : 'px-3 text-foreground data-[selected=true]:text-accent-soft-foreground'}`
                     }
                 >
-                    {isAttached && index > 0 && <ToggleButtonGroup.Separator />}
+                    {isAttached && index > 0 && (
+                        <ToggleButtonGroup.Separator className="text-default-foreground" />
+                    )}
                     {option.label}
                 </ToggleButton>
             ))}

@@ -154,17 +154,15 @@ function DesktopProjects({
             <ListFilters
                 filters={filters}
                 className="sm:flex-wrap xl:flex-nowrap"
+                isStatusAttached
             >
                 {(apply) => (
                     <>
                         {clients.length > 0 && (
                             <SelectField
                                 name="client"
-                                label={
-                                    <span className="sr-only">
-                                        {t('Client')}
-                                    </span>
-                                }
+                                label={t('Client')}
+                                hideLabel
                                 value={
                                     filters.client
                                         ? String(filters.client)
@@ -183,13 +181,13 @@ function DesktopProjects({
                                     })),
                                 ]}
                                 className="w-full sm:w-56"
+                                triggerClassName="py-0"
                             />
                         )}
                         <SelectField
                             name="billable"
-                            label={
-                                <span className="sr-only">{t('Billing')}</span>
-                            }
+                            label={t('Billing')}
+                            hideLabel
                             value={filters.billable ?? ALL}
                             onChange={(value) =>
                                 apply({
@@ -208,6 +206,7 @@ function DesktopProjects({
                                 },
                             ]}
                             className="w-full sm:w-56"
+                            triggerClassName="py-0"
                             data-test="project-billable-filter"
                         />
                     </>

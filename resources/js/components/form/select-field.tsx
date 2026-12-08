@@ -10,6 +10,7 @@ export type SelectOption = {
 type SelectFieldProps<Option extends SelectOption> = {
     name: string;
     label: ReactNode;
+    hideLabel?: boolean;
     options: Option[];
     renderOption?: (option: Option) => ReactNode;
     error?: string;
@@ -34,6 +35,7 @@ type SelectFieldProps<Option extends SelectOption> = {
 export function SelectField<Option extends SelectOption>({
     name,
     label,
+    hideLabel = false,
     options,
     renderOption,
     error,
@@ -64,7 +66,7 @@ export function SelectField<Option extends SelectOption>({
             className={className ?? 'w-full'}
             data-test={dataTest}
         >
-            <Label>{label}</Label>
+            <Label className={hideLabel ? 'sr-only' : undefined}>{label}</Label>
             <Select.Trigger
                 aria-label={triggerAriaLabel}
                 className={`min-w-0 ${triggerClassName ?? ''}`}
