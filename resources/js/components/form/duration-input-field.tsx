@@ -4,6 +4,7 @@ import { useRef } from 'react';
 import { TimePicker, useTimePickerField } from '@/components/form/time-picker';
 import { useTranslation } from '@/lib/i18n';
 import { formatDuration, parseDuration } from '@/lib/time';
+import { cn } from '@/lib/utils';
 
 type Props = {
     label: string;
@@ -65,7 +66,10 @@ export function DurationInputField({
                 >
                     <InputGroup.Input
                         ref={input}
-                        className="min-w-0 pe-0 max-sm:ps-2 max-sm:text-sm"
+                        className={cn(
+                            'min-w-0 pe-0 max-sm:ps-2',
+                            suffix && 'max-sm:text-sm',
+                        )}
                         placeholder={placeholder}
                         data-test={dataTest}
                     />
