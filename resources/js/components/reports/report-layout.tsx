@@ -67,17 +67,22 @@ export function ReportLayout({
 
             <div className="grid min-w-0 grid-cols-1 md:gap-4">
                 {isDesktop ? (
-                    <div className="grid gap-3 max-md:hidden">
-                        <Heading title={t('Reports')} actions={actions} />
-                        <SegmentedControl
-                            aria-label={t('Report type')}
-                            className="justify-self-start"
-                            isAttached
-                            options={options}
-                            value={current}
-                            onChange={open}
-                        />
-                    </div>
+                    <Heading
+                        title={t('Reports')}
+                        className="items-center max-md:hidden"
+                        actions={
+                            <div className="flex shrink-0 items-center gap-2">
+                                {actions}
+                                <SegmentedControl
+                                    aria-label={t('Report type')}
+                                    isAttached
+                                    options={options}
+                                    value={current}
+                                    onChange={open}
+                                />
+                            </div>
+                        }
+                    />
                 ) : (
                     <MobilePageHeader className="grid grid-cols-1 pb-3! md:hidden">
                         <div className="flex min-h-[38px] min-w-0 items-center gap-2">
