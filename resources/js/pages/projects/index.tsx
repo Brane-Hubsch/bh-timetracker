@@ -154,6 +154,7 @@ function DesktopProjects({
             <ListFilters
                 filters={filters}
                 className="sm:flex-wrap xl:flex-nowrap"
+                isStatusAttached
             >
                 {(apply) => (
                     <>

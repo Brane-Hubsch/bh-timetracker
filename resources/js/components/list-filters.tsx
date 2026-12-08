@@ -18,6 +18,7 @@ type Props = {
     className?: string;
     searchLabel?: string;
     archivedLabel?: string;
+    isStatusAttached?: boolean;
 };
 
 /**
@@ -29,6 +30,7 @@ export function ListFilters({
     className,
     searchLabel,
     archivedLabel,
+    isStatusAttached,
 }: Props) {
     const { t } = useTranslation();
     const [search, setSearch] = useState(filters.search ?? '');
@@ -89,6 +91,7 @@ export function ListFilters({
 
             <SegmentedControl
                 aria-label={t('Status')}
+                isAttached={isStatusAttached}
                 value={filters.status === 'archived' ? 'archived' : 'active'}
                 onChange={(status) => apply({ status })}
                 options={[
