@@ -137,6 +137,7 @@ export default function TeamIndex({
                         />
                         <ListFilters
                             filters={filters}
+                            className="min-w-0 *:data-[slot=search-field]:min-w-0 **:data-[slot=search-field-input]:min-w-0"
                             searchLabel={t('Search by name or email')}
                             archivedLabel={deactivatedLabel}
                             isStatusAttached
