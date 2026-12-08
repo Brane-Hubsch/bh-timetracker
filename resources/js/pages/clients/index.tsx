@@ -71,7 +71,7 @@ export default function ClientsIndex({
                                 </Button>
                             }
                         />
-                        <ListFilters filters={filters} />
+                        <ListFilters filters={filters} isStatusAttached />
                     </>
                 ) : (
                     <MobileListHeader
