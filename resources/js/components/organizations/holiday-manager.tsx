@@ -83,7 +83,8 @@ export function HolidayManager({ organizationSlug, holidays, years }: Props) {
                 <div className="flex flex-wrap items-center gap-2">
                     <SelectField
                         name="year"
-                        label={<span className="sr-only">{t('Year')}</span>}
+                        label={t('Year')}
+                        hideLabel
                         value={year}
                         onChange={setYear}
                         options={years.map((option) => ({
@@ -91,6 +92,7 @@ export function HolidayManager({ organizationSlug, holidays, years }: Props) {
                             label: String(option),
                         }))}
                         className="w-24 sm:w-28"
+                        triggerClassName="h-10 py-0 md:h-9"
                     />
                     <Button
                         variant="secondary"
