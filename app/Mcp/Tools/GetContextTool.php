@@ -2,12 +2,12 @@
 
 namespace App\Mcp\Tools;
 
-use App\Enums\AbsenceType;
 use App\Enums\OrganizationPermission;
 use App\Mcp\Support\McpContext;
 use App\Models\Organization;
 use App\Models\RunningTimer;
 use App\Models\Tag;
+use App\Support\AbsenceTypes;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -64,7 +64,8 @@ class GetContextTool extends TimetrackerTool
                     'see_rates_and_amounts' => $context->can(OrganizationPermission::ViewRates),
                 ],
             ],
-            'absence_types' => array_column(AbsenceType::cases(), 'value'),
+            'absence_types' => array_column(AbsenceTypes::options($context->organization, activeOnly: true), 'value'),
+            'absence_type_options' => AbsenceTypes::catalog($context->organization),
             // The user's running timer (in any of their organizations), or null.
             'timer' => ($timer = RunningTimer::runningFor($user)) ? $this->timer($timer, $context) : null,
             // Existing tags, to reuse instead of creating near-duplicates.

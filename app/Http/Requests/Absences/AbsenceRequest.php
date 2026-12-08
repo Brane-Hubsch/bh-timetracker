@@ -3,7 +3,6 @@
 namespace App\Http\Requests\Absences;
 
 use App\Data\AbsenceData;
-use App\Enums\AbsenceType;
 use App\Models\Absence;
 use App\Models\User;
 use App\Support\DurationParser;
@@ -11,7 +10,6 @@ use App\Support\NumberFormat;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
@@ -27,7 +25,7 @@ class AbsenceRequest extends FormRequest
     {
         return [
             'user_id' => ['nullable', 'integer'],
-            'type' => ['required', Rule::enum(AbsenceType::class)],
+            'type' => ['required', 'string', 'max:'.Absence::MAX_TYPE_LENGTH],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['required', 'date_format:Y-m-d'],
             'hours_per_day' => ['nullable', 'string', 'max:16'],
@@ -53,7 +51,7 @@ class AbsenceRequest extends FormRequest
     {
         return new AbsenceData(
             userId: $this->filled('user_id') ? $this->integer('user_id') : $defaultUser->id,
-            type: AbsenceType::from($this->string('type')->value()),
+            type: $this->string('type')->value(),
             startsOn: CarbonImmutable::parse($this->string('starts_on')->value()),
             endsOn: CarbonImmutable::parse($this->string('ends_on')->value()),
             secondsPerDay: $this->secondsPerDay(),

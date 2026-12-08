@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property string $timezone
  * @property bool $team_enabled
  * @property int $workday_seconds Length of a full working day (a full day of absence counts as this)
+ * @property array<string, array{name: string|null, active: bool}>|null $absence_type_overrides
  * @property Accent|string|null $accent Brand accent preset or hex colour; null is violet
  * @property string|null $logo_path Uploaded logo (directory in ImageStorage)
  * @property Carbon|null $created_at
@@ -158,6 +159,7 @@ class Organization extends Model
             'default_hourly_rate' => 'integer',
             'week_starts_on' => 'integer',
             'workday_seconds' => 'integer',
+            'absence_type_overrides' => 'array',
             'team_enabled' => 'boolean',
         ];
     }

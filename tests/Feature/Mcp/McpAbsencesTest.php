@@ -1,5 +1,6 @@
 <?php
 
+use App\Actions\Organizations\SaveAbsenceType;
 use App\Enums\AbsenceType;
 use App\Enums\OrganizationRole;
 use App\Mcp\Servers\TimetrackerServer;
@@ -39,6 +40,37 @@ it('tells the workday length and absence types in the context', function () {
         ]);
 });
 
+it('discovers and accepts organization-specific types and can still filter historical absences', function () {
+    $save = app(SaveAbsenceType::class);
+    $save->handle($this->organization, 'Studieledighet');
+    $type = array_key_first($this->organization->refresh()->absence_type_overrides);
+
+    TimetrackerServer::actingAs($this->member)
+        ->tool(GetContextTool::class)->assertOk()
+        ->assertStructuredContentPaths([
+            'absence_types.6' => $type,
+            'absence_type_options.6' => ['value' => $type, 'label' => 'Studieledighet', 'active' => true],
+        ]);
+    TimetrackerServer::actingAs($this->member)
+        ->tool(CreateAbsenceTool::class, ['type' => $type, 'starts_on' => '2026-11-18'])->assertOk()
+        ->assertStructuredContentPath('created.type', $type);
+
+    $save->handle($this->organization, 'Studier', false, $type);
+
+    TimetrackerServer::actingAs($this->member)
+        ->tool(GetContextTool::class)->assertOk()
+        ->assertStructuredContentPaths([
+            'absence_types' => ['vacation', 'child_care', 'sick', 'parental_leave', 'leave_of_absence', 'other'],
+            'absence_type_options.6' => ['value' => $type, 'label' => 'Studier', 'active' => false],
+        ]);
+    TimetrackerServer::actingAs($this->member)
+        ->tool(CreateAbsenceTool::class, ['type' => $type, 'starts_on' => '2026-11-19'])
+        ->assertHasErrors([__('Choose an active absence type for this organization.')]);
+    TimetrackerServer::actingAs($this->member)
+        ->tool(ListAbsencesTool::class, ['type' => $type])->assertOk()
+        ->assertStructuredContentPath('absences.0.type_label', 'Studier');
+});
+
 it('registers the user\'s own absence, full days or hours per day', function () {
     TimetrackerServer::actingAs($this->member)
         ->tool(CreateAbsenceTool::class, ['type' => 'vacation', 'starts_on' => '2026-12-21', 'ends_on' => '2026-12-24', 'note' => 'Jul'])
@@ -47,6 +79,7 @@ it('registers the user\'s own absence, full days or hours per day', function () 
             'id' => Absence::query()->forOrganization($this->organization)->value('id'),
             'member' => ['id' => $this->member->id, 'name' => 'Mia Member'],
             'type' => 'vacation',
+            'type_label' => __('Vacation'),
             'starts_on' => '2026-12-21',
             'ends_on' => '2026-12-24',
             'full_days' => true,
@@ -86,8 +119,8 @@ it('lets owners register absence for members', function () {
 });
 
 it('lists the user\'s absence, and colleagues only as off for members', function () {
-    $own = Absence::factory()->by($this->member, $this->organization)->create(['type' => AbsenceType::Sick, 'starts_on' => '2026-11-16', 'ends_on' => '2026-11-17', 'note' => 'Förkyld']);
-    Absence::factory()->by($this->colleague, $this->organization)->create(['type' => AbsenceType::ParentalLeave, 'starts_on' => '2026-11-26', 'ends_on' => '2026-11-27', 'note' => 'Privat']);
+    $own = Absence::factory()->by($this->member, $this->organization)->create(['type' => AbsenceType::Sick->value, 'starts_on' => '2026-11-16', 'ends_on' => '2026-11-17', 'note' => 'Förkyld']);
+    Absence::factory()->by($this->colleague, $this->organization)->create(['type' => AbsenceType::ParentalLeave->value, 'starts_on' => '2026-11-26', 'ends_on' => '2026-11-27', 'note' => 'Privat']);
     Absence::factory()->by($this->colleague, $this->organization)->create(['starts_on' => '2027-02-01', 'ends_on' => '2027-02-05']);
 
     TimetrackerServer::actingAs($this->member)
@@ -99,6 +132,7 @@ it('lists the user\'s absence, and colleagues only as off for members', function
                 'id' => $own->id,
                 'member' => ['id' => $this->member->id, 'name' => 'Mia Member'],
                 'type' => 'sick',
+                'type_label' => __('Sick'),
                 'starts_on' => '2026-11-16',
                 'ends_on' => '2026-11-17',
                 'full_days' => true,
@@ -148,7 +182,7 @@ it('changes only the given fields of an absence', function () {
         ->tool(UpdateAbsenceTool::class, ['id' => $absence->id, 'type' => 'child_care', 'note' => null])
         ->assertOk();
 
-    expect($absence->fresh())->type->toBe(AbsenceType::ChildCare)->note->toBeNull()->seconds_per_day->toBeNull();
+    expect($absence->fresh())->type->toBe(AbsenceType::ChildCare->value)->note->toBeNull()->seconds_per_day->toBeNull();
 });
 
 it('deletes absence for those allowed, never another organization\'s', function () {
@@ -177,8 +211,8 @@ it('deletes absence for those allowed, never another organization\'s', function 
 
 it('includes absence days per member and type in the report', function () {
     Absence::factory()->by($this->member, $this->organization)->create(['starts_on' => '2026-11-23', 'ends_on' => '2026-11-25']);
-    Absence::factory()->by($this->member, $this->organization)->create(['type' => AbsenceType::ChildCare, 'starts_on' => '2026-11-26', 'ends_on' => '2026-11-26', 'seconds_per_day' => 4 * 3600]);
-    Absence::factory()->by($this->colleague, $this->organization)->create(['type' => AbsenceType::Sick, 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-02']);
+    Absence::factory()->by($this->member, $this->organization)->create(['type' => AbsenceType::ChildCare->value, 'starts_on' => '2026-11-26', 'ends_on' => '2026-11-26', 'seconds_per_day' => 4 * 3600]);
+    Absence::factory()->by($this->colleague, $this->organization)->create(['type' => AbsenceType::Sick->value, 'starts_on' => '2026-11-02', 'ends_on' => '2026-11-02']);
 
     TimetrackerServer::actingAs($this->member)
         ->tool(GetReportTool::class, ['period' => 'this_month'])

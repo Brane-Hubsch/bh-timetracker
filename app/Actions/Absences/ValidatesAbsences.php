@@ -7,6 +7,7 @@ use App\Models\Absence;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\AbsenceTime;
+use App\Support\AbsenceTypes;
 use App\Support\HolidayDates;
 use Closure;
 use Illuminate\Support\Facades\DB;
@@ -18,15 +19,15 @@ use Illuminate\Validation\ValidationException;
 trait ValidatesAbsences
 {
     /**
-     * @param  Closure(): Absence  $write
+     * @param  Closure(Organization): Absence  $write
      */
     protected function writeAbsence(Organization $organization, Closure $write): Absence
     {
         return DB::transaction(function () use ($organization, $write): Absence {
             // Serialize writes that can introduce an overlap, even when no absence exists yet.
-            Organization::query()->whereKey($organization->id)->lockForUpdate()->firstOrFail();
+            $locked = Organization::query()->lockForUpdate()->findOrFail($organization->id);
 
-            return $write();
+            return $write($locked);
         });
     }
 
@@ -40,6 +41,11 @@ trait ValidatesAbsences
 
         if (! $user || ($userChanged && ! $user->belongsToOrganization($organization))) {
             throw ValidationException::withMessages(['user_id' => __('The user is not a member of the organization.')]);
+        }
+
+        if (($userChanged || $data->type !== $existing->type)
+            && ! (AbsenceTypes::for($organization)[$data->type]['active'] ?? false)) {
+            throw ValidationException::withMessages(['type' => __('Choose an active absence type for this organization.')]);
         }
 
         if ($data->endsOn->lessThan($data->startsOn)) {

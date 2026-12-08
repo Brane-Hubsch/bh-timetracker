@@ -759,6 +759,10 @@ export function TimeEntryForm({
                                 <HapticButton
                                     type="submit"
                                     form={isAbsence ? ABSENCE_FORM_ID : FORM_ID}
+                                    isDisabled={
+                                        isAbsence &&
+                                        absence?.absenceTypes.length === 0
+                                    }
                                     isPending={processing}
                                     data-test={
                                         isAbsence
@@ -786,7 +790,7 @@ export function TimeEntryForm({
                             {...absence}
                             draft={{
                                 userId: current.userId,
-                                type: 'vacation',
+                                type: absence.absenceTypes[0]?.value ?? '',
                                 startsOn: current.date,
                                 endsOn: current.date,
                                 hoursPerDay:

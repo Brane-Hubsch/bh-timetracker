@@ -9,6 +9,7 @@ use App\Models\Absence;
 use App\Models\RunningTimer;
 use App\Models\TimeEntry;
 use App\Support\AbsenceTime;
+use App\Support\AbsenceTypes;
 use App\Support\DurationParser;
 use App\Support\HolidayDates;
 use Carbon\CarbonImmutable;
@@ -186,7 +187,8 @@ abstract class TimetrackerTool extends Tool
         return array_filter([
             'id' => $absence->id,
             'member' => ['id' => $absence->user_id, 'name' => $absence->user->name],
-            'type' => $absence->type->value,
+            'type' => $absence->type,
+            'type_label' => AbsenceTypes::label($context->organization, $absence->type),
             'starts_on' => $startsOn->toDateString(),
             'ends_on' => $endsOn->toDateString(),
             'hours_per_day' => $absence->seconds_per_day !== null ? $this->hours($absence->seconds_per_day) : null,

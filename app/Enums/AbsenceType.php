@@ -3,8 +3,7 @@
 namespace App\Enums;
 
 /**
- * Kinds of absence. Colleagues only ever see "off" (ledig); the kind is for the person themselves
- * and for those who manage the team's time.
+ * The default types and their translated labels. Organizations may change them or add their own.
  */
 enum AbsenceType: string
 {
@@ -25,13 +24,5 @@ enum AbsenceType: string
             self::LeaveOfAbsence => __('Leave of absence'),
             self::Other => __('Other absence'),
         };
-    }
-
-    /**
-     * @return list<array{value: string, label: string}>
-     */
-    public static function options(): array
-    {
-        return array_map(fn (self $type) => ['value' => $type->value, 'label' => $type->label()], self::cases());
     }
 }

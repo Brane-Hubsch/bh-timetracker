@@ -98,6 +98,7 @@ export function draftFromAbsence(
         id: absence.id,
         userId: absence.userId,
         type: absence.type,
+        typeLabel: absence.label,
         startsOn: absence.startsOn,
         endsOn: absence.endsOn,
         hoursPerDay:
@@ -125,7 +126,13 @@ export function AbsenceDialog(props: Props) {
             desktopClassName="sm:max-w-[40rem]"
             submitFormId={FORM_ID}
             footer={
-                <AbsenceDialogFooter draft={draft} onClose={props.onClose} />
+                <AbsenceDialogFooter
+                    draft={draft}
+                    onClose={props.onClose}
+                    canSave={
+                        Boolean(draft?.id) || props.absenceTypes.length > 0
+                    }
+                />
             }
         >
             {draft && <AbsenceForm {...props} draft={draft} />}
@@ -136,7 +143,8 @@ export function AbsenceDialog(props: Props) {
 function AbsenceDialogFooter({
     draft,
     onClose,
-}: Pick<Props, 'draft' | 'onClose'>) {
+    canSave,
+}: Pick<Props, 'draft' | 'onClose'> & { canSave: boolean }) {
     const { t } = useTranslation();
     const [isDeleting, setDeleting] = useState(false);
 
@@ -170,6 +178,7 @@ function AbsenceDialogFooter({
                 <HapticButton
                     type="submit"
                     form={FORM_ID}
+                    isDisabled={!canSave}
                     data-test="absence-save"
                 >
                     {t('Save')}
@@ -220,14 +229,22 @@ export function AbsenceForm({
             set({ type });
         }
     };
+    const activeTypes = new Map(
+        absenceTypes.map((option) => [option.value, option]),
+    );
+    const typeOptions =
+        draft.id && !activeTypes.has(draft.type)
+            ? [
+                  { value: draft.type, label: draft.typeLabel ?? draft.type },
+                  ...absenceTypes,
+              ]
+            : absenceTypes;
     const typeSuggestions = [
-        ...new Set([
-            ...recentAbsenceTypes,
-            ...absenceTypes.map(({ value }) => value),
-        ]),
+        ...new Set([...recentAbsenceTypes, ...activeTypes.keys()]),
     ]
+        .filter((value) => activeTypes.has(value))
         .slice(0, 10)
-        .map((value) => absenceTypes.find((option) => option.value === value))
+        .map((value) => activeTypes.get(value))
         .filter((option) => option !== undefined);
     const changeStart = (startsOn: string) => {
         if (startsOn !== values.startsOn) {
@@ -285,6 +302,7 @@ export function AbsenceForm({
 
     const submit = (event: React.FormEvent) => {
         event.preventDefault();
+        if (typeOptions.length === 0) return;
 
         const data = {
             user_id: selectedUserId,
@@ -308,6 +326,14 @@ export function AbsenceForm({
         }
     };
 
+    if (typeOptions.length === 0) {
+        return (
+            <p role="status" className="text-sm text-muted">
+                {t('There are no active absence types in this organization.')}
+            </p>
+        );
+    }
+
     return (
         <form
             id={FORM_ID}
@@ -320,10 +346,8 @@ export function AbsenceForm({
                     name="type"
                     label={t('Type')}
                     value={values.type}
-                    onChange={(type) =>
-                        changeType(type as AbsenceDraft['type'])
-                    }
-                    options={absenceTypes}
+                    onChange={changeType}
+                    options={typeOptions}
                     error={errors.type}
                     isRequired
                     data-test="absence-type"

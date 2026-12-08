@@ -72,7 +72,7 @@ class OrganizationArchive
     {
         $id = $organization->id;
         $this->writeJson($zip, $work, 'organization.json', [[
-            ...$this->record($organization, 'id name slug currency default_hourly_rate week_starts_on timezone team_enabled workday_seconds accent created_at updated_at'),
+            ...$this->record($organization, 'id name slug currency default_hourly_rate week_starts_on timezone team_enabled workday_seconds absence_type_overrides accent created_at updated_at'),
             'logo' => $this->addImage($zip, $work, 'images/organization.webp', $organization->logo_path),
         ]]);
 

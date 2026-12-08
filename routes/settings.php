@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Organizations\OrganizationAbsenceTypeController;
 use App\Http\Controllers\Organizations\OrganizationController;
 use App\Http\Controllers\Organizations\OrganizationExportController;
 use App\Http\Controllers\Organizations\OrganizationHolidayController;
@@ -91,6 +92,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::post('settings/organizations/{organization}/holidays', [OrganizationHolidayController::class, 'store'])->name('organizations.holidays.store');
         Route::post('settings/organizations/{organization}/holidays/swedish', [OrganizationHolidayController::class, 'swedish'])->name('organizations.holidays.swedish');
         Route::delete('settings/organizations/{organization}/holidays/{holiday}', [OrganizationHolidayController::class, 'destroy'])->whereNumber('holiday')->name('organizations.holidays.destroy');
+
+        Route::post('settings/organizations/{organization}/absence-types', [OrganizationAbsenceTypeController::class, 'store'])->name('organizations.absence-types.store');
+        Route::patch('settings/organizations/{organization}/absence-types/{type}', [OrganizationAbsenceTypeController::class, 'update'])->name('organizations.absence-types.update');
 
         Route::post('settings/organizations/{organization}/invitations', [OrganizationInvitationController::class, 'store'])->name('organizations.invitations.store');
         Route::delete('settings/organizations/{organization}/invitations/{invitation}', [OrganizationInvitationController::class, 'destroy'])->name('organizations.invitations.destroy');

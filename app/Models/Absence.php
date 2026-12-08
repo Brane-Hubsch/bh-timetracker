@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\AbsenceType;
 use App\Models\Concerns\BelongsToOrganization;
 use Database\Factories\AbsenceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -19,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $organization_id
  * @property int $user_id
- * @property AbsenceType $type
+ * @property string $type
  * @property Carbon $starts_on
  * @property Carbon $ends_on
  * @property int|null $seconds_per_day Null for full working days
@@ -40,6 +39,8 @@ class Absence extends Model
 
     public const int MAX_NOTE_LENGTH = 500;
 
+    public const int MAX_TYPE_LENGTH = 30;
+
     /**
      * @return BelongsTo<User, $this>
      */
@@ -54,7 +55,6 @@ class Absence extends Model
     protected function casts(): array
     {
         return [
-            'type' => AbsenceType::class,
             'starts_on' => 'date',
             'ends_on' => 'date',
             'seconds_per_day' => 'integer',

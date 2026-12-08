@@ -786,7 +786,7 @@ Beställt i efterhand. Helgdagarna ligger i databasen per organisation (`holiday
 
 Beställt i efterhand. Semester, VAB och annan frånvaro registreras som egna poster (`absences`), skilda från tidsposter, så att rapporterad arbetstid och belopp inte påverkas.
 
-- **Typer** (`App\Enums\AbsenceType`): semester, VAB, sjuk, föräldraledig, tjänstledig och annan frånvaro.
+- **Typer:** varje organisation börjar med Semester, VAB, Sjuk, Föräldraledig, Tjänstledig och Annan frånvaro. Under **Organisationsinställningar → Frånvarotyper** kan ägare och administratörer lägga till, byta namn på, inaktivera och återaktivera typer. Bara aktiva typer går att välja för ny frånvaro. Inaktiva typer syns fortfarande i kalendern och rapporterna och får behållas när en befintlig post redigeras eller återställs. Namnbyten gäller också historiken. [Design i TimeReport](https://www.figma.com/design/KpKv5XyY4IdFjW63GlbyRi/TimeReport?node-id=1018-2).
 - **Period:** första och sista dag (högst 366 dagar), antingen hela arbetsdagar eller ett antal timmar per dag (t.ex. 4 h VAB). Lördag, söndag och organisationens helgdagar räknas inte. En period utan arbetsdagar och överlappande frånvaro för samma person avvisas. Valfri notering.
 - **Arbetsdagens längd** är en organisationsinställning (`organizations.workday_seconds`, standard 8 h, "Arbetsdagens längd (timmar)" i organisationsinställningarna). En hel frånvarodag räknas som så många timmar.
 - **Behörighet** (`AbsencePolicy`): medlemmar hanterar sin egen frånvaro; ägare och admin (`ManageTeamTime`) hanterar allas. Andra organisationers frånvaro ger 404.
@@ -795,7 +795,7 @@ Beställt i efterhand. Semester, VAB och annan frånvaro registreras som egna po
 - **Ångra borttagning:** Ångra i toasten återställer samma frånvaropost om perioden fortfarande är ledig. Borttagna poster döljs från kalendern och rapporterna.
 - **Rapportera tid eller frånvaro:** för en ny post visas flikarna ”tid” och ”frånvaro” i dialogrubriken. Den valda fliken är lila understruken och det motsvarande formuläret visas. Den andra fliken är nedtonad.
 - **Tidväljare:** Start, Slut, Tid och Timmar per dag har en väljare med timmar och minuter i kvartsteg i varsin lodrät lista. Pilen öppnar väljaren under fältet på dator. På mobil öppnar hela fältet väljaren i ett bottenark, där Skriv tid aktiverar exakt inmatning.
-- **MCP:** `list_absences` (egen frånvaro som standard; `all` ger alla, där medlemmar bara ser kollegor som lediga utan typ eller notering), `create_absence`, `update_absence` (bara angivna fält; `hours_per_day: null` ger hela dagar) och `delete_absence` (destruktiv). `get_report` får `absence` med dagar per medlem och typ, och `get_context` arbetsdagens längd och frånvarotyperna. Serverns instruktioner säger att frånvaro aldrig ska rapporteras som tid på ett projekt.
+- **MCP:** `list_absences` (egen frånvaro som standard; `all` ger alla, där medlemmar bara ser kollegor som lediga utan typ eller notering), `create_absence`, `update_absence` (bara angivna fält; `hours_per_day: null` ger hela dagar) och `delete_absence` (destruktiv). `get_report` får `absence` med dagar per medlem och typ, och `get_context` arbetsdagens längd, aktiva typkoder och hela organisationens lista med namn och status. Serverns instruktioner säger att frånvaro aldrig ska rapporteras som tid på ett projekt.
 - **Inget saldo** (semesterdagar kvar) och inget attestflöde i den här versionen.
 - **Kod:** `App\Actions\Absences` (`CreateAbsence`, `UpdateAbsence`, `DeleteAbsence`, `RestoreAbsence`, gemensamma regler i `ValidatesAbsences`), `App\Support\AbsenceTime`, `AbsencePresenter` och `AbsenceController`.
 
@@ -872,7 +872,7 @@ I **Inställningar → Sidomeny** går det att visa eller dölja Sök, de menyl�
 [Design i TimeReport](https://www.figma.com/design/KpKv5XyY4IdFjW63GlbyRi/TimeReport?node-id=854-2338).
 Kontomenyn öppnar **Inställningar** med Profil, Säkerhet, Utseende, Sidomeny, AI-kopplingar och Organisationer.
 **Organisationsinställningar** öppnas separat och visar namnet på organisationen samt Allmänt,
-Tid och debitering, Medlemmar, Helgdagar, Import och Hantera organisation
+Tid och debitering, Medlemmar, Helgdagar, Frånvarotyper, Import och Hantera organisation
 enligt befintlig behörighet. **Hantera** i fliken Organisationer väljer organisationen och öppnar dess inställningar.
 På fliken Medlemmar visas väntande inbjudningar i ett eget avsnitt för den som har behörighet.
 
