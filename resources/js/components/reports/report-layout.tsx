@@ -65,12 +65,24 @@ export function ReportLayout({
         <>
             <Head title={`${t('Reports')} · ${titles[current]}`} />
 
-            <div className="grid min-w-0 grid-cols-1 md:gap-6">
+            <div className="grid min-w-0 grid-cols-1 md:gap-4">
                 {isDesktop ? (
                     <Heading
                         title={t('Reports')}
-                        actions={actions}
-                        className="max-md:hidden"
+                        className="items-center max-md:hidden"
+                        actions={
+                            <div className="flex shrink-0 items-center gap-2">
+                                {actions}
+                                <SegmentedControl
+                                    aria-label={t('Report type')}
+                                    className="max-lg:[&_.toggle-button]:px-2"
+                                    isAttached
+                                    options={options}
+                                    value={current}
+                                    onChange={open}
+                                />
+                            </div>
+                        }
                     />
                 ) : (
                     <MobilePageHeader className="grid grid-cols-1 pb-3! md:hidden">
@@ -114,21 +126,7 @@ export function ReportLayout({
                 )}
 
                 <div className="grid min-w-0 grid-cols-1 md:gap-6">
-                    {isDesktop && (
-                        <div className="flex min-h-10 items-start max-md:hidden">
-                            <SegmentedControl
-                                aria-label={t('Report type')}
-                                isAttached
-                                options={options}
-                                value={current}
-                                onChange={open}
-                            />
-                        </div>
-                    )}
-
-                    <div className="grid min-w-0 grid-cols-1 md:gap-6">
-                        {children}
-                    </div>
+                    {children}
                 </div>
             </div>
         </>
