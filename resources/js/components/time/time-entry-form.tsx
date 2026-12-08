@@ -165,11 +165,9 @@ export function TimeEntryForm({
                 return;
             }
 
-            // Measure relative to the list so a resizing dialog cannot move the line vertically.
-            const { left, width } = tab.getBoundingClientRect();
-            const offset = left - tabList.getBoundingClientRect().left;
-            indicator.style.translate = `${offset}px`;
-            indicator.style.width = `${width}px`;
+            // Use layout dimensions so the dialog's opening scale does not skew the underline.
+            indicator.style.translate = `${tab.offsetLeft}px`;
+            indicator.style.width = getComputedStyle(tab).width;
         });
         observer.observe(tab);
         observer.observe(tabList);
