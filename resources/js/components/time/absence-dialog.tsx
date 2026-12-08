@@ -380,6 +380,7 @@ export function AbsenceForm({
                 <Label>{t('Extent')}</Label>
                 <SegmentedControl
                     aria-label={t('Extent')}
+                    isAttached
                     value={isPartial ? 'hours' : 'days'}
                     onChange={(extent) => {
                         clearErrors('hours_per_day');

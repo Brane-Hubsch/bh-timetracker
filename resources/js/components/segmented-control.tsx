@@ -11,6 +11,7 @@ type Props<T extends string> = {
     'aria-describedby'?: string;
     className?: string;
     fullWidth?: boolean;
+    isAttached?: boolean;
     'data-test'?: string;
 };
 
@@ -23,6 +24,7 @@ export function SegmentedControl<T extends string>({
     onChange,
     className,
     fullWidth = false,
+    isAttached = false,
     'aria-label': ariaLabel,
     'aria-describedby': ariaDescribedBy,
     'data-test': dataTest,
@@ -41,17 +43,27 @@ export function SegmentedControl<T extends string>({
                     onChange(String(key) as T);
                 }
             }}
-            isDetached
-            size="sm"
-            className={`rounded-full bg-default ${fullWidth ? 'grid w-full auto-cols-fr grid-flow-col p-[3px]' : 'gap-1 p-1'} ${className ?? ''}`}
+            isDetached={!isAttached}
+            fullWidth={isAttached && fullWidth}
+            size={isAttached ? 'md' : 'sm'}
+            className={
+                isAttached
+                    ? className
+                    : `rounded-full bg-default ${fullWidth ? 'grid w-full auto-cols-fr grid-flow-col p-[3px]' : 'gap-1 p-1'} ${className ?? ''}`
+            }
             data-test={dataTest}
         >
-            {options.map((option) => (
+            {options.map((option, index) => (
                 <ToggleButton
                     key={option.id}
                     id={option.id}
-                    className={`rounded-full bg-transparent transition-colors duration-200 data-[selected=true]:bg-segment data-[selected=true]:shadow-sm ${fullWidth ? 'h-8 w-full min-w-0 justify-center px-0.5 text-[clamp(0.75rem,3.6vw,0.875rem)] font-normal whitespace-nowrap text-muted data-[selected=true]:font-medium data-[selected=true]:text-foreground' : 'px-3 text-foreground data-[selected=true]:text-accent-soft-foreground'}`}
+                    className={
+                        isAttached
+                            ? undefined
+                            : `rounded-full bg-transparent transition-colors duration-200 data-[selected=true]:bg-segment data-[selected=true]:shadow-sm ${fullWidth ? 'h-8 w-full min-w-0 justify-center px-0.5 text-[clamp(0.75rem,3.6vw,0.875rem)] font-normal whitespace-nowrap text-muted data-[selected=true]:font-medium data-[selected=true]:text-foreground' : 'px-3 text-foreground data-[selected=true]:text-accent-soft-foreground'}`
+                    }
                 >
+                    {isAttached && index > 0 && <ToggleButtonGroup.Separator />}
                     {option.label}
                 </ToggleButton>
             ))}
