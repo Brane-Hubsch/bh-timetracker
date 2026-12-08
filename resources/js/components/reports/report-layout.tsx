@@ -1,4 +1,3 @@
-import { Tabs } from '@heroui/react';
 import { Head, router } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { MobilePageHeader } from '@/components/app-shell/mobile-page-header';
@@ -33,7 +32,7 @@ type Props = {
 };
 
 /**
- * Title, report tabs and actions shared by all report pages.
+ * Title, report type selector and actions shared by all report pages.
  */
 export function ReportLayout({
     current,
@@ -49,6 +48,11 @@ export function ReportLayout({
         summary: t('Summary'),
         detailed: t('Detailed'),
     };
+
+    const options = (['summary', 'detailed'] as const).map((id) => ({
+        id,
+        label: titles[id],
+    }));
 
     const open = (kind: ReportKind) => {
         const query = reportQuery(mobileControls.navigation.filters);
@@ -102,45 +106,30 @@ export function ReportLayout({
                             aria-label={t('Report type')}
                             className="[&_.toggle-button]:h-9"
                             fullWidth
-                            options={[
-                                { id: 'summary', label: titles.summary },
-                                { id: 'detailed', label: titles.detailed },
-                            ]}
+                            options={options}
                             value={current}
                             onChange={open}
                         />
                     </MobilePageHeader>
                 )}
 
-                <Tabs
-                    selectedKey={current}
-                    onSelectionChange={(key) => open(key as ReportKind)}
-                    className="grid min-w-0 grid-cols-1 md:gap-6"
-                >
-                    <Tabs.ListContainer className="overflow-x-auto max-md:hidden sm:w-fit">
-                        <Tabs.List aria-label={t('Reports')}>
-                            {(Object.keys(titles) as ReportKind[]).map(
-                                (kind) => (
-                                    <Tabs.Tab
-                                        key={kind}
-                                        id={kind}
-                                        data-test={`report-tab-${kind}`}
-                                    >
-                                        {titles[kind]}
-                                        <Tabs.Indicator />
-                                    </Tabs.Tab>
-                                ),
-                            )}
-                        </Tabs.List>
-                    </Tabs.ListContainer>
+                <div className="grid min-w-0 grid-cols-1 md:gap-6">
+                    {isDesktop && (
+                        <div className="flex min-h-10 items-start max-md:hidden">
+                            <SegmentedControl
+                                aria-label={t('Report type')}
+                                isAttached
+                                options={options}
+                                value={current}
+                                onChange={open}
+                            />
+                        </div>
+                    )}
 
-                    <Tabs.Panel
-                        id={current}
-                        className="grid min-w-0 grid-cols-1 p-0 md:gap-6"
-                    >
+                    <div className="grid min-w-0 grid-cols-1 md:gap-6">
                         {children}
-                    </Tabs.Panel>
-                </Tabs>
+                    </div>
+                </div>
             </div>
         </>
     );
