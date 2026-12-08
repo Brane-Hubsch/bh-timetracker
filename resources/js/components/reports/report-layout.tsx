@@ -65,19 +65,13 @@ export function ReportLayout({
         <>
             <Head title={`${t('Reports')} · ${titles[current]}`} />
 
-            <div className="grid min-w-0 grid-cols-1 md:gap-4">
+            <div className="grid min-w-0 grid-cols-1 md:gap-6">
                 {isDesktop ? (
-                    <div className="grid gap-3 max-md:hidden">
-                        <Heading title={t('Reports')} actions={actions} />
-                        <SegmentedControl
-                            aria-label={t('Report type')}
-                            className="justify-self-start"
-                            isAttached
-                            options={options}
-                            value={current}
-                            onChange={open}
-                        />
-                    </div>
+                    <Heading
+                        title={t('Reports')}
+                        actions={actions}
+                        className="max-md:hidden"
+                    />
                 ) : (
                     <MobilePageHeader className="grid grid-cols-1 pb-3! md:hidden">
                         <div className="flex min-h-[38px] min-w-0 items-center gap-2">
@@ -120,7 +114,21 @@ export function ReportLayout({
                 )}
 
                 <div className="grid min-w-0 grid-cols-1 md:gap-6">
-                    {children}
+                    {isDesktop && (
+                        <div className="flex min-h-10 items-start max-md:hidden">
+                            <SegmentedControl
+                                aria-label={t('Report type')}
+                                isAttached
+                                options={options}
+                                value={current}
+                                onChange={open}
+                            />
+                        </div>
+                    )}
+
+                    <div className="grid min-w-0 grid-cols-1 md:gap-6">
+                        {children}
+                    </div>
                 </div>
             </div>
         </>
