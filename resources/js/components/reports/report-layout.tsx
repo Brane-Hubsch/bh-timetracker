@@ -75,6 +75,7 @@ export function ReportLayout({
                                 {actions}
                                 <SegmentedControl
                                     aria-label={t('Report type')}
+                                    className="max-lg:[&_.toggle-button]:px-2"
                                     isAttached
                                     options={options}
                                     value={current}
