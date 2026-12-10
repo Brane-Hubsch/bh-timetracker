@@ -973,6 +973,15 @@ Beställt i efterhand: filtret ovanför rapporterna var sju formulärfält (peri
 - Befintliga kunder och projekt får en slug vid migrering. Äldre sidlänkar med ID skickas vidare till slugadressen efter behörighetskontroll, med frågeparametrarna kvar. Skrivåtgärder accepterar fortfarande ID och sparade rapportfilter behåller sina parametrar.
 - Umami maskerar kund- och projektsegmentet i sökvägar och interna hänvisningar.
 
+### Tillägg efter Fas 6: publik landningssida (2026-12-02)
+
+Beställt i efterhand. Utloggade besökare på `/` möter en landningssida (`pages/welcome.tsx`) i stället för att skickas direkt till inloggningen. Den säljer det appen redan kan och lovar inget som inte finns.
+
+- **Var:** `HomeController` visar sidan för gäster på `/`. Inloggade skickas som förut till kalendern eller onboarding. `/calendar` kräver inloggning, så att gäster där hamnar på inloggningen. Webbappens manifest startar på `/calendar`, så den installerade appen går förbi landningssidan.
+- **Innehåll:** hjälte med en animerad veckokalender, pågående timer och AI-bubbla; tre sätt att rapportera (kalender, timer, AI); funktionskort (kalender, timer, rapporter, estimat, export till PDF/Excel/CSV, frånvaro, roller, mobil); en ruta där man provar varaktighetstolkningen (`parseDuration`); AI-assistenten via MCP med en loopande chatt; detaljer (kortkommandon, teman, inloggning utan lösenord, import) och en avslutande uppmaning.
+- **Knappar:** Logga in. Med öppen registrering (`auth.open_registration`) även Kom igång till registreringen; propen `canRegister` styr.
+- **Övrigt:** egen layout utan app-skal, ingen splash, säsongseffekter som på inloggningssidan. Texter via `t()` med svenska översättningar. Rörelser ligger bakom `motion-safe:` och chatten står still vid minskad rörelse. Ljust och mörkt läge.
+
 ## 8. Senare (medvetet bortvalt i v1)
 
 Live-timer · uppgifter · låsta perioder och attest · veckomål/heltidsnorm · kostnadspriser och lönsamhet · fakturaunderlag/integration med ekonomisystem · sparade och delade rapporter (publika länkar) · Microsoft/Entra SSO · kalenderintegration (Google/Outlook) · aktivitetslogg/audit · native-app.

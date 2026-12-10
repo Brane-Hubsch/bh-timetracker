@@ -21,8 +21,9 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 Route::get('site.webmanifest', PwaManifestController::class)->name('pwa.manifest');
-// Fortify can send verified users directly to its unscoped home path.
-Route::get('calendar', HomeController::class);
+// Fortify can send verified users directly to its unscoped home path. The installed web app starts
+// here too, so signed-out users go straight to the login page instead of the landing page.
+Route::get('calendar', HomeController::class)->middleware('auth');
 
 require __DIR__.'/auth.php';
 
