@@ -2,7 +2,7 @@ import { useSyncExternalStore } from 'react';
 
 /**
  * Snow in December and fireworks from New Year's Eve to 7 January, by the browser's local date.
- * People can turn them off; the choice is kept in this browser only (localStorage).
+ * Effects are off by default. The preference is saved in this browser (localStorage).
  */
 export type SeasonalEffects = { snow: boolean; fireworks: boolean };
 
@@ -22,9 +22,9 @@ let enabledOverride: boolean | null = null;
 
 function readEnabled(): boolean {
     try {
-        return window.localStorage.getItem(STORAGE_KEY) !== 'off';
+        return window.localStorage.getItem(STORAGE_KEY) === 'on';
     } catch {
-        return true;
+        return false;
     }
 }
 
@@ -58,6 +58,6 @@ export function useSeasonalEffectsEnabled(): boolean {
     return useSyncExternalStore(
         subscribe,
         () => enabledOverride ?? readEnabled(),
-        () => true,
+        () => false,
     );
 }
