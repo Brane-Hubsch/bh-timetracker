@@ -45,7 +45,11 @@ Frames sit 120 px from the section edge, 160 px below the section title and 120 
 - Text is Inter 400/500/600. Use realistic content, never placeholder text.
 - Form fields use the local `TimeReport · App` variables `field/background` and `field/border`
   (the overrides in `resources/css/app.css`), not the library's field colours. Set that collection's
-  mode on the frame too.
+  mode on the frame too. The same collection has `segment/selected` for the selected segment of the
+  mobile segmented control (a track with a raised pill, not the accent style used on desktop).
+- Match the live page spacing: content on `max-w-7xl` pages starts 32 px from the top (the title
+  is top-aligned with the header button), the calendar and list at 24 px and reports at 36 px. Table
+  headers are 48 px high.
 - Mobile screens use the mobile sizes, not the desktop ones. HeroUI is larger below 768 px (buttons
   sm/md/lg 36/40/44, text inputs 42 px with 16 px text), and the app has its own sizes on top
   (mobile header buttons 38, row actions 34, the add button 48, report form fields 48). Measure the
