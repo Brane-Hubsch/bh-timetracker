@@ -43,6 +43,14 @@ Frames sit 120 px from the section edge, 160 px below the section title and 120 
 - Bind colours to the `02_Theme (HeroUI)` variables from the "TimeReport · HeroUI v3" library and
   switch themes by setting the frame's variable mode (Dark/Light). Do not recolour layers by hand.
 - Text is Inter 400/500/600. Use realistic content, never placeholder text.
+- Form fields use the local `TimeReport · App` variables `field/background` and `field/border`
+  (the overrides in `resources/css/app.css`), not the library's field colours. Set that collection's
+  mode on the frame too.
+- Mobile screens use the mobile sizes, not the desktop ones. HeroUI is larger below 768 px (buttons
+  sm/md/lg 36/40/44, text inputs 42 px with 16 px text), and the app has its own sizes on top
+  (mobile header buttons 38, row actions 34, the add button 48, report form fields 48). Measure the
+  live app at 390 px when in doubt. When a component needs different sizes on desktop and mobile,
+  give it a `Layout=Desktop|Mobil` variant instead of overriding nested layers.
 
 ## Components
 - The Komponenter page holds small, custom components that the HeroUI library does not provide,
