@@ -67,7 +67,7 @@ export function DurationInputField({
                     <InputGroup.Input
                         ref={input}
                         className={cn(
-                            'min-w-0 pe-0 max-sm:ps-2',
+                            'min-w-0 pe-0',
                             suffix && 'max-sm:text-sm',
                         )}
                         placeholder={placeholder}
