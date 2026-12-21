@@ -1169,12 +1169,6 @@
     .time-calendar-body
     :has(> [role='row'] .time-calendar-day) {
     margin-block-start: var(--time-calendar-holiday-space);
-
-    @media (width >= 48rem) {
-        /* Keep the holiday band on the scrolling canvas, above the fixed backdrop. */
-        box-shadow: 0 calc(-1 * var(--time-calendar-holiday-space))
-            var(--surface);
-    }
 }
 
 .time-calendar-slot-midnight {
